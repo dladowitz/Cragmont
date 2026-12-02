@@ -21,6 +21,8 @@ Start Rails Server in the terminal
 
 ### Calendar subscriptions
 
-The Trips page offers a subscription to `/trips/calendar.ics`; paste its HTTPS URL into Google Calendar's "From URL" or another calendar app's subscription settings. Calendar apps choose their own refresh interval.
+The Trips page embeds the same public Google Calendar used by the original Cragmont site. Use its public iCal feed URL to subscribe in Apple Calendar or another calendar app; existing Google Calendar subscribers do not need to resubscribe. The Google Calendar is maintained separately from trip signup records.
+
+Existing subscribers to `/trips/calendar.ics` still receive the signup site's separate feed. Calendar apps choose their own refresh interval.
 
 The feed includes published and archived trips, excludes drafts and deleted trips, and omits descriptions and member links. Camping trips cover their full date range. Single-day events with meeting times use America/Los_Angeles (including daylight saving time); events without times are all-day. Trip forms currently have no per-event time zone.
