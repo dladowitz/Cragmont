@@ -62,12 +62,24 @@ class TripCalendarsControllerTest < ActionDispatch::IntegrationTest
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = original
   end
 
-  test "index offers calendar subscription without misleading individual downloads" do
+  test "index shows the original club calendar and its public subscription feed" do
     log_in_as_member
     get trips_url
     assert_response :success
-    assert_select "a[href='#{calendar_trips_url(format: :ics, protocol: 'webcal')}']", text: "Subscribe to all events"
-    assert_select "a[href='#{calendar_trips_url(format: :ics)}']", text: "iCal feed URL"
+    assert_select "a[href='#club-calendar']", text: "View or subscribe to the club calendar"
+    assert_select "#club-calendar iframe[title='Cragmont Climbing Club calendar'][loading='lazy']", count: 1 do |frames|
+      embed = URI.parse(frames.first["src"])
+      assert_equal "calendar.google.com", embed.host
+      assert_equal "/calendar/embed", embed.path
+      assert_equal "r3tm7j4075q7a3kqjbqfke4e8c@group.calendar.google.com", URI.decode_www_form(embed.query).to_h.fetch("src")
+    end
+    assert_select "#club-calendar a[href^='https://calendar.google.com/calendar/embed?']", text: "Open in Google Calendar"
+    assert_select "#club-calendar a[href='https://calendar.google.com/calendar/ical/r3tm7j4075q7a3kqjbqfke4e8c%40group.calendar.google.com/public/basic.ics']", text: "iCal feed URL"
+    assert_select "a[href='#{calendar_trips_url(format: :ics)}']", count: 0
+
+    get past_trips_trips_url
+    assert_response :success
+    assert_select "#club-calendar", count: 0
 
     get trip_url(trips(:yosemite))
     assert_response :success

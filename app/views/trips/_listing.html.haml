@@ -18,11 +18,7 @@
       - unless archived
         .trips-index-notices
           .public-beta-notice.calendar-subscription-notice
-            %p
-              = link_to "Subscribe to all events", calendar_trips_url(format: :ics, protocol: "webcal"), data: { turbo: false }
-              or copy the
-              = link_to "iCal feed URL", calendar_trips_url(format: :ics), data: { turbo: false }
-              into your calendar app.
+            %p= link_to "View or subscribe to the club calendar", "#club-calendar"
     - if trips.any?
       .trip-cards
         - trips.each do |trip|
@@ -41,5 +37,7 @@
             = ui_link "Next", past_trips_trips_path(archived_page: @archived_current_page + 1, anchor: "archived-trips"), variant: :secondary
     - else
       %p.muted.trip-list-empty= archived ? "No trips from this site's calendar have been archived yet." : "No published trips are available right now."
+  - unless archived
+    = render "trips/club_calendar"
   = render "shared/liability_warning"
 %p.background-image-caption Regular Northwest Face, Half Dome

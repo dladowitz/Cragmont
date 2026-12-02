@@ -94,7 +94,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
         assert_in_delta warning.native.rect.x, card.native.rect.x, 1
         assert_in_delta warning.native.rect.width, card.native.rect.width, 1
         assert_operator card.native.rect.x, :>, 0
-        assert_equal "rgba(0, 0, 0, 0)", find(".public-main > .panel").native.css_value("background-color")
+        assert_equal "rgba(0, 0, 0, 0)", find(".public-main > .trips-index-panel").native.css_value("background-color")
         assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
         save_screenshot(Rails.root.join("tmp/screenshots/empty-#{path == trips_path ? 'trips' : 'past-trips'}-#{width}.png"))
       end
@@ -542,12 +542,16 @@ class EditorialVisualTest < ApplicationSystemTestCase
     visit trips_path
     notice = find(".calendar-subscription-notice")
     assert_equal 1, notice.all("p").size
-    assert_link "Subscribe to all events"
+    assert_link "View or subscribe to the club calendar"
     assert_no_text "Keep your next climb on the calendar"
 
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
     assert_operator notice.native.rect.width, :<=, 390
+    click_link "View or subscribe to the club calendar"
     assert_link "iCal feed URL"
+    assert_selector "iframe[title='Cragmont Climbing Club calendar']"
+    assert_operator find(".club-calendar-frame").native.rect.width, :<=, 390
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), :<=, 0
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     page.driver.browser.manage.window.resize_to(1400, 1000)

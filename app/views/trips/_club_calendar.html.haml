@@ -1,0 +1,8 @@
+= ui_panel(class: "club-calendar-panel", id: "club-calendar") do
+  %h2 Club calendar
+  %p
+    = link_to "Open in Google Calendar", club_calendar_url
+    or subscribe in Apple Calendar or another app using the
+    = link_to "iCal feed URL", club_calendar_feed_url, data: { turbo: false }
+    for the same club calendar.
+  %iframe.club-calendar-frame{src: club_calendar_url, title: "Cragmont Climbing Club calendar", loading: "lazy", referrerpolicy: "no-referrer"}
