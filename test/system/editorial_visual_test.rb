@@ -94,7 +94,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
         assert_in_delta warning.native.rect.x, card.native.rect.x, 1
         assert_in_delta warning.native.rect.width, card.native.rect.width, 1
         assert_operator card.native.rect.x, :>, 0
-        assert_equal "rgba(0, 0, 0, 0)", find(".public-main > .panel").native.css_value("background-color")
+        assert_equal "rgba(0, 0, 0, 0)", find(".public-main > .trips-index-panel").native.css_value("background-color")
         assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
         save_screenshot(Rails.root.join("tmp/screenshots/empty-#{path == trips_path ? 'trips' : 'past-trips'}-#{width}.png"))
       end
