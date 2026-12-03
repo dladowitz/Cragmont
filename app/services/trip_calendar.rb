@@ -20,14 +20,10 @@ class TripCalendar
         "LOCATION:#{escape(privacy.redact_text(trip.location))}",
         "URL:#{Rails.application.routes.url_helpers.trip_url(trip, @url_options)}"
       ])
-      if trip.single_day_event? && trip.meeting_time.present?
-        start_time = local_time(trip.start_date, trip.meeting_time)
+      start_time, end_time = self.class.timed_range(trip)
+      if start_time
         lines << "DTSTART:#{timestamp(start_time)}"
-        if trip.end_time.present?
-          end_time = local_time(trip.start_date, trip.end_time)
-          end_time = local_time(trip.start_date + 1, trip.end_time) if end_time <= start_time
-          lines << "DTEND:#{timestamp(end_time)}"
-        end
+        lines << "DTEND:#{timestamp(end_time)}" if end_time
       else
         lines << "DTSTART;VALUE=DATE:#{trip.start_date.strftime('%Y%m%d')}"
         lines << "DTEND;VALUE=DATE:#{(trip.end_date + 1).strftime('%Y%m%d')}"
@@ -38,14 +34,26 @@ class TripCalendar
     lines.map { |line| fold(line) }.join("\r\n") + "\r\n"
   end
 
+  def self.timed_range(trip)
+    return unless trip.single_day_event? && trip.meeting_time.present?
+
+    start_time = local_time(trip.start_date, trip.meeting_time)
+    end_time = if trip.end_time.present?
+      local = local_time(trip.start_date, trip.end_time)
+      local <= start_time ? local_time(trip.start_date + 1, trip.end_time) : local
+    end
+    [ start_time, end_time ]
+  end
+
+  def self.local_time(date, time)
+    TIME_ZONE.local(date.year, date.month, date.day, time.hour, time.min, time.sec)
+  end
+  private_class_method :local_time
+
   private
 
   def timestamp(time)
     time.utc.strftime("%Y%m%dT%H%M%SZ")
-  end
-
-  def local_time(date, time)
-    TIME_ZONE.local(date.year, date.month, date.day, time.hour, time.min, time.sec)
   end
 
   def escape(text)
