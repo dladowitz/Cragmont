@@ -19,6 +19,10 @@ Update the .env.development file
 Start Rails Server in the terminal
 `> rails s`
 
+### Staging
+Staging is at https://staging.cragmontclimbing.com/
+It's on an instance that goes to sleep. Will need 30-60 seconds to wake up. 
+
 ### Calendar subscriptions
 
 The Trips page embeds the same public Google Calendar used by the original Cragmont site. Use its public iCal feed URL to subscribe in Apple Calendar or another calendar app; existing Google Calendar subscribers do not need to resubscribe.
