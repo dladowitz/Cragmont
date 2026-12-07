@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["input", "button", "label", "panel", "search", "option", "empty"]
+  static targets = ["input", "button", "label", "panel", "search", "list", "option", "empty"]
   static values = { placeholder: String }
 
   connect() {
@@ -43,11 +43,12 @@ export default class extends Controller {
 
     this.optionTargets.forEach((option) => {
       const visible = option.dataset.searchText.includes(query)
-      option.hidden = !visible
+      option.closest("li").hidden = !visible
       if (visible) visibleCount += 1
     })
 
     this.emptyTarget.hidden = visibleCount > 0
+    this.listTarget.scrollTop = 0
   }
 
   choose(event) {
