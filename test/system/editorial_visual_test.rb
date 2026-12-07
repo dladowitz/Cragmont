@@ -284,7 +284,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
         assert_in_delta brand.y + brand.height / 2.0, menu.y + menu.height / 2.0, 1, "Menu alignment at #{width}px"
         assert_no_selector ".admin-nav"
         find(".admin-nav-checkbox", visible: :all).send_keys(:space)
-        assert_link "Settings"
+        assert_no_link "Settings"
         assert_button "Logout"
         find(".admin-nav-checkbox", visible: :all).send_keys(:escape)
         assert_no_selector ".admin-nav"

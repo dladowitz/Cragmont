@@ -54,6 +54,7 @@ class TripPolicy < ApplicationPolicy
       name location start_date end_date description status trip_type whatsapp_group weather_url photo_album_url auto_trip_report
       group_campfire_campsite_id group_fire_night meeting_time meeting_location meeting_location_url
       late_arrival_instructions carpool_meeting_spot end_time cost_cents cost_dollars participant_capacity
+      camping_member_priority_days uncounted_minor_age_limit first_two_nights_fee extra_night_fee minor_fee minor_extra_night_fee
       sun_exposure mountain_project_url guide_book_url day_trip_image partner_company_id class_signup_url
       class_original_price class_offers_discount class_discount_code class_discount_amount class_discounted_price
     ]

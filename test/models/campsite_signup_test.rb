@@ -134,7 +134,7 @@ class CampsiteSignupTest < ActiveSupport::TestCase
   end
 
   test "guest refundable amount is their share of the primary payment" do
-    SiteSetting.current.update!(first_two_nights_fee: "30", extra_night_fee: "0")
+    trips(:yosemite).update!(first_two_nights_fee: "30", extra_night_fee: "0")
     primary_signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     guest_user = User.create!(first_name: "David", last_name: "Guest", email: "guest-refund-share@example.com", password: "password")
     guest_signup = create_campsite_signup!(
@@ -146,6 +146,7 @@ class CampsiteSignupTest < ActiveSupport::TestCase
       checkout_date: primary_signup.checkout_date
     )
     pricing = CampsiteSignupPricing.call(
+      trip: primary_signup.trip,
       arrival_date: primary_signup.arrival_date,
       checkout_date: primary_signup.checkout_date,
       adult_guest_count: 1
@@ -167,8 +168,8 @@ class CampsiteSignupTest < ActiveSupport::TestCase
 
   test "calculates capacity count from adult and older minors" do
     signup = CampsiteSignup.new(campsite: campsites(:yosemite_a), user: users(:sam))
-    signup.campsite_signup_minors.build(first_name: "Young", last_name: "Minor", age: 12, relationship: "Child")
-    signup.campsite_signup_minors.build(first_name: "Teen", last_name: "Minor", age: 13, relationship: "Child")
+    signup.campsite_signup_minors.build(first_name: "Young", last_name: "Minor", age: 9, relationship: "Child")
+    signup.campsite_signup_minors.build(first_name: "Teen", last_name: "Minor", age: 10, relationship: "Child")
 
     assert_equal 2, signup.capacity_count
     assert_equal 1, signup.uncounted_minor_count

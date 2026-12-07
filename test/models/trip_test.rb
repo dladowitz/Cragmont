@@ -1,6 +1,30 @@
 require "test_helper"
 
 class TripTest < ActiveSupport::TestCase
+  test "stores camping cost inputs on the trip and validates its settings" do
+    trip = trips(:jtree)
+    trip.assign_attributes(
+      first_two_nights_fee: "$42.50",
+      extra_night_fee: "11.25",
+      minor_fee: "8",
+      minor_extra_night_fee: "4.75",
+      camping_member_priority_days: 21,
+      uncounted_minor_age_limit: 12
+    )
+
+    assert trip.valid?
+    assert_equal 4250, trip.first_two_nights_fee_cents
+    assert_equal 1125, trip.extra_night_fee_cents
+    assert_equal 800, trip.minor_fee_cents
+    assert_equal 475, trip.minor_extra_night_fee_cents
+
+    trip.assign_attributes(camping_member_priority_days: 366, uncounted_minor_age_limit: 18, first_two_nights_fee_cents: -1)
+    assert_not trip.valid?
+    assert trip.errors[:camping_member_priority_days].any?
+    assert trip.errors[:uncounted_minor_age_limit].any?
+    assert trip.errors[:first_two_nights_fee_cents].any?
+  end
+
   test "requires core fields" do
     trip = Trip.new
 
@@ -147,8 +171,8 @@ class TripTest < ActiveSupport::TestCase
   test "capacity count includes minors at the age limit and excludes younger minors" do
     trip = trips(:yosemite)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
-    signup.campsite_signup_minors.create!(first_name: "Young", last_name: "Minor", age: 12, relationship: "Child")
-    signup.campsite_signup_minors.create!(first_name: "Teen", last_name: "Minor", age: 13, relationship: "Child")
+    signup.campsite_signup_minors.create!(first_name: "Young", last_name: "Minor", age: 9, relationship: "Child")
+    signup.campsite_signup_minors.create!(first_name: "Teen", last_name: "Minor", age: 10, relationship: "Child")
 
     assert_equal 2, trip.confirmed_signup_count
     assert_equal 1, trip.confirmed_uncounted_minor_count
@@ -156,8 +180,8 @@ class TripTest < ActiveSupport::TestCase
   end
 
   test "capacity count uses configured uncounted minor age limit" do
-    SiteSetting.current.update!(uncounted_minor_age_limit: 15)
     trip = trips(:yosemite)
+    trip.update!(uncounted_minor_age_limit: 15)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     signup.campsite_signup_minors.create!(first_name: "Teen", last_name: "Minor", age: 14, relationship: "Child")
 
@@ -165,7 +189,7 @@ class TripTest < ActiveSupport::TestCase
     assert_equal 1, trip.confirmed_uncounted_minor_count
     assert_equal 9, trip.available_participant_capacity
   ensure
-    SiteSetting.current.update!(uncounted_minor_age_limit: 13)
+    trip.update!(uncounted_minor_age_limit: 10)
   end
 
   test "knows when capacity reaches the almost full threshold" do

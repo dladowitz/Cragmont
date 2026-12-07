@@ -1241,7 +1241,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
   end
 
   test "paid signup creates pending payment and confirms from Stripe webhook" do
-    SiteSetting.current.update!(first_two_nights_fee: "50", extra_night_fee: "10")
+    trips(:yosemite).update!(first_two_nights_fee: "50", extra_night_fee: "10")
     log_in_as(users(:sam))
 
     with_fake_stripe_checkout do
@@ -1292,7 +1292,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
   end
 
   test "expired paid signup releases pending hold" do
-    SiteSetting.current.update!(first_two_nights_fee: "50")
+    trips(:yosemite).update!(first_two_nights_fee: "50")
     log_in_as(users(:sam))
 
     with_fake_stripe_checkout do
@@ -1620,7 +1620,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       assert_difference "CampsiteSignup.count", 2 do
         assert_difference "CampsiteSignupMinor.count", 1 do
           post signup_url_for, params: waiver_signature_params_with_minors_and_guests(
-            [ { first_name: "Mika", last_name: "Lee", age: 12, relationship: "Child" } ],
+            [ { first_name: "Mika", last_name: "Lee", age: 9, relationship: "Child" } ],
             [ { first_name: "Gina", last_name: "Guest", email: "minor-party-guest@example.com", phone: "555-0301" } ]
           )
         end
@@ -1985,7 +1985,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
 
     get trip_url(trips(:yosemite))
 
-    minor_age_limit = SiteSetting.current.uncounted_minor_age_limit
+    minor_age_limit = trips(:yosemite).uncounted_minor_age_limit
 
     assert_response :success
     assert_select "button", text: "Sign up for this campsite"
@@ -2057,7 +2057,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
   end
 
   test "trip detail shows paid signup modal when trip fees are configured" do
-    SiteSetting.current.update!(first_two_nights_fee: "50", extra_night_fee: "10", minor_fee: "25", minor_extra_night_fee: "5")
+    trips(:yosemite).update!(first_two_nights_fee: "50", extra_night_fee: "10", minor_fee: "25", minor_extra_night_fee: "5")
     log_in_as(users(:sam))
 
     get trip_url(trips(:yosemite))
@@ -2067,7 +2067,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert_select ".fee-fields" do
       assert_select ".fee-rate", text: /First 2 nights.*\$50\.00/
       assert_select ".fee-rate", text: /Additional nights\s+\$10\.00/
-      assert_select ".fee-rate", text: /Ages #{SiteSetting.current.uncounted_minor_age_limit} to 17.*\$25\.00/
+      assert_select ".fee-rate", text: /Ages #{trips(:yosemite).uncounted_minor_age_limit} to 17.*\$25\.00/
       assert_select ".fee-rate", text: /Additional nights\s+\$5\.00/
     end
     assert_select "form[action='#{signup_path_for}'][method='post']", text: /Pay Now and Sign Up/
@@ -2239,7 +2239,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
   end
 
   test "admin-added paid participant gets 30 day payment link after details flow" do
-    SiteSetting.current.update!(first_two_nights_fee: "35")
+    trips(:yosemite).update!(first_two_nights_fee: "35")
     campsite = campsites(:yosemite_a)
     signup = create_campsite_signup!(campsite: campsite, user: users(:sam), arrival_date: nil, checkout_date: nil)
     log_in_as(users(:sam))
@@ -2262,7 +2262,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
   end
 
   test "admin-added pending payment regenerates checkout when Stripe session expires before payment link" do
-    SiteSetting.current.update!(first_two_nights_fee: "35")
+    trips(:yosemite).update!(first_two_nights_fee: "35")
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam), status: "pending_payment")
     payment = signup.payments.create!(
       source: "stripe",
@@ -2330,7 +2330,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
   end
 
   test "guest shared link signs in default password guest and opens waiver completion" do
-    SiteSetting.current.update!(first_two_nights_fee: "50", extra_night_fee: "10")
+    trips(:yosemite).update!(first_two_nights_fee: "50", extra_night_fee: "10")
     campsite = campsites(:yosemite_a)
     primary_signup = create_campsite_signup!(campsite: campsite, user: users(:sam), arrival_date: Date.new(2026, 6, 13), checkout_date: Date.new(2026, 6, 15))
     primary_signup.payments.create!(
@@ -2558,7 +2558,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     log_in_as(users(:sam))
 
     post signup_url_for, params: waiver_signature_params_with_minors(
-      { first_name: "Mika", last_name: "Lee", age: 12, relationship: "Child" }
+      { first_name: "Mika", last_name: "Lee", age: 9, relationship: "Child" }
     )
 
     signup = CampsiteSignup.find_by!(trip: trips(:yosemite), user: users(:sam))
@@ -2573,7 +2573,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     log_in_as(users(:sam))
 
     post signup_url_for, params: waiver_signature_params_with_minors(
-      { first_name: "Nora", last_name: "Lee", age: 13, relationship: "Niece" }
+      { first_name: "Nora", last_name: "Lee", age: 10, relationship: "Niece" }
     )
 
     signup = CampsiteSignup.find_by!(trip: trips(:yosemite), user: users(:sam))
@@ -3127,7 +3127,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
 
   test "public confirmed participants table summarizes minors without names" do
     log_in_as_member
-    SiteSetting.current.update!(uncounted_minor_age_limit: 10)
+    trips(:yosemite).update!(uncounted_minor_age_limit: 10)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     signup.campsite_signup_minors.create!(first_name: "Mika", last_name: "Lee", age: 9, relationship: "Child")
 
@@ -3145,7 +3145,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
 
   test "public confirmed participants table separates minor age categories" do
     log_in_as_member
-    SiteSetting.current.update!(uncounted_minor_age_limit: 10)
+    trips(:yosemite).update!(uncounted_minor_age_limit: 10)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     signup.campsite_signup_minors.create!(first_name: "Mika", last_name: "Lee", age: 9, relationship: "Child")
     signup.campsite_signup_minors.create!(first_name: "Teen", last_name: "Lee", age: 12, relationship: "Child")
@@ -3206,7 +3206,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
   test "public stats split out uncounted minors" do
     log_in_as_member
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
-    signup.campsite_signup_minors.create!(first_name: "Mika", last_name: "Lee", age: 12, relationship: "Child")
+    signup.campsite_signup_minors.create!(first_name: "Mika", last_name: "Lee", age: 9, relationship: "Child")
 
     get trip_url(trips(:yosemite))
 
@@ -3214,7 +3214,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert_select ".split-signup-stat section:first-child", text: /1/
     assert_select ".split-signup-stat section:first-child", text: /Signed up/
     assert_select ".split-signup-stat section:last-child", text: /1/
-    assert_select ".split-signup-stat section:last-child", text: /Under #{SiteSetting.current.uncounted_minor_age_limit}/
+    assert_select ".split-signup-stat section:last-child", text: /Under #{trips(:yosemite).uncounted_minor_age_limit}/
     assert_select ".split-signup-stat section:last-child .under-minor-tooltip" do
       assert_select ".info-tooltip-icon", text: "i"
       assert_select ".info-tooltip-box", text: "Children under 10 don't count against Total Capacity"
@@ -3223,7 +3223,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       assert_select "section:first-child", text: /1/
       assert_select "section:first-child", text: /Signed up/
       assert_select "section:last-child", text: /1/
-      assert_select "section:last-child", text: /Under #{SiteSetting.current.uncounted_minor_age_limit}/
+      assert_select "section:last-child", text: /Under #{trips(:yosemite).uncounted_minor_age_limit}/
       assert_select "section:last-child .under-minor-tooltip" do
         assert_select ".info-tooltip-icon", text: "i"
         assert_select ".info-tooltip-box", text: "Children under 10 don't count against Total Capacity"

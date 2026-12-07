@@ -5391,6 +5391,10 @@ th {
   grid-area: coordinator;
 }
 
+.admin-trip-coordinator-field {
+  align-self: start;
+}
+
 .admin-day-trip-top-grid .admin-trip-location-field {
   grid-area: location;
 }
@@ -5468,6 +5472,14 @@ th {
   font-size: 1.05rem;
   font-weight: 850;
   line-height: 1.2;
+}
+
+.admin-camping-cost-section .form-grid {
+  align-items: start;
+}
+
+.admin-camping-adult-base-fee {
+  grid-column-start: 1;
 }
 
 .admin-class-discount-toggle-field {

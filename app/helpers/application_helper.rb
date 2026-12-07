@@ -379,23 +379,23 @@ module ApplicationHelper
     end
 
     def first_two_nights_fee_cents
-      snapshot.fetch("first_two_nights_fee_cents", SiteSetting.current.first_two_nights_fee_cents).to_i
+      snapshot.fetch("first_two_nights_fee_cents", signup.trip.first_two_nights_fee_cents).to_i
     end
 
     def extra_night_fee_cents
-      snapshot.fetch("extra_night_fee_cents", SiteSetting.current.extra_night_fee_cents).to_i
+      snapshot.fetch("extra_night_fee_cents", signup.trip.extra_night_fee_cents).to_i
     end
 
     def minor_fee_cents
-      snapshot.fetch("minor_fee_cents", SiteSetting.current.minor_fee_cents).to_i
+      snapshot.fetch("minor_fee_cents", signup.trip.minor_fee_cents).to_i
     end
 
     def minor_extra_night_fee_cents
-      snapshot.fetch("minor_extra_night_fee_cents", SiteSetting.current.minor_extra_night_fee_cents).to_i
+      snapshot.fetch("minor_extra_night_fee_cents", signup.trip.minor_extra_night_fee_cents).to_i
     end
 
     def uncounted_minor_age_limit
-      snapshot.fetch("uncounted_minor_age_limit", SiteSetting.current.uncounted_minor_age_limit).to_i
+      snapshot.fetch("uncounted_minor_age_limit", signup.trip.uncounted_minor_age_limit).to_i
     end
   end
 end

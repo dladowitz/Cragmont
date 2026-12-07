@@ -22,6 +22,7 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
     assert_select "button.participant-picker-option[data-value='']", text: "Unassigned"
     assert_select "button.participant-picker-option[data-value='#{users(:alex).id}']", text: "Alex Rivera"
     assert_operator response.body.index("data-value=\"#{aaron.id}\""), :<, response.body.index("data-value=\"#{zoe.id}\"")
+    assert_select "label[for='campsite_registration_fee']", text: "Registration cost (Cost to Cragmont to register)"
     assert_select "input[name='campsite[registration_fee]']"
     assert_select "input[name='campsite[registration_number]']"
     assert_select "input[name='campsite[arrival_date]'][min='2026-06-12'][max='2026-06-15'][data-controller='date-picker'][data-action*='click->date-picker#show'][data-action*='focus->date-picker#show']"

@@ -24,7 +24,7 @@ class TripMemberPriorityTest < ActiveSupport::TestCase
     trip.update!(status: "published")
     opening = trip.members_only_until
     published = trip.first_published_at
-    SiteSetting.current.update!(camping_member_priority_days: 30)
+    trip.update!(camping_member_priority_days: 30)
     travel 2.days do
       trip.update!(name: "New name", status: "draft")
       assert_not trip.member_priority_active?
@@ -36,8 +36,7 @@ class TripMemberPriorityTest < ActiveSupport::TestCase
 
   test "new published camping trips use custom duration and zero disables it" do
     [ 7, 0 ].each do |days|
-      SiteSetting.current.update!(camping_member_priority_days: days)
-      trip = Trip.create!(name: "Granite weekend", location: "Yosemite", start_date: Date.current, end_date: Date.tomorrow, status: "published")
+      trip = Trip.create!(name: "Granite weekend", location: "Yosemite", start_date: Date.current, end_date: Date.tomorrow, status: "published", camping_member_priority_days: days)
       assert trip.first_published_at
       assert_equal days.positive?, trip.member_priority_active?
       assert_nil trip.members_only_until if days.zero?

@@ -1,5 +1,5 @@
 = render "admin/shared/header", title: @trip.name
-- uncounted_minor_tooltip = "Children under 10 don't count against Total Capacity"
+- uncounted_minor_tooltip = "Children under #{@trip.uncounted_minor_age_limit} don't count against Total Capacity"
 - whatsapp_group_url = safe_external_url(@trip.whatsapp_group)
 - weather_url = safe_external_url(@trip.weather_url)
 - mountain_project_url = safe_external_url(@trip.mountain_project_url)

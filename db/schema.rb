@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -359,17 +359,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
   end
 
   create_table "site_settings", force: :cascade do |t|
-    t.integer "camping_member_priority_days", default: 15, null: false
     t.datetime "created_at", null: false
     t.text "day_trip_safety_reminder", default: "Climbing is dangerous. Everyone is responsible for checking their own knots, belay setup, anchors, gear, and decisions at the crag.", null: false
-    t.integer "extra_night_fee_cents", default: 0, null: false
-    t.integer "first_two_nights_fee_cents", default: 0, null: false
     t.text "liability_warning", default: "Cragmont is not a teaching organization. It's a social base camp. We create shared spaces to connect with other climbers. We hope you'll exchange knowledge and learn from one another. However, Cragmont does not test or vet members. It's up to you to decide what knowledge is correct and what might lead to danger. If you are new to climbing, the best way to help with these decisions is to take classes from professional guides.", null: false
-    t.integer "minor_extra_night_fee_cents", default: 0, null: false
-    t.integer "minor_fee_cents", default: 0, null: false
-    t.integer "uncounted_minor_age_limit", default: 13, null: false
     t.datetime "updated_at", null: false
-    t.check_constraint "camping_member_priority_days >= 0 AND camping_member_priority_days <= 365", name: "camping_member_priority_days_range"
   end
 
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
@@ -639,6 +632,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
     t.datetime "updated_at", null: false
     t.text "weather_url"
     t.text "whatsapp_group"
+    t.integer "camping_member_priority_days", default: 15, null: false
+    t.integer "extra_night_fee_cents", default: 1000, null: false
+    t.integer "first_two_nights_fee_cents", default: 3000, null: false
+    t.integer "minor_extra_night_fee_cents", default: 500, null: false
+    t.integer "minor_fee_cents", default: 1500, null: false
+    t.integer "uncounted_minor_age_limit", default: 10, null: false
     t.index ["campsite_coordinator_id"], name: "index_trips_on_campsite_coordinator_id"
     t.index ["deleted_at"], name: "index_trips_on_deleted_at"
     t.index ["group_campfire_campsite_id"], name: "index_trips_on_group_campfire_campsite_id"
@@ -646,6 +645,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
     t.index ["start_date"], name: "index_trips_on_start_date"
     t.index ["status"], name: "index_trips_on_status"
     t.index ["trip_type"], name: "index_trips_on_trip_type"
+    t.check_constraint "camping_member_priority_days >= 0 AND camping_member_priority_days <= 365", name: "trips_camping_member_priority_days_range"
+    t.check_constraint "first_two_nights_fee_cents >= 0 AND extra_night_fee_cents >= 0 AND minor_fee_cents >= 0 AND minor_extra_night_fee_cents >= 0", name: "trips_camping_fees_nonnegative"
+    t.check_constraint "uncounted_minor_age_limit >= 0 AND uncounted_minor_age_limit <= 17", name: "trips_uncounted_minor_age_limit_range"
   end
 
   create_table "user_roles", force: :cascade do |t|

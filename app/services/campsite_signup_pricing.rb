@@ -45,7 +45,7 @@ class CampsiteSignupPricing
     new(...).call
   end
 
-  def self.zero(currency: "usd")
+  def self.zero(currency: "usd", uncounted_minor_age_limit: 13)
     Result.new(
       amount_cents: 0,
       currency: currency,
@@ -60,25 +60,25 @@ class CampsiteSignupPricing
       extra_night_fee_cents: 0,
       minor_fee_cents: 0,
       minor_extra_night_fee_cents: 0,
-      uncounted_minor_age_limit: SiteSetting.current.uncounted_minor_age_limit,
+      uncounted_minor_age_limit: uncounted_minor_age_limit,
       line_items: []
     )
   end
 
-  def initialize(arrival_date:, checkout_date:, adult_guest_count: 0, minor_ages: [], settings: SiteSetting.current)
+  def initialize(trip:, arrival_date:, checkout_date:, adult_guest_count: 0, minor_ages: [])
+    @trip = trip
     @arrival_date = arrival_date
     @checkout_date = checkout_date
     @adult_guest_count = adult_guest_count.to_i
     @minor_ages = minor_ages.map(&:to_i)
-    @settings = settings
   end
 
   def call
     adult_count = 1 + @adult_guest_count
-    counted_minor_count = @minor_ages.count { |age| age >= @settings.uncounted_minor_age_limit }
+    counted_minor_count = @minor_ages.count { |age| age >= @trip.uncounted_minor_age_limit }
     free_minor_count = @minor_ages.size - counted_minor_count
-    adult_unit_amount_cents = @settings.first_two_nights_fee_cents + (@settings.extra_night_fee_cents * extra_night_count)
-    counted_minor_unit_amount_cents = @settings.minor_fee_cents + (@settings.minor_extra_night_fee_cents * extra_night_count)
+    adult_unit_amount_cents = @trip.first_two_nights_fee_cents + (@trip.extra_night_fee_cents * extra_night_count)
+    counted_minor_unit_amount_cents = @trip.minor_fee_cents + (@trip.minor_extra_night_fee_cents * extra_night_count)
     adult_total_cents = adult_count * adult_unit_amount_cents
     counted_minor_total_cents = counted_minor_count * counted_minor_unit_amount_cents
     amount_cents = adult_total_cents + counted_minor_total_cents
@@ -93,11 +93,11 @@ class CampsiteSignupPricing
       extra_night_count: extra_night_count,
       adult_unit_amount_cents: adult_unit_amount_cents,
       counted_minor_unit_amount_cents: counted_minor_unit_amount_cents,
-      first_two_nights_fee_cents: @settings.first_two_nights_fee_cents,
-      extra_night_fee_cents: @settings.extra_night_fee_cents,
-      minor_fee_cents: @settings.minor_fee_cents,
-      minor_extra_night_fee_cents: @settings.minor_extra_night_fee_cents,
-      uncounted_minor_age_limit: @settings.uncounted_minor_age_limit,
+      first_two_nights_fee_cents: @trip.first_two_nights_fee_cents,
+      extra_night_fee_cents: @trip.extra_night_fee_cents,
+      minor_fee_cents: @trip.minor_fee_cents,
+      minor_extra_night_fee_cents: @trip.minor_extra_night_fee_cents,
+      uncounted_minor_age_limit: @trip.uncounted_minor_age_limit,
       line_items: line_items(adult_count, counted_minor_count, adult_unit_amount_cents, counted_minor_unit_amount_cents)
     )
   end

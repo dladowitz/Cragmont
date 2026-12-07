@@ -2,8 +2,8 @@ require "test_helper"
 
 class CampsiteSignupPricingTest < ActiveSupport::TestCase
   setup do
-    @settings = SiteSetting.current
-    @settings.update!(
+    @trip = trips(:yosemite)
+    @trip.update!(
       first_two_nights_fee: "40",
       extra_night_fee: "15",
       minor_fee: "20",
@@ -39,7 +39,7 @@ class CampsiteSignupPricingTest < ActiveSupport::TestCase
   end
 
   test "uncounted minors are free and counted minors use configured minor fees" do
-    @settings.update!(first_two_nights_fee: "40.01", extra_night_fee: "0", minor_fee: "20.01", minor_extra_night_fee: "0")
+    @trip.update!(first_two_nights_fee: "40.01", extra_night_fee: "0", minor_fee: "20.01", minor_extra_night_fee: "0")
 
     result = price(
       arrival_date: Date.new(2026, 6, 1),
@@ -84,6 +84,6 @@ class CampsiteSignupPricingTest < ActiveSupport::TestCase
   private
 
   def price(**attributes)
-    CampsiteSignupPricing.call(settings: @settings, **attributes)
+    CampsiteSignupPricing.call(trip: @trip, **attributes)
   end
 end

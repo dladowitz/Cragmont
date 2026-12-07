@@ -80,6 +80,12 @@ class Trip < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :trip_type, inclusion: { in: TRIP_TYPES }
   validates :cost_cents, :participant_capacity, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :camping_member_priority_days,
+    numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 365 }
+  validates :uncounted_minor_age_limit,
+    numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 17 }
+  validates :first_two_nights_fee_cents, :extra_night_fee_cents, :minor_fee_cents, :minor_extra_night_fee_cents,
+    numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :group_fire_night, inclusion: { in: GROUP_FIRE_NIGHTS }, allow_blank: true
   validates :meeting_time, :meeting_location, :meeting_location_url, :late_arrival_instructions, presence: true, if: :day_trip?
   validates :meeting_time, presence: true, if: :gym_outing?
@@ -136,10 +142,6 @@ class Trip < ApplicationRecord
     return 0 if single_day_event?
 
     confirmed_signups_with_minors.sum(&:uncounted_minor_count)
-  end
-
-  def uncounted_minor_age_limit
-    SiteSetting.current.uncounted_minor_age_limit
   end
 
   def available_participant_capacity
@@ -274,6 +276,24 @@ class Trip < ApplicationRecord
     self.cost_cents = nil
   end
 
+  %i[first_two_nights_fee extra_night_fee minor_fee minor_extra_night_fee].each do |fee|
+    define_method(fee) do
+      cents = public_send("#{fee}_cents")
+      BigDecimal(cents.to_s) / 100 unless cents.nil?
+    end
+
+    define_method("#{fee}=") do |value|
+      normalized_value = value.to_s.delete("$,").presence || "0"
+      public_send("#{fee}_cents=", (BigDecimal(normalized_value) * 100).round)
+    rescue ArgumentError, FloatDomainError
+      public_send("#{fee}_cents=", nil)
+    end
+  end
+
+  def camping_payment_configured?
+    first_two_nights_fee_cents.positive? || extra_night_fee_cents.positive? || minor_fee_cents.positive? || minor_extra_night_fee_cents.positive?
+  end
+
   def safety_reminder
     return SiteSetting.current.day_trip_safety_reminder if day_trip?
 
@@ -324,7 +344,7 @@ class Trip < ApplicationRecord
 
     self.first_published_at = Time.current
     if camping?
-      days = SiteSetting.current.camping_member_priority_days
+      days = camping_member_priority_days
       self.members_only_until = first_published_at.in_time_zone(TripCalendar::TIME_ZONE).advance(days: days) if days.positive?
     end
   end

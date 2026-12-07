@@ -8,6 +8,12 @@ yosemite:
   status: published
   first_published_at: 2026-01-01 12:00:00
   campsite_coordinator: alex
+  camping_member_priority_days: 15
+  uncounted_minor_age_limit: 10
+  first_two_nights_fee_cents: 0
+  extra_night_fee_cents: 0
+  minor_fee_cents: 0
+  minor_extra_night_fee_cents: 0
 
 jtree:
   id: 2
@@ -17,3 +23,9 @@ jtree:
   end_date: 2026-12-07
   description: Desert climbing weekend.
   status: draft
+  camping_member_priority_days: 15
+  uncounted_minor_age_limit: 10
+  first_two_nights_fee_cents: 0
+  extra_night_fee_cents: 0
+  minor_fee_cents: 0
+  minor_extra_night_fee_cents: 0
