@@ -948,7 +948,7 @@ class Admin::CampsiteSignupsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "admin can refund paid guest share when removing guest" do
-    SiteSetting.current.update!(first_two_nights_fee: "30", extra_night_fee: "0")
+    trips(:yosemite).update!(first_two_nights_fee: "30", extra_night_fee: "0")
     primary_signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     guest_user = User.create!(first_name: "David", last_name: "Guest", email: "admin-remove-paid-guest@example.com", password: "password")
     guest_signup = create_campsite_signup!(
@@ -960,6 +960,7 @@ class Admin::CampsiteSignupsControllerTest < ActionDispatch::IntegrationTest
       checkout_date: primary_signup.checkout_date
     )
     pricing = CampsiteSignupPricing.call(
+      trip: primary_signup.trip,
       arrival_date: primary_signup.arrival_date,
       checkout_date: primary_signup.checkout_date,
       adult_guest_count: 1

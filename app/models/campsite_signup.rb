@@ -122,7 +122,7 @@ class CampsiteSignup < ApplicationRecord
     "#{arrival_date.strftime('%-m/%-d')}-#{checkout_date.strftime('%-m/%-d')}"
   end
 
-  def public_minor_age_summary(age_limit: SiteSetting.current.uncounted_minor_age_limit)
+  def public_minor_age_summary(age_limit: trip.uncounted_minor_age_limit)
     return "None" unless includes_minors?
 
     under_count = campsite_signup_minors.count { |minor| minor.age.to_i < age_limit }

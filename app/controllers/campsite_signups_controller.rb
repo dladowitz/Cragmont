@@ -142,7 +142,7 @@ class CampsiteSignupsController < ApplicationController
     if !attendance_dates_present?(signup)
       redirect_to trip_path(trip), alert: signup.errors.full_messages.to_sentence
     else
-      pricing = pricing_for(arrival_date: signup_params[:arrival_date], checkout_date: signup_params[:checkout_date], minor_attributes: minor_attributes, guest_attributes: guest_attributes)
+      pricing = pricing_for(trip: trip, arrival_date: signup_params[:arrival_date], checkout_date: signup_params[:checkout_date], minor_attributes: minor_attributes, guest_attributes: guest_attributes)
 
       if pricing.free?
         if create_signup_with_waiver(signup, campsite, @waiver_signature, @waiver_acknowledged_at, minor_attributes, guest_attributes)
@@ -355,7 +355,7 @@ class CampsiteSignupsController < ApplicationController
   end
 
   def campsite_has_room_for?(campsite, minor_attributes, guest_attributes)
-    capacity_count = 1 + minor_attributes.count { |attributes| attributes[:age].to_i >= SiteSetting.current.uncounted_minor_age_limit }
+    capacity_count = 1 + minor_attributes.count { |attributes| attributes[:age].to_i >= campsite.trip.uncounted_minor_age_limit }
     capacity_count += guest_attributes.size
     campsite.available_participant_capacity >= capacity_count
   end
@@ -364,8 +364,9 @@ class CampsiteSignupsController < ApplicationController
     campsite.available_participant_capacity >= signup.party_capacity_count
   end
 
-  def pricing_for(arrival_date:, checkout_date:, minor_attributes:, guest_attributes:)
+  def pricing_for(trip:, arrival_date:, checkout_date:, minor_attributes:, guest_attributes:)
     CampsiteSignupPricing.call(
+      trip: trip,
       arrival_date: arrival_date,
       checkout_date: checkout_date,
       adult_guest_count: guest_attributes.size,
@@ -375,6 +376,7 @@ class CampsiteSignupsController < ApplicationController
 
   def pricing_for_existing_signup(signup, arrival_date:, checkout_date:)
     CampsiteSignupPricing.call(
+      trip: signup.trip,
       arrival_date: arrival_date,
       checkout_date: checkout_date,
       adult_guest_count: signup.guest_signups.size,

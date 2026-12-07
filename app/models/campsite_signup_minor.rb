@@ -13,10 +13,16 @@ class CampsiteSignupMinor < ApplicationRecord
   end
 
   def capacity_counted?
-    age.to_i >= SiteSetting.current.uncounted_minor_age_limit
+    age.to_i >= trip.uncounted_minor_age_limit
   end
 
   def uncounted_for_capacity?
-    age.to_i < SiteSetting.current.uncounted_minor_age_limit
+    age.to_i < trip.uncounted_minor_age_limit
+  end
+
+  private
+
+  def trip
+    campsite_signup.trip || campsite_signup.campsite&.trip
   end
 end

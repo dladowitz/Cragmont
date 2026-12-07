@@ -1,5 +1,5 @@
 - content_for :body_class, "trip-show-page"
-- uncounted_minor_tooltip = "Children under 10 don't count against Total Capacity"
+- uncounted_minor_tooltip = "Children under #{@trip.uncounted_minor_age_limit} don't count against Total Capacity"
 = render "shared/public_header"
 .trip-show-mobile-hero
   .trip-show-mobile-hero-copy

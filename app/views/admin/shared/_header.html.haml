@@ -21,6 +21,4 @@
         = link_to "Campgrounds", admin_campgrounds_path
       - if policy(User).index?
         = link_to "Users", admin_users_path
-      - if policy(SiteSetting.current).show?
-        = link_to "Settings", admin_settings_path
       = ui_button_to "Logout", session_path, method: :delete, variant: :secondary

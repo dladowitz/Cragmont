@@ -5,7 +5,7 @@
 - signup_button_text = local_assigns.fetch(:signup_button_text, default_signup_button_text)
 - default_modal_title = waitlist_direct_signup ? "Signup for campsite" : signup_button_text
 - modal_title = local_assigns.fetch(:modal_title, default_modal_title)
-- payment_configured = SiteSetting.current.first_two_nights_fee_cents.positive? || SiteSetting.current.extra_night_fee_cents.positive? || SiteSetting.current.minor_fee_cents.positive? || SiteSetting.current.minor_extra_night_fee_cents.positive?
+- payment_configured = trip.camping_payment_configured?
 - payment_submit_text = confirm_waitlist ? "Pay Now and Confirm" : "Pay Now and Sign Up"
 - free_submit_text = confirm_waitlist ? "Confirm" : "Sign Up"
 - modal_submit_text = payment_configured ? payment_submit_text : free_submit_text

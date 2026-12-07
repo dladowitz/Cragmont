@@ -47,7 +47,7 @@
                         %span= option[:label]
                   %li.participant-picker-empty{hidden: true, data: { participant_picker_target: "empty" }} No participants found.
           .field
-            = form.label :registration_fee, "Registration cost"
+            = form.label :registration_fee, "Registration cost (Cost to Cragmont to register)"
             .currency-field
               %span $
               = form.number_field :registration_fee, min: 0, step: 0.01, value: number_with_precision(campsite.registration_fee, precision: 2)

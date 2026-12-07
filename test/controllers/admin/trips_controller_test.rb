@@ -260,7 +260,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".trip-reimbursement-summary .status.success-status", text: "2 of 2"
   end
 
-  test "trip admin can manage campgrounds but not users or settings" do
+  test "trip admin can manage campgrounds but not users" do
     trip_admin = users(:sam)
     assign_role(trip_admin, :trip_admin)
     delete session_url
@@ -270,9 +270,6 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     get admin_users_url
-    assert_redirected_to root_url
-
-    get admin_settings_url
     assert_redirected_to root_url
   end
 
@@ -322,7 +319,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
 
   test "can view trip details with campsites" do
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam), arrival_date: Date.new(2026, 6, 13))
-    signup.campsite_signup_minors.create!(first_name: "Mika", last_name: "Lee", age: 12, relationship: "Child")
+    signup.campsite_signup_minors.create!(first_name: "Mika", last_name: "Lee", age: 9, relationship: "Child")
     attach_test_waiver_to(signup)
     signup.payments.create!(
       source: "manual",
@@ -371,7 +368,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/## Parking/, response.body)
     assert_select ".stats", text: /Signed up/
     assert_select ".split-signup-stat section:first-child", text: /1/
-    assert_select ".split-signup-stat section:last-child", text: /Under #{SiteSetting.current.uncounted_minor_age_limit}/
+    assert_select ".split-signup-stat section:last-child", text: /Under #{trips(:yosemite).uncounted_minor_age_limit}/
     assert_select ".split-signup-stat section:last-child .under-minor-tooltip" do
       assert_select ".info-tooltip-icon", text: "i"
       assert_select ".info-tooltip-box", text: "Children under 10 don't count against Total Capacity"
@@ -391,7 +388,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
       assert_select "section:first-child", text: /1/
       assert_select "section:first-child", text: /Signed up/
       assert_select "section:last-child", text: /1/
-      assert_select "section:last-child", text: /Under #{SiteSetting.current.uncounted_minor_age_limit}/
+      assert_select "section:last-child", text: /Under #{trips(:yosemite).uncounted_minor_age_limit}/
       assert_select "section:last-child .under-minor-tooltip" do
         assert_select ".info-tooltip-icon", text: "i"
         assert_select ".info-tooltip-box", text: "Children under 10 don't count against Total Capacity"
@@ -518,7 +515,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
         assert_select "dt", "Name"
         assert_select "dd", "Mika Lee"
         assert_select "dt", "Age"
-        assert_select "dd", "12"
+        assert_select "dd", "9"
         assert_select "dt", "Added by"
         assert_select "dd", "Sam Lee"
         assert_select "dt", "Relationship"
@@ -730,7 +727,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
 
   test "trip details remove modal shows guest paid share from primary participant" do
     travel_to Date.new(2026, 6, 5) do
-      SiteSetting.current.update!(first_two_nights_fee: "30", extra_night_fee: "0")
+      trips(:yosemite).update!(first_two_nights_fee: "30", extra_night_fee: "0")
       tiger = User.create!(first_name: "Tiger", last_name: "Ladowitz", email: "tiger-guest-payer@example.com", password: "password")
       david = User.create!(first_name: "David", last_name: "Ladowitz", email: "david-guest-paid@example.com", password: "password")
       primary_signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: tiger)
@@ -743,6 +740,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
         checkout_date: primary_signup.checkout_date
       )
       pricing = CampsiteSignupPricing.call(
+        trip: primary_signup.trip,
         arrival_date: primary_signup.arrival_date,
         checkout_date: primary_signup.checkout_date,
         adult_guest_count: 1
@@ -1291,6 +1289,12 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
           whatsapp_group: "https://chat.whatsapp.com/smith-rock-summer",
           weather_url: "https://forecast.weather.gov/smith-rock",
           photo_album_url: "https://photos.app.goo.gl/smith-rock",
+          camping_member_priority_days: "7",
+          uncounted_minor_age_limit: "12",
+          first_two_nights_fee: "45.50",
+          extra_night_fee: "12",
+          minor_fee: "20.25",
+          minor_extra_night_fee: "6",
           status: "draft"
         }
       }
@@ -1301,6 +1305,12 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "https://chat.whatsapp.com/smith-rock-summer", trip.whatsapp_group
     assert_equal "https://forecast.weather.gov/smith-rock", trip.weather_url
     assert_equal "https://photos.app.goo.gl/smith-rock", trip.photo_album_url
+    assert_equal 7, trip.camping_member_priority_days
+    assert_equal 12, trip.uncounted_minor_age_limit
+    assert_equal 4550, trip.first_two_nights_fee_cents
+    assert_equal 1200, trip.extra_night_fee_cents
+    assert_equal 2025, trip.minor_fee_cents
+    assert_equal 600, trip.minor_extra_night_fee_cents
   end
 
   test "can create day trip without an end date parameter" do
@@ -1402,6 +1412,22 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index("data-value=\"#{aaron.id}\""), :<, response.body.index("data-value=\"#{zoe.id}\"")
     assert_select "input[name='trip[start_date]'][type='date'][data-controller='date-picker'][data-action*='click->date-picker#show'][data-action*='focus->date-picker#show']"
     assert_select "input[name='trip[end_date]'][type='date'][data-controller='date-picker'][data-action*='click->date-picker#show'][data-action*='focus->date-picker#show']"
+    sections = css_select("#admin-trip-form > fieldset.admin-trip-form-section > legend").map { |legend| legend.text.strip }
+    assert_equal [ "Trip Basics", "Trip Details", "Signup and Cost Details" ], sections
+    assert_select "fieldset.admin-camping-cost-section" do
+      assert_select "strong", text: /Do not change them unless you are sure/
+      assert_select "p", text: /Fees are entered in dollars/, count: 0
+      assert_select "input[name='trip[camping_member_priority_days]'][value='15'][required]"
+      assert_select "input[name='trip[first_two_nights_fee]'][value='30.00'][required]"
+      assert_select "input[name='trip[extra_night_fee]'][value='10.00'][required]"
+      assert_select "input[name='trip[minor_fee]'][value='15.00'][required]"
+      assert_select "input[name='trip[minor_extra_night_fee]'][value='5.00'][required]"
+      assert_select ".form-grid > .field:last-child" do
+        assert_select "label[for='trip_uncounted_minor_age_limit']", text: /Age limit of uncounted minors \(no fee\)/
+        assert_select "input[name='trip[uncounted_minor_age_limit]'][value='10'][required]"
+      end
+    end
+    assert_operator response.body.index("trip_auto_trip_report"), :<, response.body.index("admin-camping-cost-section")
     assert_select ".day-trip-admin-fields", count: 0
     assert_select "input[name='trip[mountain_project_url]']", count: 0
     assert_select "input[name='trip[sun_exposure]']", count: 0
@@ -1481,6 +1507,12 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
         photo_album_url: "https://photos.app.goo.gl/jtree-winter-session",
         group_campfire_campsite_id: campsites(:jtree_a).id,
         group_fire_night: "saturday",
+        camping_member_priority_days: "10",
+        uncounted_minor_age_limit: "11",
+        first_two_nights_fee: "50",
+        extra_night_fee: "15.50",
+        minor_fee: "25",
+        minor_extra_night_fee: "7.25",
         status: "published",
         campsite_coordinator_id: users(:sam).id
       }
@@ -1495,6 +1527,22 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_equal campsites(:jtree_a), trips(:jtree).group_campfire_campsite
     assert_equal "saturday", trips(:jtree).group_fire_night
     assert_equal users(:sam), trips(:jtree).campsite_coordinator
+    assert_equal 10, trips(:jtree).camping_member_priority_days
+    assert_equal 11, trips(:jtree).uncounted_minor_age_limit
+    assert_equal 5000, trips(:jtree).first_two_nights_fee_cents
+    assert_equal 1550, trips(:jtree).extra_night_fee_cents
+    assert_equal 2500, trips(:jtree).minor_fee_cents
+    assert_equal 725, trips(:jtree).minor_extra_night_fee_cents
+  end
+
+  test "invalid camping fees show a validation error on the edit form" do
+    trip = trips(:jtree)
+
+    patch admin_trip_url(trip), params: { trip: { first_two_nights_fee: "invalid" } }
+
+    assert_response :unprocessable_entity
+    assert_select ".form-errors", text: /First two nights fee/
+    assert_equal 0, trip.reload.first_two_nights_fee_cents
   end
 
   test "can update day trip climbing types" do

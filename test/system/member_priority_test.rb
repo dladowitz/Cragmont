@@ -34,16 +34,25 @@ class MemberPriorityTest < ApplicationSystemTestCase
     assert_selector ".account-nav", text: "Alex Rivera"
     [ 360, 760, 1440 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 1000, deviceScaleFactor: 1, mobile: width <= 760)
-      visit admin_settings_path
+      visit edit_admin_trip_path(trip)
       assert_field "Member-only signup period (days)", with: "15"
+      priority_field = find_field("Member-only signup period (days)").native.rect
+      minor_age_field = find_field("Age limit of uncounted minors (no fee)").native.rect
+      assert_in_delta priority_field.height, minor_age_field.height, 1
+      if width > 760
+        status_field = find_field("Status").native.rect
+        coordinator_field = find(".admin-trip-coordinator-field .participant-picker-button").native.rect
+        assert_in_delta status_field.y, coordinator_field.y, 1
+      end
       assert_no_overflow
       save_screenshot(Rails.root.join("tmp/screenshots/member-priority-settings-#{width}.png"))
     end
     fill_in "Member-only signup period (days)", with: "21"
-    click_button "Save settings"
-    assert_selector ".flash.notice", text: "Settings were updated."
-    assert_field "Member-only signup period (days)", with: "21"
-    assert_equal 21, SiteSetting.current.camping_member_priority_days
+    within "#admin-trip-form" do
+      click_button "Update Trip"
+    end
+    assert_selector ".flash.notice", text: "Trip was updated."
+    assert_equal 21, trip.reload.camping_member_priority_days
     visit trip_path(trip)
     assert_button "Sign up for this campsite", minimum: 1
   ensure

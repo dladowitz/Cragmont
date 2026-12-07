@@ -273,6 +273,7 @@ class Admin::CampsiteSignupsController < Admin::BaseController
 
   def pricing_for(signup)
     CampsiteSignupPricing.call(
+      trip: signup.trip,
       arrival_date: signup.arrival_date,
       checkout_date: signup.checkout_date,
       adult_guest_count: signup.guest_signups.size,
@@ -354,7 +355,7 @@ class Admin::CampsiteSignupsController < Admin::BaseController
     signup.trip.update!(campsite_coordinator: signup.user) if campsite_coordinator_waiver?(source_params)
     CampsiteSignupPaymentLifecycle.mark_waived!(
       signup: signup,
-      pricing: CampsiteSignupPricing.zero,
+      pricing: CampsiteSignupPricing.zero(uncounted_minor_age_limit: signup.trip.uncounted_minor_age_limit),
       reason: waived_payment_reason(source_params),
       created_by: current_user
     )
