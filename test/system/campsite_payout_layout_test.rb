@@ -121,9 +121,11 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       click_button "Confirm destination"
       assert_current_path profile_path
       assert_text "Manage payout destination"
-      assert_no_text identifier
+      assert_selector ".payout-destination-value", text: identifier
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
 
       visit admin_campsite_reimbursements_path
+      assert_no_text identifier
       click_link "Review payout"
       assert_text identifier
       [ 360, 760, 1440 ].each do |width|

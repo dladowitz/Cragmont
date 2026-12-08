@@ -29,7 +29,7 @@
       %div
         %h2 Payout destination
         - if (destination = @user.payout_destination)
-          %p= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.masked_identifier}"
+          %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.identifier}"
         - else
           %p.muted Choose where Cragmont should send your campsite reimbursements.
       = ui_link "Manage payout destination", edit_profile_payout_destination_path, variant: :secondary

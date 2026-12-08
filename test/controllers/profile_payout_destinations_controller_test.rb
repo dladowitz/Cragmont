@@ -3,7 +3,9 @@ require "test_helper"
 class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  test "only the account owner can manage a confirmed destination and profile masks it" do
+  test "only the account owner can manage a confirmed destination and see it on their profile" do
+    get profile_url
+    assert_redirected_to new_session_url
     get edit_profile_payout_destination_url
     assert_redirected_to new_session_url
     log_in_as(users(:alex))
@@ -25,8 +27,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     ciphertext = PayoutDestination.connection.select_value("SELECT identifier FROM payout_destinations WHERE id = #{destination.id}")
     refute_includes ciphertext, "Alex-private"
     follow_redirect!
-    assert_includes response.body, destination.masked_identifier
-    refute_includes response.body, "@Alex-private"
+    assert_select ".payout-destination-value", text: "Venmo · @Alex-private"
 
     get edit_profile_payout_destination_url
     assert_select "input[value='@Alex-private']"
