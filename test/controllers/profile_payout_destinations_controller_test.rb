@@ -41,8 +41,19 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_emails do
       patch profile_payout_destination_url, params: { payout_destination: { wallet: "paypal", identifier: "new@example.com", consent: "0" } }
       assert_response :unprocessable_entity
+      assert_select "input[type=checkbox][aria-invalid=true][aria-describedby=payout-consent-error]"
+      assert_select "#payout-consent-error", text: "Check the box to confirm your payout destination."
       patch profile_payout_destination_url, params: { payout_destination: { wallet: "venmo", identifier: "new@example.com", consent: "1" } }
       assert_response :unprocessable_entity
+      assert_select "input[type=text][aria-invalid=true][aria-describedby=payout-identifier-error][value='new@example.com']"
+      assert_select "#payout-identifier-error", text: "Enter a Venmo handle starting with @, like @climber."
+      patch profile_payout_destination_url, params: { payout_destination: { wallet: "paypal", identifier: "just-a-name", consent: "1" } }
+      assert_response :unprocessable_entity
+      assert_select "#payout-identifier-error", text: "Enter the email address for your PayPal account."
+      patch profile_payout_destination_url, params: { payout_destination: { wallet: "other", identifier: "new@example.com", consent: "1" } }
+      assert_response :unprocessable_entity
+      assert_select "fieldset[aria-invalid=true][aria-describedby=payout-wallet-error] #payout-wallet-error", text: "Choose Venmo or PayPal."
+      assert_select "#payout-identifier-error", count: 0
     end
     assert_equal "wallet@example.com", destination.reload.identifier
   end

@@ -10,7 +10,7 @@ class ProfilePayoutDestinationsController < ApplicationController
       edit
       @destination.assign_attributes(destination_params.except(:consent))
       if destination_params[:consent] != "1"
-        @destination.errors.add(:base, "Confirm your destination and consent to payout notifications.")
+        @destination.errors.add(:consent, "Check the box to confirm your payout destination.")
       else
         @destination.confirmed_at = Time.current
         @destination.save

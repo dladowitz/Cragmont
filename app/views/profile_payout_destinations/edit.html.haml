@@ -6,8 +6,10 @@
       %h1 Payout destination
       %p.muted Enter the Venmo @handle or PayPal email for future reimbursements. A payout already queued keeps the destination reviewed by Finance.
     = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form" do |form|
-      = render "admin/shared/errors", record: @destination
-      %fieldset.radio-field.payout-wallet-options
+      - wallet_error = @destination.errors[:wallet].first
+      - identifier_error = @destination.errors[:identifier].first
+      - consent_error = @destination.errors[:consent].first
+      %fieldset.radio-field.payout-wallet-options{aria: {invalid: ("true" if wallet_error), describedby: ("payout-wallet-error" if wallet_error)}}
         %legend
           Payment method
           = required_marker
@@ -15,14 +17,23 @@
           %label
             = form.radio_button :wallet, wallet, required: true
             = name
+        - if wallet_error
+          %p#payout-wallet-error.payout-field-error{role: "alert"}= wallet_error
       .field
         = required_label form, :identifier, "Venmo @handle or PayPal email"
-        = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false
-      = form.label :consent, class: "checkbox-field" do
-        = form.check_box :consent, { required: true, checked: false }
-        %span
-          I checked that this account is mine. I agree to receive Cragmont reimbursements here and to receive related emails or text messages from PayPal or Venmo.
-          = required_marker
+        = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false,
+          aria: {invalid: identifier_error.present?, describedby: ("payout-identifier-error" if identifier_error)}
+        - if identifier_error
+          %p#payout-identifier-error.payout-field-error{role: "alert"}= identifier_error
+      .field
+        = form.label :consent, class: "checkbox-field" do
+          = form.check_box :consent, required: true, checked: false,
+            aria: {invalid: consent_error.present?, describedby: ("payout-consent-error" if consent_error)}
+          %span
+            I checked that this account is mine. I agree to receive Cragmont reimbursements here and to receive related emails or text messages from PayPal or Venmo.
+            = required_marker
+        - if consent_error
+          %p#payout-consent-error.payout-field-error{role: "alert"}= consent_error
       = ui_actions(kind: :form) do
         = ui_submit form, "Confirm destination", variant: :primary
         = ui_link "Cancel", profile_path, variant: :secondary

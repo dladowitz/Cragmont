@@ -1030,6 +1030,15 @@ table { max-width: 100%; }
   border-color: var(--accent);
   background: var(--bg);
 }
+.payout-destination-panel .field_with_errors { display: contents; }
+.payout-destination-panel .payout-field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: .9375rem;
+  font-weight: 500;
+}
+.payout-destination-panel .field input[type="text"][aria-invalid="true"],
+.payout-wallet-options[aria-invalid="true"] label { border-color: var(--danger); }
 .payout-destination-panel .checkbox-field { align-items: flex-start; font-weight: 400; }
 .payout-destination-panel .checkbox-field input[type="checkbox"] {
   flex: 0 0 18px;

@@ -7,7 +7,7 @@ class PayoutDestination < ApplicationRecord
   attr_accessor :consent
 
   normalizes :identifier, with: ->(value) { value.strip }
-  validates :wallet, inclusion: { in: WALLETS.keys }
+  validates :wallet, inclusion: { in: WALLETS.keys, message: "Choose Venmo or PayPal." }
   validates :confirmed_at, presence: true
   validate :identifier_matches_wallet
 
@@ -29,9 +29,15 @@ class PayoutDestination < ApplicationRecord
   private
 
   def identifier_matches_wallet
-    return if identifier.present? && identifier.ascii_only? && identifier.bytesize <= 127 &&
-      IDENTIFIERS[wallet]&.match?(identifier)
+    pattern = IDENTIFIERS[wallet]
+    return unless pattern
+    return if identifier.present? && identifier.ascii_only? && identifier.bytesize <= 127 && pattern.match?(identifier)
 
-    errors.add(:identifier, wallet == "venmo" ? "must be a Venmo handle starting with @" : "must be a valid PayPal email address")
+    message = if wallet == "venmo"
+      "Enter a Venmo handle starting with @, like @climber."
+    else
+      "Enter the email address for your PayPal account."
+    end
+    errors.add(:identifier, message)
   end
 end

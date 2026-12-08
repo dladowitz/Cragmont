@@ -42,6 +42,32 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "a rejected Venmo handle shows an inline error and can be corrected" do
+    log_in_as(users(:alex))
+    visit edit_profile_payout_destination_path
+    choose "Venmo"
+    fill_in "Venmo @handle or PayPal email", with: "cragmont-test"
+    find_field("I checked that this account is mine.", exact: false).send_keys(:space)
+    click_button "Confirm destination"
+
+    assert_selector ".field #payout-identifier-error", text: "Enter a Venmo handle starting with @, like @climber."
+    assert_no_selector ".payout-destination-panel .form-errors"
+    assert_field "Venmo @handle or PayPal email", with: "cragmont-test"
+    assert_checked_field "Venmo"
+    [ 360, 760, 1440 ].each do |width|
+      resize(width)
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+    end
+
+    fill_in "Venmo @handle or PayPal email", with: "@cragmont-test"
+    find_field("I checked that this account is mine.", exact: false).send_keys(:space)
+    click_button "Confirm destination"
+    assert_current_path profile_path
+    assert_equal "@cragmont-test", users(:alex).payout_destination.identifier
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "a member can confirm a destination and finance can read the exact payout on narrow screens" do
     campsite = campsites(:yosemite_a)
     campsite.update!(registration_fee: "84.25")
