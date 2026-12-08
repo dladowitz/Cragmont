@@ -503,7 +503,7 @@ DEPENDENCIES
   solid_cache
   solid_queue
   stimulus-rails
-  stripe (~> 19.4)
+  stripe (~> 21.1)
   thruster
   turbo-rails
   tzinfo-data
