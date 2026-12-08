@@ -443,13 +443,16 @@ body.trips-index-page .trips-index-notices .calendar-subscription-notice {
   .report-editor .form-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  .club-report-hero, .club-report-grid { grid-template-columns: minmax(0, 1fr); }
-  .club-report-grid > .club-report { grid-template-columns: min(46%, 360px) minmax(0, 1fr); }
-  .club-report-hero .club-report-gallery {
-    grid-area: 1 / 1;
+  .club-report-hero, .club-report-grid, .club-report-grid > .club-report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.club-report-hero, .club-report-grid) .club-report-gallery {
     min-height: 0;
     /* Give the grid row height even when WebKit collapses an aspect-ratio-only item. */
     padding-top: 56.25%;
+  }
+  .club-report-hero .club-report-gallery {
+    grid-area: 1 / 1;
     border-radius: var(--ui-radius) var(--ui-radius) 0 0;
   }
   .club-report-hero .club-report-summary { grid-area: 2 / 1; }

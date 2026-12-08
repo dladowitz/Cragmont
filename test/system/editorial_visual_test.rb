@@ -37,7 +37,6 @@ class EditorialVisualTest < ApplicationSystemTestCase
           else
             assert_in_delta first.x, second.x, 1
             assert_operator second.y, :>=, first.y + first.height
-            assert_operator photos.first.native.rect.width, :>=, 115
           end
           assert_selector "#report-#{empty.id} .club-report-gallery-placeholder img[alt*='sample']"
           [ report, empty ].each do |entry|
@@ -45,10 +44,20 @@ class EditorialVisualTest < ApplicationSystemTestCase
               thumbnail = find(".club-report-gallery img").native.rect
               summary = find(".club-report-summary").native.rect
               album_link = find_link("View Photos", href: entry.published["album_url"]).native.rect
-              assert_in_delta summary.y, thumbnail.y, 1
-              assert_in_delta summary.height, thumbnail.height, 1
-              assert_operator album_link.x, :>=, thumbnail.x + thumbnail.width
-              assert_operator album_link.y + album_link.height, :<=, thumbnail.y + thumbnail.height + 1
+              if width > 760
+                assert_in_delta summary.y, thumbnail.y, 1
+                assert_in_delta summary.height, thumbnail.height, 1
+                assert_operator album_link.x, :>=, thumbnail.x + thumbnail.width
+                assert_operator album_link.y + album_link.height, :<=, thumbnail.y + thumbnail.height + 1
+              else
+                card = find(".club-report-gallery").native.rect
+                assert_in_delta summary.width, card.width, 1
+                assert_in_delta summary.x, thumbnail.x, 1
+                assert_in_delta card.width, thumbnail.width, 1
+                assert_in_delta card.width * 9.0 / 16, thumbnail.height, 1
+                assert_operator summary.y, :>=, thumbnail.y + thumbnail.height
+                assert_operator album_link.y, :>=, summary.y
+              end
             end
           end
           find("#report-#{empty.id}").evaluate_script("this.scrollIntoView({block: 'start', behavior: 'instant'})")
@@ -481,17 +490,18 @@ class EditorialVisualTest < ApplicationSystemTestCase
         assert_in_delta read.x + read.width + 6, photos.x, 1
         edit = find_link("Edit report", href: edit_admin_trip_report_path(archive_report, return_to: trip_reports_path), class: "club-report-edit-link").native.rect
         assert_operator edit.y, :>=, row_rect.y + row_rect.height - 1
-        assert_in_delta thumbnail.y + thumbnail.height, edit.y + edit.height, 1
-        assert_operator row_rect.x, :>=, thumbnail.x + thumbnail.width
-        assert_operator row_rect.y + row_rect.height, :<=, thumbnail.y + thumbnail.height + 1
+        if width > 760
+          assert_in_delta thumbnail.y + thumbnail.height, edit.y + edit.height, 1
+          assert_operator row_rect.x, :>=, thumbnail.x + thumbnail.width
+          assert_operator row_rect.y + row_rect.height, :<=, thumbnail.y + thumbnail.height + 1
+        else
+          assert_in_delta thumbnail.x, row_rect.x, 1
+          assert_operator row_rect.y, :>=, thumbnail.y + thumbnail.height
+        end
         badge = find(".club-report-metadata .day-trip-badge").native.rect
         date = find(".club-report-metadata .report-meta").native.rect
-        if width >= 760
-          assert_in_delta date.y + date.height / 2.0, badge.y + badge.height / 2.0, 1
-          assert_in_delta date.x + date.width + 12, badge.x, 1
-        else
-          assert_operator badge.y, :>=, date.y + date.height
-        end
+        assert_in_delta date.y + date.height / 2.0, badge.y + badge.height / 2.0, 1
+        assert_in_delta date.x + date.width + 12, badge.x, 1
         assert_operator badge.y + badge.height, :<=, row_rect.y
       end
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
