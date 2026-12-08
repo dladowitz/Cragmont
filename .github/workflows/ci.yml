@@ -140,6 +140,7 @@ jobs:
 
       - name: Run System Tests
         env:
+          PARALLEL_WORKERS: "2"
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
