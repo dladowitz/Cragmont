@@ -34,7 +34,7 @@ class PayoutDestination < ApplicationRecord
     return if identifier.present? && identifier.ascii_only? && identifier.bytesize <= 127 && pattern.match?(identifier)
 
     message = if wallet == "venmo"
-      "Enter a Venmo handle starting with @, like @climber."
+      "Enter a Venmo handle starting with @, like @ahonnold."
     else
       "Enter the email address for your PayPal account."
     end

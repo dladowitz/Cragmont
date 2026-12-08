@@ -50,7 +50,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     find_field("I checked that this account is mine.", exact: false).send_keys(:space)
     click_button "Confirm destination"
 
-    assert_selector ".field #payout-identifier-error", text: "Enter a Venmo handle starting with @, like @climber."
+    assert_selector ".field #payout-identifier-error", text: "Enter a Venmo handle starting with @, like @ahonnold."
     assert_no_selector ".payout-destination-panel .form-errors"
     assert_field "Venmo @handle or PayPal email", with: "cragmont-test"
     assert_checked_field "Venmo"

@@ -46,7 +46,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
       patch profile_payout_destination_url, params: { payout_destination: { wallet: "venmo", identifier: "new@example.com", consent: "1" } }
       assert_response :unprocessable_entity
       assert_select "input[type=text][aria-invalid=true][aria-describedby=payout-identifier-error][value='new@example.com']"
-      assert_select "#payout-identifier-error", text: "Enter a Venmo handle starting with @, like @climber."
+      assert_select "#payout-identifier-error", text: "Enter a Venmo handle starting with @, like @ahonnold."
       patch profile_payout_destination_url, params: { payout_destination: { wallet: "paypal", identifier: "just-a-name", consent: "1" } }
       assert_response :unprocessable_entity
       assert_select "#payout-identifier-error", text: "Enter the email address for your PayPal account."
