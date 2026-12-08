@@ -1,0 +1,5 @@
+= hidden_field_tag "trip_report[trip_id]", trip.id
+.club-report-metadata
+  = link_to trip.name, admin_trip_path(trip)
+  %p.report-meta= report_date_range(trip.start_date, trip.end_date)
+  = trip_type_badge(trip)

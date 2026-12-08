@@ -248,6 +248,7 @@
     "schemas": {
       "TripReportWrite": {
         "type": "object", "additionalProperties": false,
+        "description": "Linked reports take title, dates, location, and trip type from the trip. These fields can be edited on standalone reports.",
         "properties": {
           "trip_id": { "type": ["integer", "null"] },
           "lock_version": { "type": "integer", "minimum": 0, "description": "Required for updates; use latest returned value" },
@@ -258,6 +259,9 @@
           "body": { "type": "string", "maxLength": 100000, "description": "Markdown; rendered with the existing safe content renderer" },
           "byline": { "type": "string", "maxLength": 250 },
           "album_url": { "type": "string", "description": "Empty or an HTTPS Google Photos album link" },
+          "cover_image_url": { "type": "string", "maxLength": 2048, "description": "Empty or an HTTPS link to a public individual Google Photos image. Overrides the album cover on publication." },
+          "cover_position_x": { "type": "string", "pattern": "^(100|[1-9]?[0-9])$", "description": "Horizontal index cover position as a percentage from left to right. Use 50 to center." },
+          "cover_position_y": { "type": "string", "pattern": "^(100|[1-9]?[0-9])$", "description": "Vertical index cover position as a percentage from top to bottom. Use 50 to center." },
           "photos": { "type": "array", "maxItems": 24, "items": { "type": "object", "additionalProperties": false, "required": ["id"], "properties": { "id": { "type": "integer" }, "caption": { "type": "string", "maxLength": 500 } } } }
         }
       },

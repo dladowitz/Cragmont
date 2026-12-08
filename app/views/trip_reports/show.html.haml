@@ -1,9 +1,10 @@
-- content_for :title, "#{@payload['title']} | Trip Reports"
+- content_for :title, "#{report_title(@report, @payload)} | Trip Reports"
 - content_for :body_class, "club-page trip-reports-page"
 = render "shared/public_header"
 %main.public-main.club-main
   = ui_panel do
-    %h1.report-page-title= @payload["title"]
-    = render "report", report: @report, payload: @payload, preview: false, hide_heading: true, expanded: true
+    = ui_link "Back", trip_reports_path, variant: :secondary, class: "report-detail-back"
+    = render "report", report: @report, payload: @payload, preview: false, detail: true
     - if @report.trip
-      = link_to "View original trip", trip_path(@report.trip)
+      .report-original-trip
+        = link_to "View original trip", trip_path(@report.trip)

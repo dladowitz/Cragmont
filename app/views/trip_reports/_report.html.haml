@@ -1,40 +1,93 @@
-%article.club-report{id: (preview ? nil : "report-#{report.id || "trip-#{report.trip_id}"}")}
+- featured = local_assigns[:featured]
+- detail = local_assigns[:detail]
+%article.club-report{id: (preview ? nil : "report-#{report.id || "trip-#{report.trip_id}"}"), class: [("club-report-feature club-report-hero" if featured), ("club-report-detail" if detail)]}
+  - compact = local_assigns[:compact]
+  - archive_card = compact && !featured
+  - title = report_title(report, payload)
+  - trip_for_badge = report.trip || (Trip.new(trip_type: payload["trip_type"]) unless report.legacy_key.present?)
+  - report_path = public_report_path(report) if compact
+  - can_edit = !preview && policy(report).update?
+  - edit_as_link = archive_card || detail
+  - has_story = payload["body"].present?
   - album = safe_external_url(payload["album_url"])
   - cover = report_cover_image(payload)
-  - report_photos = Array(payload["photos"])
-  - report_photos = cover ? [] : report_photos.first(1) if local_assigns[:compact]
-  - if cover || report_photos.any?
-    .club-report-gallery{class: ("report-photo-gallery" if report_photos.size + (cover ? 1 : 0) > 1)}
-      - report_photos.each do |photo|
-        %figure
-          = link_to report_photo_path(report, photo, preview: preview), target: "_blank", rel: "noopener" do
-            = image_tag report_photo_path(report, photo, preview: preview), alt: photo["caption"].presence || "Photo from #{payload['title']}", loading: "lazy", decoding: "async", width: 960, height: 720
-          - if photo["caption"].present?
-            %figcaption= photo["caption"]
-      - if cover
-        = link_to album || "#", target: "_blank", rel: "noopener", aria: {label: "View photos from #{payload['title']} (opens in a new tab)"} do
-          = image_tag cover, alt: "Photo from #{payload['title']}", loading: "lazy", decoding: "async", width: 960, height: 720
+  - photos = Array(payload["photos"])
+  - has_photo_gallery = photos.any? && !preview
+  - report_photos = photos
+  - report_photos = cover ? [] : photos.first(1) if compact
+  - image_loading = featured ? "eager" : "lazy"
+  - crop_style = "object-position: #{report_cover_position(payload)}" if compact || preview || detail
+  - preview_cover = report_index_cover_url(report, payload) if preview
+  - if preview_cover
+    - caption = photos.first["caption"] unless cover
+    .club-report-gallery.report-crop-preview
+      = image_tag preview_cover, alt: caption.presence || "Photo from #{payload['title']}", decoding: "async", style: crop_style, data: {index_crop_cover: true, action: "load->report-editor#updateCoverCropAxes error->report-editor#updateCoverCropAxes"}
+    - if caption.present?
+      %p.muted= caption
+    - report_photos = report_photos.drop(1) unless cover
+    - cover = nil
+  - gallery_cover = cover unless detail
+  - gallery = capture do
+    - if gallery_cover || report_photos.any?
+      .club-report-gallery{id: ("report-photos" if detail), class: ("report-photo-gallery" if report_photos.size + (gallery_cover ? 1 : 0) > 1)}
+        - report_photos.each do |photo|
+          %figure
+            - photo_path = report_photo_path(report, photo, preview: preview)
+            - thumbnail = image_tag photo_path, alt: photo["caption"].presence || "Photo from #{payload['title']}", loading: image_loading, decoding: "async", width: 960, height: 720, style: (crop_style if compact)
+            = compact ? thumbnail : link_to(thumbnail, photo_path, target: "_blank", rel: "noopener")
+            - if photo["caption"].present?
+              %figcaption= photo["caption"]
+        - if gallery_cover
+          = image_tag gallery_cover, alt: "Photo from #{payload['title']}", loading: image_loading, decoding: "async", width: 960, height: 720, style: crop_style
+    - elsif !preview_cover && !detail
+      .club-report-gallery.club-report-gallery-placeholder
+        = image_tag "backgrounds/tuolumne-meadows-fairview-dome.jpg", alt: "Fairview Dome — sample trip report thumbnail", loading: "lazy", decoding: "async", width: 960, height: 640
+  - summary = capture do
+    .club-report-summary
+      .club-report-content
+        - if featured
+          %h2= link_to title, report_path
+        - elsif compact
+          %h3= link_to title, report_path
+        - elsif detail
+          %h1= title
+        - else
+          %h2= title
+        .club-report-metadata
+          %p.report-meta= report_date_range(payload["start_date"], payload["end_date"])
+          = trip_type_badge(trip_for_badge) if trip_for_badge
+        - if featured
+          %p.club-report-excerpt= trip_report_excerpt(payload["body"])
+      - if (can_edit && !edit_as_link) || (compact && has_story) || album || has_photo_gallery
+        = ui_actions(class: "club-report-actions") do
+          - if compact && has_story
+            = ui_link "Read report", report_path, class: "report-read-link", aria: {label: "Read report: #{title}"}
+          - if album
+            = ui_link "View Photos", album, variant: :secondary, target: "_blank", rel: "noopener"
+          - elsif has_photo_gallery
+            - gallery_path = compact ? "#{report_path}#report-photos" : "#report-photos"
+            = ui_link "View Photos", gallery_path, variant: :secondary
+          - if can_edit && !edit_as_link
+            = ui_link "Edit report", report_edit_path(report), variant: :secondary, class: "club-report-edit"
+      - if can_edit && edit_as_link
+        = link_to "Edit report", report_edit_path(report), class: "club-report-edit-link"
+  - if detail
+    - hero_cover = report_index_cover_url(report, payload, preview: false)
+    .club-report-hero
+      .club-report-gallery{class: ("club-report-gallery-placeholder" unless hero_cover)}
+        - if hero_cover
+          - cover_alt = photos.first&.fetch("caption", nil).presence unless cover
+          = image_tag hero_cover, alt: cover_alt || "Photo from #{payload['title']}", loading: "eager", decoding: "async", width: 960, height: 720, style: crop_style
+        - else
+          = image_tag "backgrounds/tuolumne-meadows-fairview-dome.jpg", alt: "Fairview Dome — sample trip report thumbnail", loading: "eager", decoding: "async", width: 960, height: 640
+      = summary
   - else
-    .club-report-gallery.club-report-gallery-placeholder
-      = image_tag "backgrounds/tuolumne-meadows-fairview-dome.jpg", alt: "Fairview Dome — sample trip report thumbnail", loading: "lazy", decoding: "async", width: 960, height: 640
-  - unless local_assigns[:hide_heading]
-    %h2= payload["title"]
-  - unless report.legacy_key.present?
-    = trip_type_badge(Trip.new(trip_type: payload["trip_type"]))
-    %p.report-meta
-      = Date.iso8601(payload["start_date"]).to_fs(:long)
-      - if payload["end_date"].present? && payload["end_date"] != payload["start_date"]
-        to #{Date.iso8601(payload["end_date"]).to_fs(:long)}
-      - if payload["location"].present?
-        · #{payload["location"]}
-  - if album && !cover
-    = link_to "View photos", album, target: "_blank", rel: "noopener", class: ("report-album-card" unless cover || report_photos.any?)
-  - if !preview && policy(report).update?
-    %p= link_to "Edit report", report_edit_path(report)
-  - if payload["body"].present?
-    %details.club-report-details{open: (true if local_assigns[:expanded])}
-      %summary Read trip report
-      .club-report-copy
-        = render_content_page_markdown(payload["body"])
-        - if payload["byline"].present?
-          %p.club-history-byline= payload["byline"]
+    = gallery
+    = summary
+  - if !compact && has_story
+    .club-report-copy
+      = render_content_page_markdown(payload["body"])
+      - if payload["byline"].present?
+        %p.club-history-byline= payload["byline"]
+  - if detail
+    = gallery

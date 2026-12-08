@@ -51,6 +51,15 @@ class TripReportTest < ActiveSupport::TestCase
     assert_equal "Published · unpublished changes", report.display_status
     report.publish!(version: report.lock_version, actor: users(:alex))
     assert_equal "Private story", report.public_payload["body"]
+    @trip.update!(name: "Updated trip name", start_date: Date.new(2026, 6, 13), end_date: Date.new(2026, 6, 13),
+      trip_type: "gym_outing", meeting_time: "10:00", participant_capacity: 8,
+      photo_album_url: "https://photos.app.goo.gl/members-only")
+    report.reload
+    assert_equal [ @trip.name, "2026-06-13", "2026-06-13", "gym_outing" ],
+      report.public_payload.values_at("title", "start_date", "end_date", "trip_type")
+    assert_equal @trip.name, report.draft_payload["title"]
+    assert_equal "https://photos.app.goo.gl/sample", report.public_payload["album_url"]
+    assert_equal "Published", report.display_status
     report.save_draft!({ body: "Unfinished edits" }, version: report.lock_version, actor: users(:alex))
     assert_equal "Private story", report.public_payload["body"]
     report.hide!(version: report.lock_version, actor: users(:alex))

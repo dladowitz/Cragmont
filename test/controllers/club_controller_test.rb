@@ -55,12 +55,13 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav.public-nav a[href='#{trip_reports_path}']", count: 1
   end
 
-  test "trip reports have their own public gallery with album links and full reports" do
+  test "the public report archive links to individual stories and albums" do
     get trip_reports_url
     assert_response :success
     assert_select "h1", "Trip Reports"
     assert_select ".club-report", count: 22
-    assert_select ".club-report-gallery img[loading='lazy'][width][height]", count: 22
+    assert_select ".club-report-grid .club-report-gallery img[loading='lazy'][width][height]", count: 21
+    assert_select ".club-report-feature .club-report-gallery img[loading='eager'][width][height]", count: 1
     assert_select ".club-report-gallery img[src^='/assets/trip-reports/']", count: 22
     assert_select ".club-report-gallery-placeholder", count: 0
     thumbnails = Rails.root.glob("app/assets/images/trip-reports/*.jpg")
@@ -70,10 +71,34 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
       path = ActionController::Base.helpers.asset_path("trip-reports/#{file.basename}")
       assert_select ".club-report-gallery img[src='#{path}']", count: 1
     end
-    assert_select ".club-report h2", "Yosemite Valley - Sept 18th, 2026"
-    assert_select ".club-report-gallery a[href='https://photos.app.goo.gl/eomxL1uoWFnRjkkJ6']", count: 1
-    assert_select ".club-report a", text: "View photos", count: 0
-    assert_select ".club-report-details p", /Vertical Pursuits/
+    featured = TripReport.find_by!(legacy_key: "2026-08-22-snowshed-tahoe")
+    featured_title = "Trad Beyond the Basics class, extra climbing day and an unexpected rave - Snowshed Tahoe"
+    assert_select ".club-report-feature#report-#{featured.id} h2 + .club-report-metadata .report-meta", "August 22, 2026"
+    assert_select ".club-report-feature#report-#{featured.id} h2", featured_title
+    assert_select ".club-report-feature .club-report-excerpt", /A crew of cragmont clubbers/
+    assert_select ".club-report-grid #report-#{featured.id}", count: 0
+    assert_select ".club-report-grid .club-report-content a", "Yosemite Valley"
+    TripReport.public_reports.each do |report|
+      path = report.persisted? ? trip_report_path(report) : trip_trip_report_path(report.trip)
+      assert_select ".club-report-content a[href='#{path}']", count: 1
+      assert_select "#report-#{report.id} .club-report-metadata .report-meta", Date.iso8601(report.public_payload["start_date"]).to_fs(:long)
+      assert_select ".club-report a.report-read-link[href='#{path}']", text: "Read report",
+        count: report.public_payload["body"].present? ? 1 : 0
+    end
+    assert_select ".club-report-gallery a, .club-report details, .club-report-copy, .club-report .trip-type-badge", count: 0
+    assert_select ".club-report-actions a[href='https://photos.app.goo.gl/eomxL1uoWFnRjkkJ6']", "View Photos"
+    assert_select ".club-report a", text: "Edit report", count: 0
+
+    report = TripReport.find_by!(legacy_key: "2026-08-22-snowshed-tahoe")
+    get trip_report_url(report)
+    assert_response :success
+    assert_select "h1", featured_title
+    assert_select "h1 + .club-report-metadata .report-meta", "August 22, 2026"
+    assert_select ".club-report-copy p", /Vertical Pursuits/
+    assert_select ".club-report details", count: 0
+    assert_select ".club-report a.button.secondary[href='#{report.public_payload["album_url"]}']", "View Photos"
+    assert_select ".club-report a", text: "Edit report", count: 0
+    assert_select "main a[href='#{trip_reports_path}']", "Back"
   end
 
   test "a saved album cover replaces the archive thumbnail on the card and full report" do
@@ -84,9 +109,8 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     get trip_reports_url
     assert_response :success
     assert_select ".club-report-gallery img[src^='/assets/trip-reports/']", count: 21
-    assert_select ".club-report-gallery a[href='#{album}'] img[src*='/rails/active_storage/blobs/']", count: 1
-    assert_select ".club-report-gallery a[href='#{album}'] img[src^='/assets/']", count: 0
-    assert_select ".club-report a", text: "View photos", count: 0
+    assert_select ".club-report-gallery > img[src*='/rails/active_storage/blobs/']", count: 1
+    assert_select ".club-report-actions a[href='#{album}']", text: "View Photos", count: 1
     get css_select(".club-report-gallery img[src*='/rails/active_storage/']").first["src"]
     follow_redirect!
     assert_response :success
@@ -94,24 +118,36 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
 
     get trip_report_url(TripReport.find_by!(legacy_key: "2026-09-18-yosemite-valley"))
     assert_select ".club-report-gallery img", count: 1
-    assert_select ".club-report-gallery a[href='#{album}'] img[src*='/rails/active_storage/blobs/']", count: 1
+    assert_select ".club-report-gallery > img[src*='/rails/active_storage/blobs/']", count: 1
+    assert_select ".club-report a[href='#{album}']", text: "View Photos", count: 1
   end
 
   test "an automatic report shows its album cover once one is saved" do
     trip = trips(:yosemite)
     trip.update!(start_date: Date.new(2026, 6, 12), end_date: Date.new(2026, 6, 15), auto_trip_report: true,
       photo_album_url: "https://photos.app.goo.gl/automatic")
+    expected_dates = /\A\s*June 12, 2026\s+to June 15, 2026\s*\z/
     travel_to Time.utc(2026, 10, 6) do
+      get trip_reports_url
+      assert_select ".club-report-content a[href='#{trip_trip_report_path(trip)}']", trip.name
+      assert_select "#report-trip-#{trip.id} h3 + .club-report-metadata > .report-meta", text: expected_dates
+      assert_select "#report-trip-#{trip.id} .report-meta + .trip-type-badge", count: 1
+      assert_select ".club-report a.report-read-link[href='#{trip_trip_report_path(trip)}']", count: 0
+      assert_select ".club-report-actions a[href='#{trip.photo_album_url}']", "View Photos"
+
       get trip_trip_report_url(trip)
+      assert_select ".club-report .report-meta", text: expected_dates
+      assert_select ".club-report .report-meta + .trip-type-badge", count: 1
+      assert_select ".club-report-hero h1", trip.name
       assert_select ".club-report-gallery-placeholder", count: 1
-      assert_select ".club-report a.report-album-card[href='https://photos.app.goo.gl/automatic']", "View photos"
+      assert_select ".club-report a.button.secondary[href='#{trip.photo_album_url}']", "View Photos"
 
       cover = AlbumCover.create!(album_url: trip.photo_album_url, source_url: "https://lh3.googleusercontent.com/pw/auto=w960-h960")
       cover.image.attach(io: Rails.root.join("app/assets/images/trip-reports/2026-08-14-tuolumne.jpg").open, filename: "album-cover.jpg", content_type: "image/jpeg")
       get trip_trip_report_url(trip)
       assert_select ".club-report-gallery-placeholder", count: 0
-      assert_select ".club-report-gallery a[href='https://photos.app.goo.gl/automatic'] img[src*='/rails/active_storage/blobs/']", count: 1
-      assert_select ".club-report a", text: "View photos", count: 0
+      assert_select ".club-report-gallery > img[src*='/rails/active_storage/blobs/']", count: 1
+      assert_select ".club-report a[href='#{trip.photo_album_url}']", text: "View Photos", count: 1
     end
   end
 
@@ -121,14 +157,19 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     destinations = [ trips_path, past_trips_path, past_trips_trips_path, trip_reports_path,
       about_path, membership_path, history_path, join_the_list_path ] + resource_paths
     article = Resource.create!(user: users(:sam), category: "news", kind: "article", title: "Club news", body: "Fresh chalk.")
-    (destinations.uniq + [ trip_report_path(TripReport.first!), resource_article_path("news", article) ]).each do |path|
+    report_path = trip_report_path(TripReport.first!)
+    (destinations.uniq + [ report_path, resource_article_path("news", article) ]).each do |path|
       get path
       assert_response :success
       assert_select "nav.public-nav a[href='#{trips_path}']", count: 1
       assert_select "nav.public-nav a[href='#{membership_path}']", count: 1
       destinations.each do |destination|
         next if path == membership_path && destination == join_the_list_path
-        assert_select "main a[href='#{destination}']", count: 0
+        if path == report_path && destination == trip_reports_path
+          assert_select "main a[href='#{destination}']", text: "Back", count: 1
+        else
+          assert_select "main a[href='#{destination}']", count: 0
+        end
       end
       assert_select "main nav.club-subnav", count: 0
     end

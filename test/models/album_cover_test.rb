@@ -71,6 +71,40 @@ class AlbumCoverTest < ActiveSupport::TestCase
     assert_equal 0, AlbumCover.count
   end
 
+  test "a photo link caches the selected photo instead of the album cover" do
+    url = "https://photos.google.com/share/AF1Qcrew/photo/AF1Qselected?key=abc"
+    selected = "https://lh3.googleusercontent.com/pw/selected"
+    @responses[url] = [ 200, nil, <<~HTML ]
+      <meta property="og:image" content="#{COVER}">
+      <script>AF_initDataCallback({key: 'ds:0', data:[["AF1Qother",["#{COVER}",900,600]]], sideChannel: {}});</script>
+      <script>AF_initDataCallback({key: 'ds:1', data:[["AF1Qselected",["#{selected}",720,960]]], sideChannel: {}});</script>
+    HTML
+    @responses["#{selected}=w960-h960"] = [ 200, nil, jpeg(720, 960) ]
+
+    cover = AlbumCover.cache_photo(url)
+
+    assert_equal [ url, "#{selected}=w960-h960" ], @requests
+    assert_equal "#{selected}=w960-h960", cover.source_url
+    assert_equal "image/jpeg", cover.image.content_type
+    saved = Vips::Image.new_from_buffer(cover.image.download, "")
+    assert_equal [ 720, 960 ], [ saved.width, saved.height ]
+    assert_equal cover, AlbumCover.cache_photo(url)
+    assert_equal 2, @requests.size
+  end
+
+  test "a direct photo URL is copied without trusting an off-Google redirect" do
+    @responses[COVER] = [ 302, "https://example.org/image.jpg", "" ]
+
+    assert AlbumCover.google_photo?(COVER)
+    refute AlbumCover.google_photo?(SHARE)
+    refute AlbumCover.google_photo?("https://lh3.googleusercontent.com:8443/pw/selected")
+    assert_nil AlbumCover.cache_photo(COVER)
+    assert_equal [ COVER ], @requests
+
+    @responses[COVER] = [ 200, nil, jpeg(720, 960) ]
+    assert AlbumCover.cache_photo(COVER).image.attached?
+  end
+
   test "a failed refresh keeps the last saved cover" do
     album_page(cover: COVER)
     @responses["#{COVER}=w960-h960"] = [ 200, nil, jpeg(720, 960) ]

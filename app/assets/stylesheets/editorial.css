@@ -284,24 +284,94 @@ body.trips-index-page .trips-index-notices .calendar-subscription-notice {
 .trips-index-panel, .club-archive { position: relative; z-index: 2; }
 .club-archive { margin-top: 24px; }
 .club-archive > .muted { margin-bottom: 24px; }
-.club-archive h1 { margin: 0 0 16px; }
-.club-report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 32px; }
-.club-report { min-width: 0; padding-bottom: 24px; border-bottom: 1px solid var(--line); transform-origin: top left; }
-.club-report:has(.club-report-details[open]) { grid-column: 1 / -1; }
+.club-archive > .panel-header { margin-bottom: 8px; }
+.club-archive > .panel-header p { margin-bottom: 0; }
+.club-archive h1 { margin: 0 0 6px; }
+.club-report-archive { margin-top: clamp(22px, 4vw, 42px); }
+.club-report-archive > h2 { margin: 0 0 16px; font-size: clamp(1.35rem, 2.4vw, 1.85rem); font-weight: 500; }
+.club-report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 3vw, 28px); }
+.club-report { min-width: 0; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
 .club-report h2 { margin: 16px 0 8px; font-size: 1.4rem; font-weight: 500; }
+.club-report-content { min-width: 0; overflow-wrap: anywhere; }
+.club-archive .club-report-content a { color: inherit; text-decoration: none; }
+.club-archive .club-report-content a:hover { color: var(--accent-dark); }
+.club-report-hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+.club-report-hero .club-report-summary { grid-area: 1 / 1; align-self: center; padding: clamp(16px, 3vw, 38px); }
+.club-report-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.club-report-hero .club-report-content > :is(h1, h2) { margin: 0 0 10px; font: 400 clamp(1.65rem, 3vw, 2.9rem)/1.08 Georgia, serif; letter-spacing: -.045em; }
+.club-report-hero :is(.club-report-metadata, .report-meta) { margin: 6px 0 10px; }
+.club-report-metadata .report-meta { margin: 0; }
+.club-report-feature .club-report-excerpt { max-width: 48ch; margin: 0; color: var(--muted); }
+.club-report-hero .club-report-actions { margin-top: 16px; }
+:is(.club-archive, .club-report-hero) .club-report-gallery {
+  position: relative;
+  overflow: hidden;
+}
+.club-report-hero .club-report-gallery {
+  grid-area: 1 / 2;
+  min-height: clamp(270px, 33vw, 400px);
+  border-radius: 0 var(--ui-radius) var(--ui-radius) 0;
+}
+:is(.club-archive, .club-report-hero) .club-report-gallery img { position: absolute; inset: 0; height: 100%; max-height: none; object-fit: cover; border-radius: 0; }
+.club-archive .club-report-gallery figcaption { position: absolute; inset: auto 0 0; margin: 0; padding: 5px 10px; background: var(--panel); }
+.club-report-grid > .club-report {
+  display: grid;
+  grid-template-columns: min(55%, 360px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(14px, 3vw, 28px);
+  padding-bottom: 14px;
+}
+.club-report-grid .club-report-gallery { min-height: clamp(108px, 18vw, 189px); border-radius: var(--ui-radius); }
+.club-report-grid .club-report-summary { display: flex; flex-direction: column; min-width: 0; }
+.club-report-grid .club-report-content h3 { margin: 0 0 5px; font-size: clamp(1.05rem, 2vw, 1.3rem); font-weight: 600; }
+.club-report-grid .club-report-metadata { margin: 0 0 6px; }
+.club-report-grid .club-report-actions { inline-size: fit-content; max-inline-size: 100%; }
+.club-report-grid .club-report-actions .button { white-space: normal; overflow-wrap: anywhere; }
+.club-report-edit-link {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: flex-end;
+  min-height: 44px;
+  margin-block-start: auto;
+  padding: 8px 0 3px;
+  font-size: .8125rem;
+}
+.club-report-actions { flex-wrap: nowrap; align-items: stretch; gap: 6px; margin-top: 10px; }
+.club-report-actions .button { min-width: 0; min-height: 44px; padding: 6px 7px; font-size: .875rem; }
+.club-report-edit { margin-inline-start: auto; }
 .club-report-gallery a { display: block; border-radius: var(--ui-radius); overflow: hidden; }
-.club-report-gallery img { display: block; width: 100%; height: auto; max-height: 280px; aspect-ratio: 3 / 2; object-fit: contain; background: #d5ddd73b; }
-.club-report-gallery-placeholder img { object-fit: cover; border-radius: var(--ui-radius); }
+.club-report-gallery img { display: block; width: 100%; height: auto; max-height: 280px; aspect-ratio: 3 / 2; object-fit: contain; background: #d5ddd73b; border-radius: var(--ui-radius); }
+.club-report-gallery-placeholder img { object-fit: cover; }
 .club-report-gallery a:focus-visible { outline-offset: 4px; }
-.club-report-details { margin-top: 12px; }
-.club-report-details summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 44px; align-content: center; }
 .club-report-copy { max-width: 76ch; margin-top: 16px; line-height: 1.65; }
 .club-report-copy p { margin: 0 0 14px; }
-.report-page-title { font-size: clamp(1.8rem, 3vw, 2.6rem); margin: 24px 0; }
+.report-detail-back { margin-bottom: 16px; }
+.club-report-detail { padding-bottom: 0; border-bottom: 0; }
+.club-report-detail .club-report-summary:has(.club-report-edit-link) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+.club-report-detail .club-report-summary:has(.club-report-edit-link) > .club-report-content { margin-block-start: auto; }
+.club-report-detail .club-report-copy { margin: clamp(24px, 4vw, 40px) auto 0; }
+.club-report-detail > .club-report-gallery { margin-top: clamp(20px, 4vw, 32px); }
+.report-original-trip { max-width: 76ch; margin: 20px auto 0; }
 .report-photo-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
 .club-report-gallery figure { margin: 0; min-width: 0; }
 .club-report-gallery figcaption { font-size: .85rem; margin-top: 6px; overflow-wrap: anywhere; }
-.report-album-card { display: block; background: #e7f1ed; padding: 24px; margin: 16px 0; border-radius: var(--ui-radius); }
 .report-meta { color: var(--muted); font-size: .95rem; }
 .trip-report-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin: 12px 0; }
 .report-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin-bottom: 24px; }
@@ -310,16 +380,30 @@ body.trips-index-page .trips-index-notices .calendar-subscription-notice {
 .report-management-row h3, .report-management-row p { margin: 0 0 8px; }
 .report-management-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .report-management-row > .actions { flex-shrink: 0; }
-.report-editor-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; }
+.report-editor-columns {
+  --report-preview-padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 32px;
+}
 .report-write, .report-preview { min-width: 0; }
 .report-write .field { margin: 0; }
 .report-write > p, .report-write .field > p { margin: 0; }
-.report-preview { padding: 20px; background: #f7f5ef; border: 1px solid var(--line); border-radius: var(--ui-radius); align-self: start; overflow-wrap: anywhere; }
+.report-preview { padding: var(--report-preview-padding); background: #f7f5ef; border: 1px solid var(--line); border-radius: var(--ui-radius); align-self: start; overflow-wrap: anywhere; }
 .report-preview h3 { margin-top: 0; }
 .report-editor .report-editor-tabs { display: none; }
 .report-editor-actions { position: sticky; bottom: 0; z-index: 3; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
 .report-formatting { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .report-formatting .button { min-width: 44px; min-height: 44px; padding: 6px 12px; }
+.report-cover-crop, .report-crop-preview { inline-size: min(100%, 420px); }
+.report-cover-crop { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.report-cover-crop legend { padding: 0; }
+.report-cover-crop p { margin: 4px 0 8px; }
+.report-cover-crop .field { margin: 0 0 8px; }
+.report-cover-crop [hidden] { display: none; }
+.report-cover-crop input[type="range"] { width: 100%; min-width: 0; min-height: 44px; padding: 0; accent-color: var(--accent); }
+.report-crop-preview { aspect-ratio: 16 / 9; }
+.report-crop-preview img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--ui-radius); }
 .resource-list { margin: 0; padding: 0; list-style: none; }
 .resource-entry { padding: 20px 0; border-top: 1px solid var(--line); }
 .resource-entry h2 { margin: 0 0 6px; font-size: 1.4rem; font-weight: 500; overflow-wrap: anywhere; }
@@ -358,8 +442,18 @@ body.trips-index-page .trips-index-notices .calendar-subscription-notice {
   .report-edit-photo { grid-template-columns: 1fr; }
   .report-editor .form-grid { grid-template-columns: 1fr; }
 }
+@media (max-width: 760px) {
+  .club-report-hero, .club-report-grid { grid-template-columns: minmax(0, 1fr); }
+  .club-report-grid > .club-report { grid-template-columns: min(46%, 360px) minmax(0, 1fr); }
+  .club-report-hero .club-report-gallery {
+    grid-area: 1 / 1;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+  }
+  .club-report-hero .club-report-summary { grid-area: 2 / 1; }
+}
 @media (max-width: 600px) {
-  .club-report-grid { grid-template-columns: 1fr; gap: 24px; }
   .club-timeline section { grid-template-columns: 1fr; gap: 0; }
   .club-form { height: 1900px; }
 }

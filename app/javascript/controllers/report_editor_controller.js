@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["form", "status", "publication", "photos", "previewContent", "writeTab", "previewTab", "publishButton", "hideButton"]
-  static values = { id: Number, version: Number }
+  static targets = ["form", "tripFields", "status", "publication", "photos", "previewContent", "writeTab", "previewTab", "publishButton", "hideButton", "cropFields", "cropEmpty", "cropX", "cropY"]
+  static values = { id: Number, version: Number, publicIndex: String }
 
   connect() {
     this.pending = Promise.resolve()
@@ -13,6 +13,7 @@ export default class extends Controller {
       if (this.dirty && !window.confirm("Your latest changes are not saved. Leave this page?")) event.preventDefault()
     }
     document.addEventListener("turbo:before-visit", this.beforeVisit)
+    this.updateCoverCropAxes()
   }
 
   disconnect() {
@@ -22,8 +23,9 @@ export default class extends Controller {
 
   get dirty() { return this.generation !== this.savedGeneration }
   get endpoint() { return `/admin/trip_reports/${this.idValue}` }
+  get coverImage() { return this.previewContentTarget.querySelector("[data-index-crop-cover]") }
 
-  changed(event) {
+  changed() {
     this.generation++
     this.statusTarget.textContent = "Unsaved changes"
     clearTimeout(this.timer)
@@ -70,16 +72,28 @@ export default class extends Controller {
     this.formTarget.querySelector("[name='trip_report[lock_version]']").value = this.versionValue
     this.formTarget.action = this.endpoint
     this.hideButtonTarget.hidden = false
+    if (result.linked_trip_html && this.tripFieldsTarget.querySelector("select[name='trip_report[trip_id]']")) {
+      this.tripFieldsTarget.innerHTML = result.linked_trip_html
+    }
     this.publicationTarget.textContent = result.report.status
     this.publishButtonTarget.textContent = result.report.published_at ? "Publish changes" : "Publish report"
     this.previewContentTarget.innerHTML = result.preview_html
     this.previewContentTarget.querySelector("details")?.setAttribute("open", "")
+    this.adjustCoverCrop()
+    this.updateCoverCropAxes()
     // Replace the create URL after the first save so refreshing resumes this draft.
-    if (!window.location.pathname.includes(`/${this.idValue}/edit`)) history.replaceState({}, "", result.report.edit_path)
+    if (!window.location.pathname.includes(`/${this.idValue}/edit`)) {
+      const editorUrl = new URL(result.report.edit_path, window.location.origin)
+      const returnTo = this.formTarget.elements.namedItem("return_to").value
+      if (returnTo) editorUrl.searchParams.set("return_to", returnTo)
+      history.replaceState(history.state, "", editorUrl)
+    }
     return result
   }
 
   async save() {
+    const coverUrl = this.formTarget.elements.namedItem("trip_report[cover_image_url]")
+    if (coverUrl?.validity.typeMismatch) throw new Error("Enter a valid Manual Cover Image URL or clear the field.")
     if (!this.formTarget.checkValidity()) throw new Error("Complete the required title and dates to save your draft.")
     const generation = this.generation
     this.statusTarget.setAttribute("role", "status")
@@ -96,8 +110,8 @@ export default class extends Controller {
     this.enqueue(async () => {
       await this.save()
       if (publish) {
-        const result = await this.request(`${this.endpoint}/publish`, "PATCH", { lock_version: this.versionValue })
-        window.location.assign(result.report.public_path)
+        await this.request(`${this.endpoint}/publish`, "PATCH", { lock_version: this.versionValue })
+        window.location.assign(this.publicIndexValue)
       }
     })
   }
@@ -132,6 +146,29 @@ export default class extends Controller {
       await this.request(`${this.endpoint}/refresh_cover`, "POST", {})
       this.statusTarget.textContent = "On belay! Cover updated from the album."
     })
+  }
+
+  adjustCoverCrop() {
+    const image = this.coverImage
+    if (image) image.style.objectPosition = `${this.cropXTarget.value}% ${this.cropYTarget.value}%`
+  }
+
+  updateCoverCropAxes() {
+    const image = this.coverImage
+    this.cropEmptyTarget.hidden = Boolean(image)
+    if (image && !image.complete) return
+
+    // Only the axis that overflows the 16:9 frame can be panned with object-position.
+    const overflow = image ? image.naturalWidth * 9 - image.naturalHeight * 16 : 0
+    this.cropFieldsTarget.hidden = overflow === 0
+    this.cropXTarget.closest(".field").hidden = overflow <= 0
+    this.cropYTarget.closest(".field").hidden = overflow >= 0
+  }
+
+  resetCoverCrop() {
+    this.cropXTarget.value = this.cropYTarget.value = "50"
+    this.adjustCoverCrop()
+    this.changed()
   }
 
   photosChanged() { this.refreshPhotoControls(); this.changed() }
