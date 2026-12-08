@@ -8,8 +8,10 @@ class ProfilePayoutDestinationsController < ApplicationController
   def update
     current_user.with_lock do
       edit
-      @destination.assign_attributes(destination_params.except(:consent))
-      if destination_params[:consent] != "1"
+      attributes = destination_params
+      @destination.assign_attributes(attributes.except(:consent))
+      @destination.consent = attributes[:consent] == "1"
+      if !@destination.consent
         @destination.errors.add(:consent, "Check the box to confirm your payout destination.")
       else
         @destination.confirmed_at = Time.current

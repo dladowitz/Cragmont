@@ -27,7 +27,7 @@
           %p#payout-identifier-error.payout-field-error{role: "alert"}= identifier_error
       .field
         = form.label :consent, class: "checkbox-field" do
-          = form.check_box :consent, required: true, checked: false,
+          = form.check_box :consent, required: true,
             aria: {invalid: consent_error.present?, describedby: ("payout-consent-error" if consent_error)}
           %span
             I checked that this account is mine. I agree to receive Cragmont reimbursements here and to receive related emails or text messages from PayPal or Venmo.

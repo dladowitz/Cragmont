@@ -90,13 +90,13 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     assert_no_selector ".payout-destination-panel .form-errors"
     assert_field "Venmo @handle or PayPal email", with: "cragmont-test"
     assert_checked_field "Venmo"
+    assert_checked_field "I checked that this account is mine.", exact: false
     [ 360, 760, 1440 ].each do |width|
       resize(width)
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
     end
 
     fill_in "Venmo @handle or PayPal email", with: "@cragmont-test"
-    find_field("I checked that this account is mine.", exact: false).send_keys(:space)
     click_button "Confirm destination"
     assert_current_path profile_path
     assert_equal "@cragmont-test", users(:alex).payout_destination.identifier
