@@ -1,5 +1,8 @@
 class TripReport < ApplicationRecord
-  FIELDS = %w[title start_date end_date location trip_type body byline album_url photos].freeze
+  COVER_POSITION_FIELDS = %w[cover_position_x cover_position_y].freeze
+  DEFAULT_COVER_POSITION = "50"
+  COVER_POSITION_PATTERN = /\A(?:100|[1-9]?\d)\z/
+  FIELDS = (%w[title start_date end_date location trip_type body byline album_url cover_image_url photos] + COVER_POSITION_FIELDS).freeze
   MAX_PHOTOS = 24
 
   belongs_to :trip, optional: true
@@ -24,9 +27,12 @@ class TripReport < ApplicationRecord
   end
 
   def self.trip_payload(trip)
+    trip_metadata(trip).merge("album_url" => trip.photo_album_url.to_s, "body" => "", "byline" => "", "photos" => [])
+  end
+
+  def self.trip_metadata(trip)
     { "title" => trip.name, "start_date" => trip.start_date.to_s, "end_date" => trip.end_date.to_s,
-      "location" => trip.location, "trip_type" => trip.trip_type, "album_url" => trip.photo_album_url.to_s,
-      "body" => "", "byline" => "", "photos" => [] }
+      "location" => trip.location, "trip_type" => trip.trip_type }
   end
 
   def self.public_reports
@@ -42,14 +48,18 @@ class TripReport < ApplicationRecord
   def public_payload
     return if hidden?
     return if trip && (!trip.public_report_trip? || !trip.report_ended?)
-    return published if published.present?
+    return with_trip_metadata(published) if published.present?
     self.class.trip_payload(trip) if trip&.automatic_report_eligible?
+  end
+
+  def draft_payload
+    with_trip_metadata(draft)
   end
 
   def display_status
     return "Hidden" if hidden?
     live = public_payload
-    return "Published · unpublished changes" if live.present? && draft != live
+    return "Published · unpublished changes" if live.present? && draft_payload != live
     return "Published" if live.present?
     "Draft"
   end
@@ -57,8 +67,21 @@ class TripReport < ApplicationRecord
   def save_draft!(attributes, version:, actor:)
     check_version!(version) if persisted?
     self.lock_version = Integer(version.to_s, 10)
-    self.draft = draft.merge(attributes.stringify_keys)
+    self.draft = with_trip_metadata(draft.merge(attributes.stringify_keys))
+    COVER_POSITION_FIELDS.each { |field| draft.delete(field) if draft[field].nil? || draft[field] == DEFAULT_COVER_POSITION }
     self.last_edited_by = actor
+    cover_url = draft["cover_image_url"]
+    cover_url = cover_url.strip.presence if cover_url.is_a?(String)
+    if cover_url.nil?
+      draft.delete("cover_image_url")
+    elsif cover_url != draft_in_database["cover_image_url"]
+      draft["cover_image_url"] = cover_url
+      raise ActiveRecord::RecordInvalid, self unless valid?
+      unless AlbumCover.cache_photo(cover_url)
+        errors.add(:cover_image_url, "couldn’t load the photo. Check that the link opens without signing in.")
+        raise ActiveRecord::RecordInvalid, self
+      end
+    end
     save!
   end
 
@@ -66,12 +89,12 @@ class TripReport < ApplicationRecord
     with_lock do
       check_version!(version)
       valid?
-      errors.add(:base, "Add a story, photos, or a Google Photos album before publishing") if
-        draft["body"].blank? && draft["album_url"].blank? && Array(draft["photos"]).empty? && draft["legacy_image"].blank?
+      errors.add(:base, "Add a story, a cover image, photos, or a Google Photos album before publishing") if
+        draft.values_at("body", "album_url", "cover_image_url", "photos", "legacy_image").all?(&:blank?)
       errors.add(:base, "Reports can be published after the trip ends") if trip && !trip.report_ended?
       errors.add(:base, "Draft or deleted trips cannot have public reports") if trip && !trip.public_report_trip?
       raise ActiveRecord::RecordInvalid, self if errors.any?
-      update!(published: draft.deep_dup, published_at: Time.current, hidden: false, last_edited_by: actor)
+      update!(published: draft_payload.deep_dup, published_at: Time.current, hidden: false, last_edited_by: actor)
     end
   end
 
@@ -114,27 +137,40 @@ class TripReport < ApplicationRecord
 
   private
 
+  def with_trip_metadata(payload)
+    trip ? payload.merge(self.class.trip_metadata(trip)) : payload
+  end
+
   def valid_draft
     unless draft.is_a?(Hash)
       errors.add(:draft, "must be an object")
       return
     end
-    unless FIELDS.excluding("photos").all? { |field| draft[field].nil? || draft[field].is_a?(String) }
+    payload = draft_payload
+    unless FIELDS.excluding("photos").all? { |field| payload[field].nil? || payload[field].is_a?(String) }
       errors.add(:draft, "text fields must contain text")
       return
     end
-    errors.add(:title, "can't be blank") if draft["title"].blank?
-    %w[title location byline].each { |field| errors.add(field, "is too long") if draft[field].to_s.length > 250 }
+    errors.add(:title, "can't be blank") if payload["title"].blank?
+    %w[title location byline].each { |field| errors.add(field, "is too long") if payload[field].to_s.length > 250 }
     errors.add(:body, "is too long") if draft["body"].to_s.length > 100_000
     begin
-      start_date = Date.iso8601(draft["start_date"].to_s)
-      end_date = Date.iso8601(draft["end_date"].presence || draft["start_date"].to_s)
+      start_date = Date.iso8601(payload["start_date"].to_s)
+      end_date = Date.iso8601(payload["end_date"].presence || payload["start_date"].to_s)
       errors.add(:end_date, "must be on or after the start date") if end_date < start_date
     rescue Date::Error
       errors.add(:start_date, "and end date must be valid dates")
     end
-    errors.add(:trip_type, "is invalid") unless Trip::TRIP_TYPES.include?(draft["trip_type"])
+    errors.add(:trip_type, "is invalid") unless Trip::TRIP_TYPES.include?(payload["trip_type"])
     errors.add(:album_url, "must be an HTTPS Google Photos album link") if draft["album_url"].present? && !self.class.google_album?(draft["album_url"])
+    if draft["cover_image_url"].present? && !AlbumCover.google_photo?(draft["cover_image_url"])
+      errors.add(:cover_image_url, "must be an HTTPS link to an individual shared Google Photos image")
+    end
+    COVER_POSITION_FIELDS.each do |field|
+      if draft[field] && !COVER_POSITION_PATTERN.match?(draft[field])
+        errors.add(field, "must be a whole number from 0 to 100")
+      end
+    end
     entries = draft["photos"] || []
     unless entries.is_a?(Array) && entries.size <= MAX_PHOTOS && entries.all? { |photo| photo.is_a?(Hash) && photo["id"].is_a?(Integer) && photo["caption"].to_s.length <= 500 }
       errors.add(:photos, "must be a list of up to #{MAX_PHOTOS} photos with short captions")

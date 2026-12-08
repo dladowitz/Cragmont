@@ -3,8 +3,8 @@ require "application_system_test_case"
 class EditorialVisualTest < ApplicationSystemTestCase
   setup { LegacyTripReportImport.call }
 
-  test "report galleries keep photos compact and provide a thumbnail when empty" do
-    report = TripReport.find_by!(legacy_key: "2026-08-22-snowshed-tahoe")
+  test "report galleries show larger archive covers and provide a thumbnail when empty" do
+    report = TripReport.find_by!(legacy_key: "2026-08-14-tuolumne")
     uploads = %w[2026-08-14-tuolumne.jpg 2026-08-22-snowshed-tahoe.jpg].map do |name|
       Rack::Test::UploadedFile.new(Rails.root.join("app/assets/images/trip-reports", name), "image/jpeg")
     end
@@ -17,24 +17,40 @@ class EditorialVisualTest < ApplicationSystemTestCase
       visit path
       [ 1440, 390, 344 ].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 1000, deviceScaleFactor: 1, mobile: width <= 760)
-        photos = all("#report-#{report.id} .club-report-gallery img", count: path == trip_reports_path ? 1 : 3)
+        photos = if path == trip_reports_path
+          all("#report-#{report.id} .club-report-gallery img", count: 1)
+        else
+          all("#report-photos img", count: 2)
+        end
         photos.each do |photo|
           assert_operator photo.native.rect.height, :<=, 280
           assert_in_delta photos.first.native.rect.width, photo.native.rect.width, 1
           assert_in_delta photos.first.native.rect.height, photo.native.rect.height, 1
         end
         if path == trip_reports_path
-          if width > 600
-            all(".club-report-grid > .club-report").each_slice(2) do |pair|
-              next unless pair.size == 2
-
-              assert_in_delta pair.first.native.rect.y + pair.first.native.rect.height,
-                pair.last.native.rect.y + pair.last.native.rect.height, 1
-            end
+          first, second = all(".club-report-grid > .club-report", minimum: 2).first(2).map { |card| card.native.rect }
+          if width == 1440
+            assert_in_delta first.y, second.y, 1
+            assert_operator second.x, :>, first.x + first.width
+            assert_operator photos.first.native.rect.width, :>=, 300
+            assert_in_delta 189, photos.first.native.rect.height, 1
+          else
+            assert_in_delta first.x, second.x, 1
+            assert_operator second.y, :>=, first.y + first.height
+            assert_operator photos.first.native.rect.width, :>=, 115
           end
           assert_selector "#report-#{empty.id} .club-report-gallery-placeholder img[alt*='sample']"
-          assert_in_delta photos.first.native.rect.height, find("#report-#{empty.id} .club-report-gallery img").native.rect.height, 1
-          assert_link "View photos", href: empty.published["album_url"]
+          [ report, empty ].each do |entry|
+            within "#report-#{entry.id}" do
+              thumbnail = find(".club-report-gallery img").native.rect
+              summary = find(".club-report-summary").native.rect
+              album_link = find_link("View Photos", href: entry.published["album_url"]).native.rect
+              assert_in_delta summary.y, thumbnail.y, 1
+              assert_in_delta summary.height, thumbnail.height, 1
+              assert_operator album_link.x, :>=, thumbnail.x + thumbnail.width
+              assert_operator album_link.y + album_link.height, :<=, thumbnail.y + thumbnail.height + 1
+            end
+          end
           find("#report-#{empty.id}").evaluate_script("this.scrollIntoView({block: 'start', behavior: 'instant'})")
           save_screenshot(Rails.root.join("tmp/screenshots/report-fallback-#{width}.png"))
         end
@@ -412,62 +428,117 @@ class EditorialVisualTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1000)
   end
 
-  test "expanded reports animate across the grid and restore their neighbors when collapsed" do
-    page.driver.browser.manage.window.resize_to(1400, 1000)
-    visit new_session_path
-    fill_in "Email", with: users(:alex).email
-    fill_in "Password", with: "password"
-    click_button "Log in", exact: true
-    assert_selector ".account-nav"
+  test "report archive actions open the individual story and album on desktop and mobile" do
+    log_in_as(users(:alex))
+    report = TripReport.find_by!(legacy_key: "2026-08-22-snowshed-tahoe")
+    report.update!(legacy_key: nil)
+    archive_payload = TripReport.find_by!(legacy_key: "2026-08-14-tuolumne").published.merge("title" => "Tuolumne", "trip_type" => "day_trip")
+    archive_report = TripReport.create!(draft: archive_payload, published: archive_payload, published_at: Time.current)
+    title = report.published["title"]
     visit trip_reports_path
-    titles = all(".club-report h2").map(&:text)
+
     [ 1400, 760, 360 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
-      report = find(".club-report", text: titles[3])
-      edit = report.find_link("Edit report").native.rect
-      assert_operator edit.y + edit.height, :<=, report.find("summary").native.rect.y
+      within "#report-#{report.id}" do
+        feature = find(".club-report-excerpt", text: "A crew of cragmont clubbers")
+        date = find(".club-report-metadata .report-meta").native.rect
+        badge = find(".club-report-metadata > .trip-type-badge").native.rect
+        assert_in_delta date.y + date.height / 2.0, badge.y + badge.height / 2.0, 1
+        assert_in_delta date.x + date.width + 12, badge.x, 1
+        photo_rect = find(".club-report-gallery").native.rect
+        summary_rect = find(".club-report-summary").native.rect
+        if width > 760
+          assert_in_delta summary_rect.width, photo_rect.width, 1
+          assert_in_delta summary_rect.x + summary_rect.width, photo_rect.x, 1
+        else
+          assert_in_delta summary_rect.x, photo_rect.x, 1
+          assert_operator feature.native.rect.y, :>=, photo_rect.y + photo_rect.height
+        end
+        assert_link "Edit report", href: edit_admin_trip_report_path(report, return_to: trip_reports_path)
+        assert_no_selector ".club-report-gallery a, details"
+        row = find(".club-report-actions")
+        buttons = row.all("a.button")
+        assert_equal [ "Read report", "View Photos", "Edit report" ], buttons.map(&:text)
+        assert_equal 1, buttons.map { |button| button.native.rect.y }.uniq.size
+        row_rect = row.native.rect
+        edit_rect = buttons.last.native.rect
+        assert_in_delta row_rect.x + row_rect.width, edit_rect.x + edit_rect.width, 1
+        assert_link "View Photos", href: report.published["album_url"]
+        [ find("h2 a"), find("a.report-read-link") ].each do |link|
+          assert_equal trip_report_path(report), URI.parse(link[:href]).path
+          assert_equal "none", link.native.css_value("text-decoration-line")
+        end
+      end
+      within ".club-report-grid #report-#{archive_report.id}" do
+        thumbnail = find(".club-report-gallery img").native.rect
+        row = find(".club-report-actions")
+        row_rect = row.native.rect
+        buttons = row.all("a.button")
+        assert_equal [ "Read report", "View Photos" ], buttons.map(&:text)
+        read, photos = buttons.map { |button| button.native.rect }
+        assert_equal read.y, photos.y
+        assert_in_delta read.x + read.width + 6, photos.x, 1
+        edit = find_link("Edit report", href: edit_admin_trip_report_path(archive_report, return_to: trip_reports_path), class: "club-report-edit-link").native.rect
+        assert_operator edit.y, :>=, row_rect.y + row_rect.height - 1
+        assert_in_delta thumbnail.y + thumbnail.height, edit.y + edit.height, 1
+        assert_operator row_rect.x, :>=, thumbnail.x + thumbnail.width
+        assert_operator row_rect.y + row_rect.height, :<=, thumbnail.y + thumbnail.height + 1
+        badge = find(".club-report-metadata .day-trip-badge").native.rect
+        date = find(".club-report-metadata .report-meta").native.rect
+        if width >= 760
+          assert_in_delta date.y + date.height / 2.0, badge.y + badge.height / 2.0, 1
+          assert_in_delta date.x + date.width + 12, badge.x, 1
+        else
+          assert_operator badge.y, :>=, date.y + date.height
+        end
+        assert_operator badge.y + badge.height, :<=, row_rect.y
+      end
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
     end
-    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
-    page.execute_script(<<~JS)
-      window.reportAnimations = 0;
-      const animateReport = Element.prototype.animate;
-      Element.prototype.animate = function(...args) {
-        window.reportAnimations += 1;
-        return animateReport.apply(this, args);
-      };
-    JS
 
-    [ 2, 3 ].each do |index|
-      report = find(".club-report", text: titles[index])
-      neighbor = find(".club-report", text: titles[index == 2 ? 3 : 2])
-      report.find("summary").send_keys(:enter)
-      assert_selector ".club-report-details[open]"
-      assert_equal page.evaluate_script("document.querySelector('.club-report-grid').offsetWidth"),
-        page.evaluate_script("arguments[0].offsetWidth", report)
-      assert_operator page.evaluate_script("arguments[0].offsetTop", neighbor), :>=,
-        page.evaluate_script("arguments[0].offsetTop + arguments[0].offsetHeight", report)
-      assert_equal "Read trip report", page.evaluate_script("document.activeElement.textContent")
-      report.find("summary").send_keys(:space)
-      assert_no_selector ".club-report-details[open]"
-      assert_equal titles, all(".club-report h2").map(&:text)
+    find("#report-#{report.id} .report-read-link").send_keys(:enter)
+    assert_current_path trip_report_path(report)
+    assert_selector "h1", exact_text: title
+    assert_selector ".club-report-copy", text: "Vertical Pursuits"
+    [ 1400, 760, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+      hero = find(".club-report-detail .club-report-hero")
+      cover = hero.find(".club-report-gallery").native.rect
+      summary_node = hero.find(".club-report-summary").native
+      summary = summary_node.rect
+      if width > 760
+        assert_in_delta summary.width, cover.width, 1
+        assert_in_delta summary.x + summary.width, cover.x, 1
+      else
+        assert_in_delta summary.x, cover.x, 1
+        assert_operator summary.y, :>=, cover.y + cover.height
+      end
+      hero_rect = hero.native.rect
+      assert_operator find(".club-report-copy").native.rect.y, :>=, hero_rect.y + hero_rect.height
+      row = hero.find(".club-report-actions")
+      photos = row.find_link("View Photos", href: report.published["album_url"], class: "button").native.rect
+      edit = hero.find_link("Edit report", href: edit_admin_trip_report_path(report, return_to: trip_report_path(report)), class: "club-report-edit-link").native.rect
+      assert_equal [ "View Photos" ], row.all("a.button").map(&:text)
+      assert_in_delta photos.x, edit.x, 1
+      assert_operator edit.y, :>=, photos.y + photos.height - 1
+      assert_in_delta summary.y + summary.height - summary_node.css_value("padding-bottom").to_f, edit.y + edit.height, 1
     end
-    assert_operator page.evaluate_script("window.reportAnimations"), :>, 0
+    click_link "Back", exact: true
+    assert_current_path trip_reports_path
+    within "#report-#{archive_report.id}" do
+      click_link "Edit report", exact: true
+    end
+    assert_current_path edit_admin_trip_report_path(archive_report, return_to: trip_reports_path)
+    page.refresh
+    click_link "Cancel", exact: true
+    assert_current_path trip_reports_path
 
-    browser = page.driver.browser
-    browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-reduced-motion", value: "reduce" } ])
-    animation_count = page.evaluate_script("window.reportAnimations")
-    browser.manage.window.resize_to(390, 844)
-    report = find(".club-report", text: titles[3])
-    report.find("summary").send_keys(:enter)
-    assert_selector ".club-report-details[open]"
-    assert_equal titles, all(".club-report h2").map(&:text)
-    assert_equal animation_count, page.evaluate_script("window.reportAnimations")
-    assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+    visit trip_report_path(report)
+    click_link "Edit report", exact: true
+    click_link "Cancel", exact: true
+    assert_current_path trip_report_path(report)
   ensure
-    browser&.execute_cdp("Emulation.setEmulatedMedia", features: [])
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
-    page.driver.browser.manage.window.resize_to(1400, 1000)
   end
 
   test "navigation dismisses on outside clicks and Escape without breaking links" do

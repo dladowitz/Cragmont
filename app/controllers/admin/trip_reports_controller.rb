@@ -1,6 +1,7 @@
 class Admin::TripReportsController < Admin::BaseController
   before_action :set_report, only: %i[show edit update publish hide photos refresh_cover photo preview]
   before_action :private_response
+  helper_method :report_cancel_path
 
   rescue_from ActiveRecord::StaleObjectError do
     report_error("Someone else changed this report. Your changes are still here; open the latest version in another tab before saving again.", :conflict)
@@ -30,9 +31,9 @@ class Admin::TripReportsController < Admin::BaseController
     if params[:q].present?
       raise ArgumentError, "q must be text" unless params[:q].is_a?(String)
       query = params[:q].downcase
-      @reports.select! { |report| [ report.draft["title"], report.trip&.name ].compact.join(" ").downcase.include?(query) }
+      @reports.select! { |report| report.draft_payload["title"].to_s.downcase.include?(query) }
     end
-    @reports.sort_by! { |report| report.draft["start_date"].to_s }.reverse!
+    @reports.sort_by! { |report| report.draft_payload["start_date"].to_s }.reverse!
     respond_to do |format|
       format.html
       format.json { render json: { reports: @reports.map { |report| report_json(report) } } }
@@ -43,7 +44,7 @@ class Admin::TripReportsController < Admin::BaseController
     @report = build_report(params[:trip_id])
     authorize TripReport, :index?
     authorize @report, :create? if @report.trip || params[:standalone].present?
-    return redirect_to edit_admin_trip_report_path(@report) if @report.persisted?
+    return redirect_to edit_path_with_return(@report) if @report.persisted?
     set_trip_choices
   end
 
@@ -52,7 +53,7 @@ class Admin::TripReportsController < Admin::BaseController
     authorize @report, :create?
     if @report.persisted?
       return respond_to do |format|
-        format.html { redirect_to edit_admin_trip_report_path(@report), notice: "This trip already has a report. Continue editing it here." }
+        format.html { redirect_to edit_path_with_return(@report), notice: "This trip already has a report. Continue editing it here." }
         format.json { render json: { error: "Trip already has a report", edit_path: edit_admin_trip_report_path(@report) }, status: :conflict }
       end
     end
@@ -110,10 +111,33 @@ class Admin::TripReportsController < Admin::BaseController
   end
 
   def preview
-    render partial: "trip_reports/report", locals: { report: @report, payload: @report.draft, preview: true }
+    render partial: "trip_reports/report", locals: { report: @report, payload: @report.draft_payload, preview: true }
   end
 
   private
+
+  def report_cancel_path
+    @report_cancel_path ||= same_origin_return_path(params[:return_to]) ||
+      same_origin_return_path(request.referer) || admin_trip_reports_path
+  end
+
+  def same_origin_return_path(location)
+    return unless location.is_a?(String) && location.present?
+
+    url = URI.join("#{request.base_url}/", location)
+    return unless url.is_a?(URI::HTTP) && url.origin == request.base_url && url.userinfo.nil?
+    return if url.path.match?(%r{\A/(?:/|%2f|%5c)}i)
+    return if url.path.match?(%r{\A/admin/trip_reports/(?:new|\d+/edit)/?\z})
+
+    [ url.request_uri, url.fragment ].compact.join("#")
+  rescue URI::Error
+    nil
+  end
+
+  def edit_path_with_return(report)
+    return_to = report_cancel_path unless report_cancel_path == admin_trip_reports_path
+    edit_admin_trip_report_path(report, return_to: return_to)
+  end
 
   def set_report
     @report = TripReport.find(params[:id])
@@ -166,21 +190,24 @@ class Admin::TripReportsController < Admin::BaseController
     respond_to do |format|
       format.html do
         if action_name == "publish" || params[:intent] == "publish"
-          redirect_to trip_report_path(@report), notice: "On belay! Your trip report is published."
+          redirect_to trip_reports_path, notice: "On belay! Your trip report is published."
         else
-          redirect_to edit_admin_trip_report_path(@report), notice: "On belay! Your trip report is saved."
+          redirect_to edit_path_with_return(@report), notice: "On belay! Your trip report is saved."
         end
       end
       format.json do
+        payload = @report.draft_payload
         render json: { report: report_json(@report),
-          preview_html: render_to_string(partial: "trip_reports/report", formats: [ :html ], locals: { report: @report, payload: @report.draft, preview: true }),
+          index_cover_url: view_context.report_index_cover_url(@report, payload),
+          preview_html: render_to_string(partial: "trip_reports/report", formats: [ :html ], locals: { report: @report, payload: payload, preview: true }),
+          linked_trip_html: (@report.trip && render_to_string(partial: "linked_trip", formats: [ :html ], locals: { trip: @report.trip })),
           photos_html: render_to_string(partial: "photos", formats: [ :html ], locals: { report: @report }) }, status: status
       end
     end
   end
 
   def report_json(report)
-    { id: report.id, trip_id: report.trip_id, lock_version: report.lock_version, draft: report.draft,
+    { id: report.id, trip_id: report.trip_id, lock_version: report.lock_version, draft: report.draft_payload,
       status: report.display_status, published_at: report.published_at, hidden: report.hidden?,
       public_path: report.public_payload && report.persisted? ? trip_report_path(report) : nil,
       updated_at: report.updated_at, edit_path: report.persisted? ? edit_admin_trip_report_path(report) : new_admin_trip_report_path(trip_id: report.trip_id) }

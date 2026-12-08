@@ -30,14 +30,16 @@ class TripReportsTest < ApplicationSystemTestCase
     [ [ 1440, 900 ], [ 768, 1024 ], [ 717, 512 ], [ 390, 844 ], [ 344, 882 ] ].each do |width, height|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: width < 901)
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
-      title = find_field("Title").native.rect
-      date = find_field("Trip date").find(:xpath, "..").native.rect
-      assert_in_delta 18, date.y - title.y - title.height, 1
+      assert_link @trip.name, href: admin_trip_path(@trip)
+      assert_no_field "Title"
+      assert_no_field "Trip date"
+      assert_no_field "End date"
+      assert_no_field "Trip type"
       byline = find_field("Written by (optional)").native.rect
       album = find_field("Google Photos album link (optional)").find(:xpath, "..").native.rect
       assert_in_delta 18, album.y - byline.y - byline.height, 1
       if width <= 900
-        field = find_field("Title").native.rect
+        field = find_field("Story (optional)").native.rect
         [ ".report-editor-navigation", ".report-editor-tabs" ].each do |selector|
           row = find(selector)
           buttons = row.all(".button", count: 2)
@@ -66,6 +68,8 @@ class TripReportsTest < ApplicationSystemTestCase
     end
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     click_button "Publish report", exact: true
+    assert_current_path trip_reports_path
+    find("#report-#{report.id} .report-read-link").click
     assert_current_path trip_report_path(report)
     assert_selector ".club-report", text: report.reload.public_payload["body"]
     visit trip_path(@trip)
@@ -118,13 +122,20 @@ class TripReportsTest < ApplicationSystemTestCase
   end
 
   test "preview initializes an untouched new linked report" do
+    visit trip_reports_path
+    within "#report-trip-#{@trip.id}" do
+      click_link "Edit report", exact: true
+    end
     page.driver.browser.manage.window.resize_to(390, 844)
     assert_difference "TripReport.count", 1 do
       click_button "Preview", exact: true
       assert_selector ".report-preview", text: @trip.name
       assert_selector "[data-report-editor-target='status']", text: "Saved at"
     end
-    assert_current_path edit_admin_trip_report_path(TripReport.find_by!(trip: @trip))
+    assert_current_path edit_admin_trip_report_path(TripReport.find_by!(trip: @trip), return_to: trip_reports_path)
+    page.refresh
+    click_link "Cancel", exact: true
+    assert_current_path trip_reports_path
   end
 
   test "existing photos and conflict handling remain available without new uploads" do
@@ -149,8 +160,8 @@ class TripReportsTest < ApplicationSystemTestCase
     assert_equal [ second_id.to_i, first_id.to_i ], report.draft["photos"].map { |photo| photo["id"] }
     assert_equal "Granite slabs", report.draft["photos"].first["caption"]
     click_button "Publish report", exact: true
-    assert_current_path trip_report_path(report)
-    assert_selector ".club-report", text: report.reload.public_payload["body"]
+    assert_current_path trip_reports_path
+    assert_link @trip.name, href: trip_report_path(report)
     visit edit_admin_trip_report_path(report)
 
     report.reload.save_draft!({ body: "Another editor's saved work" }, version: report.lock_version, actor: users(:alex))
@@ -170,7 +181,12 @@ class TripReportsTest < ApplicationSystemTestCase
     fill_in "Story (optional)", with: "Crew shot is in the album."
     click_button "Refresh cover", exact: true
     assert_selector "[data-report-editor-target='status']", text: "On belay! Cover updated from the album.", wait: 5
-    cover = find(".report-preview a[href='https://photos.app.goo.gl/sample'] img[src*='/rails/active_storage/blobs/']")
+    within ".report-preview" do
+      assert_link "View Photos", href: "https://photos.app.goo.gl/sample"
+      assert_field "Top to bottom"
+    end
+    cover = find(".report-preview [data-index-crop-cover][src*='/rails/active_storage/blobs/']")
+    assert_selector ".report-editor .report-crop-preview img", count: 1
     scroll_to(cover, align: :center)
     assert_predicate cover.evaluate_async_script("const done = arguments[0]; this.decode().then(() => done(this.naturalWidth), () => done(0))"), :positive?
     assert_equal [ "https://photos.app.goo.gl/sample" ], refreshed
@@ -184,6 +200,68 @@ class TripReportsTest < ApplicationSystemTestCase
     end
   ensure
     restore_album_cover_refresh
+  end
+
+  test "editors can reframe the cover for the index and individual report" do
+    album = AlbumCover.create!(album_url: @trip.photo_album_url, source_url: "https://lh3.googleusercontent.com/pw/sample=w960-h960")
+    album.image.attach(io: Rails.root.join("app/assets/images/trip-reports/2026-08-14-tuolumne.jpg").open,
+      filename: "album-cover.jpg", content_type: "image/jpeg")
+    visit new_admin_trip_report_path(trip_id: @trip.id)
+
+    [ 1400, 920, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+        width: width, height: 900, deviceScaleFactor: 1, mobile: width < 760)
+      click_button "Preview", exact: true if width <= 900
+      within ".report-preview" do
+        assert_field "Top to bottom"
+        assert_no_field "Left to right"
+        assert_text "Use the slider to move the cover photo within the preview."
+        preview = find("[data-index-crop-cover]").native.rect
+        crop = find(".report-cover-crop").native.rect
+        assert_in_delta 16.0 / 9, preview.width.to_f / preview.height, 0.03
+        assert_in_delta crop.x, preview.x, 1
+        assert_in_delta crop.width, preview.width, 1
+      end
+      assert_selector ".report-editor .report-crop-preview img", count: 1, visible: :all
+      assert_no_selector ".report-write .report-cover-crop", visible: :all
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+    end
+    assert_no_selector ".report-write"
+    find_field("Top to bottom").send_keys(:home)
+    assert_equal "50% 0%", find(".report-preview [data-index-crop-cover]").native.css_value("object-position")
+    assert_selector "[data-report-editor-target='status']", text: "Saved at", wait: 5
+    report = TripReport.find_by!(trip: @trip)
+    assert_equal [ nil, "0" ], report.draft.values_at("cover_position_x", "cover_position_y")
+    assert_nil report.public_payload["cover_position_y"]
+
+    click_button "Write", exact: true
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    click_button "Publish report", exact: true
+    assert_current_path trip_reports_path
+    assert_equal "50% 0%", find("#report-#{report.id} .club-report-gallery img").native.css_value("object-position")
+    visit trip_report_path(report)
+    assert_equal "50% 0%", find(".club-report-hero .club-report-gallery img").native.css_value("object-position")
+
+    visit edit_admin_trip_report_path(report)
+    assert_equal "50% 0%", find(".report-preview [data-index-crop-cover]").native.css_value("object-position")
+    click_button "Reset crop"
+    assert_equal "50% 50%", find(".report-preview [data-index-crop-cover]").native.css_value("object-position")
+    assert_selector "[data-report-editor-target='status']", text: "Saved at", wait: 5
+    assert_nil report.reload.draft["cover_position_y"]
+    assert_equal "0", report.public_payload["cover_position_y"]
+    click_button "Publish changes", exact: true
+    assert_current_path trip_reports_path
+    assert_equal "50% 50%", find("#report-#{report.id} .club-report-gallery img").native.css_value("object-position")
+
+    source = Vips::Image.new_from_file(Rails.root.join("app/assets/images/trip-reports/2026-08-14-tuolumne.jpg").to_s)
+    wide_cover = source.crop(0, 0, source.width, 400).jpegsave_buffer
+    album.image.attach(io: StringIO.new(wide_cover), filename: "wide-cover.jpg", content_type: "image/jpeg")
+    visit edit_admin_trip_report_path(report)
+    assert_no_field "Top to bottom"
+    find_field("Left to right").send_keys(:end)
+    assert_equal "100% 50%", find(".report-preview [data-index-crop-cover]").native.css_value("object-position")
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   test "refresh cover errors keep the editor text" do
