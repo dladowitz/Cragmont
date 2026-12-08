@@ -447,11 +447,12 @@ class EditorialVisualTest < ApplicationSystemTestCase
         assert_in_delta date.x + date.width + 12, badge.x, 1
         photo_rect = find(".club-report-gallery").native.rect
         summary_rect = find(".club-report-summary").native.rect
+        assert_in_delta summary_rect.width, photo_rect.width, 1
         if width > 760
-          assert_in_delta summary_rect.width, photo_rect.width, 1
           assert_in_delta summary_rect.x + summary_rect.width, photo_rect.x, 1
         else
           assert_in_delta summary_rect.x, photo_rect.x, 1
+          assert_in_delta photo_rect.width * 9.0 / 16, photo_rect.height, 1
           assert_operator feature.native.rect.y, :>=, photo_rect.y + photo_rect.height
         end
         assert_link "Edit report", href: edit_admin_trip_report_path(report, return_to: trip_reports_path)
@@ -506,11 +507,12 @@ class EditorialVisualTest < ApplicationSystemTestCase
       cover = hero.find(".club-report-gallery").native.rect
       summary_node = hero.find(".club-report-summary").native
       summary = summary_node.rect
+      assert_in_delta summary.width, cover.width, 1
       if width > 760
-        assert_in_delta summary.width, cover.width, 1
         assert_in_delta summary.x + summary.width, cover.x, 1
       else
         assert_in_delta summary.x, cover.x, 1
+        assert_in_delta cover.width * 9.0 / 16, cover.height, 1
         assert_operator summary.y, :>=, cover.y + cover.height
       end
       hero_rect = hero.native.rect

@@ -448,7 +448,8 @@ body.trips-index-page .trips-index-notices .calendar-subscription-notice {
   .club-report-hero .club-report-gallery {
     grid-area: 1 / 1;
     min-height: 0;
-    aspect-ratio: 16 / 9;
+    /* Give the grid row height even when WebKit collapses an aspect-ratio-only item. */
+    padding-top: 56.25%;
     border-radius: var(--ui-radius) var(--ui-radius) 0 0;
   }
   .club-report-hero .club-report-summary { grid-area: 2 / 1; }
