@@ -7,11 +7,12 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     member.create_payout_destination!(wallet: "venmo", identifier: "@cragmont-test", confirmed_at: Time.current)
     log_in_as(member)
     visit edit_profile_payout_destination_path
+    assert_checked_field "Venmo"
 
     [ 360, 760, 1440 ].each do |width|
       resize(width)
       controls = [
-        find_field("Payment method"),
+        *all(".payout-wallet-options label", count: 2),
         find_field("Venmo @handle or PayPal email"),
         find_field("I checked that this account is mine.", exact: false),
         find_button("Confirm destination"),
@@ -27,11 +28,14 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       first_line_center = page.evaluate_script(<<~JS, consent_text)
         arguments[0].getBoundingClientRect().top + parseFloat(getComputedStyle(arguments[0]).lineHeight) / 2
       JS
-      checkbox = rects.fetch(2)
+      rects.first(2).each { |option| assert_operator option.fetch("height"), :>=, 44 }
+      checkbox = rects.fetch(3)
       assert_in_delta first_line_center, checkbox.fetch("top") + checkbox.fetch("height") / 2, 1
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
     end
 
+    find_field("Venmo").send_keys(:arrow_down)
+    assert_checked_field "PayPal"
     find(".checkbox-field span", text: /I checked that this account is mine/).click
     assert_checked_field "I checked that this account is mine.", exact: false
   ensure
@@ -47,7 +51,8 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     with_paypal_env do
       resize(360)
       visit edit_profile_payout_destination_path
-      select "PayPal", from: "Payment method"
+      find(".payout-wallet-options label", exact_text: "PayPal").click
+      assert_checked_field "PayPal"
       fill_in "Venmo @handle or PayPal email", with: identifier
       find_field("I checked that this account is mine.", exact: false).send_keys(:space)
       assert_checked_field "I checked that this account is mine.", exact: false

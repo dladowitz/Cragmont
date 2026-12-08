@@ -7,9 +7,14 @@
       %p.muted Enter the Venmo @handle or PayPal email for future reimbursements. A payout already queued keeps the destination reviewed by Finance.
     = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form" do |form|
       = render "admin/shared/errors", record: @destination
-      .field
-        = required_label form, :wallet, "Payment method"
-        = form.select :wallet, PayoutDestination::WALLETS.invert, { prompt: "Choose a payment method" }, required: true
+      %fieldset.radio-field.payout-wallet-options
+        %legend
+          Payment method
+          = required_marker
+        - PayoutDestination::WALLETS.each do |wallet, name|
+          %label
+            = form.radio_button :wallet, wallet, required: true
+            = name
       .field
         = required_label form, :identifier, "Venmo @handle or PayPal email"
         = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false

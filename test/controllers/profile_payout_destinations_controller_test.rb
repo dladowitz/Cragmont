@@ -9,7 +9,8 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     log_in_as(users(:alex))
     get edit_profile_payout_destination_url
     assert_response :success
-    assert_select "label .required-marker", count: 3
+    assert_select "legend .required-marker", count: 1
+    assert_select "label .required-marker", count: 2
 
     assert_enqueued_emails 1 do
       patch profile_payout_destination_url, params: {

@@ -1007,6 +1007,29 @@ table { max-width: 100%; }
 .payout-destination-panel .panel-header { display: grid; gap: 8px; }
 .payout-destination-panel .panel-header > :is(h1, p) { margin: 0; }
 .payout-destination-panel h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; }
+.payout-wallet-options { display: grid; gap: 8px; min-width: 0; margin: 0; }
+.payout-wallet-options legend { margin-bottom: 6px; padding: 0; font-weight: 500; }
+.payout-wallet-options label {
+  gap: 10px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  cursor: pointer;
+}
+.payout-wallet-options input[type="radio"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.payout-wallet-options label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--bg);
+}
 .payout-destination-panel .checkbox-field { align-items: flex-start; font-weight: 400; }
 .payout-destination-panel .checkbox-field input[type="checkbox"] {
   flex: 0 0 18px;
