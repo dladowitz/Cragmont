@@ -154,8 +154,8 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     end
     assert_no_selector "dialog[open]"
     assert_selector :select, "View campsites", selected: "All campsites"
-    assert_selector "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Reimbursed']", exact_text: "Yes"
-    assert_equal users(:sam), campsites(:yosemite_a).reload.registration_reimbursed_by
+    assert_selector "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Reimbursed']", text: "Reimbursed"
+    assert_equal users(:sam), campsites(:yosemite_a).reload.reimbursement_attempt.manual_sender
     select "Reimbursed", from: "View campsites"
     click_button "Apply", exact: true
     # This record also exists on the old page. Wait for the submitted filter's

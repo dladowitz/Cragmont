@@ -46,14 +46,11 @@
                     %td{role: "cell", "data-label" => "Registered by"}= campsite.registered_by&.full_name || "None"
                     %td{role: "cell", "data-label" => "Fees paid"}= format_cents(campsite.registration_fee_cents)
                     %td{role: "cell", "data-label" => "Reimbursed"}
-                      - if campsite.registration_reimbursed?
-                        Yes
-                      - else
-                        .campsite-reimbursement-status
-                          %span No
-                          - if policy(trip).manage_payments?
-                            = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: @users, trigger_label: "Record Reimbursement", return_to: "campsite_reimbursements", reimbursement_filters: @selected_reimbursement_filters
-                    %td{role: "cell", "data-label" => "Reimbursed on"}= campsite.registration_reimbursed_at&.strftime("%b %-d, %Y") || "—"
+                      .campsite-reimbursement-status
+                        - unless campsite.reimbursement_attempt
+                          %span= campsite.registration_reimbursed? ? "Yes" : "No"
+                        = render "admin/shared/campsite_reimbursement_actions", trip: trip, campsite: campsite, users: @users, trigger_label: "Record Reimbursement", return_to: "campsite_reimbursements", reimbursement_filters: @selected_reimbursement_filters
+                    %td{role: "cell", "data-label" => "Reimbursed on"}= campsite.reimbursement_completed_at&.strftime("%b %-d, %Y") || "—"
   - else
     .empty-state
       - if @selected_reimbursement_filters == [ "unreimbursed" ]

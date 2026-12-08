@@ -162,6 +162,7 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "can record campsite registration reimbursement" do
+    campsites(:yosemite_a).update!(registration_fee: "84.25")
     patch record_registration_reimbursement_admin_trip_campsite_url(trips(:yosemite), campsites(:yosemite_a)), params: {
       campsite: {
         registration_reimbursed_at: "2026-06-16",
@@ -173,11 +174,11 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to admin_trip_url(trips(:yosemite))
     campsite = campsites(:yosemite_a).reload
-    assert_equal Date.new(2026, 6, 16), campsite.registration_reimbursed_at.to_date
-    assert_equal users(:sam), campsite.registration_reimbursed_by
-    assert_equal "venmo", campsite.registration_reimbursement_method
-    assert_equal users(:alex), campsite.registration_reimbursement_recorded_by
-    assert_equal "Venmo confirmation 123", campsite.registration_reimbursement_notes
+    assert_equal Date.new(2026, 6, 16), campsite.reimbursement_completed_at.to_date
+    assert_equal users(:sam), campsite.reimbursement_attempt.manual_sender
+    assert_equal "venmo", campsite.reimbursement_attempt.method
+    assert_equal users(:alex), campsite.reimbursement_attempt.initiated_by
+    assert_equal "Venmo confirmation 123", campsite.reimbursement_attempt.manual_notes
   end
 
   test "can clear campsite registered by" do

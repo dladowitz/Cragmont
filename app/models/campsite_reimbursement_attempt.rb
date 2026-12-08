@@ -1,0 +1,65 @@
+class CampsiteReimbursementAttempt < ApplicationRecord
+  ACTIVE_STATUSES = %w[queued processing unclaimed held blocked].freeze
+  CLOSED_STATUSES = %w[succeeded failed returned canceled].freeze
+  NOTIFIABLE_STATUSES = %w[succeeded unclaimed returned blocked failed].freeze
+  MANUAL_METHODS = PayoutDestination::WALLETS.merge("check" => "Check", "other" => "Other").freeze
+  METHODS = MANUAL_METHODS.merge("stripe" => "Stripe").freeze
+
+  belongs_to :campsite_reimbursement, inverse_of: :attempts
+  belongs_to :recipient, class_name: "User", optional: true
+  belongs_to :initiated_by, class_name: "User", optional: true
+  belongs_to :manual_sender, class_name: "User", optional: true
+  has_many :notices, class_name: "CampsiteReimbursementNotice"
+
+  encrypts :destination_identifier, key_provider: PayoutIdentifierEncryption
+
+  scope :automated, -> { where(source: "paypal") }
+  scope :active, -> { where(status: ACTIVE_STATUSES) }
+  validates :status, inclusion: { in: ACTIVE_STATUSES + CLOSED_STATUSES }
+  validates :source, inclusion: { in: %w[manual paypal] }
+  validates :method, inclusion: { in: METHODS.keys }
+  validates :amount_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :completed_at, presence: true, if: :succeeded?
+  validates :manual_sender, presence: true, on: :create, unless: :automated?
+  validates :manual_reference, length: { maximum: 255 }
+
+  def automated?
+    source == "paypal"
+  end
+
+  def active?
+    status.in?(ACTIVE_STATUSES)
+  end
+
+  def succeeded?
+    status == "succeeded"
+  end
+
+  def method_label
+    METHODS.fetch(method)
+  end
+
+  def masked_destination
+    PayoutDestination.mask(destination_identifier, method)
+  end
+
+  def status_label
+    return "Reimbursed" if succeeded?
+    return "Needs reconciliation" if failure_code.in?(%w[SUBMISSION_UNCONFIRMED SUBMISSION_MISMATCH])
+
+    status.humanize
+  end
+
+  def failure_message
+    case failure_code
+    when "INSUFFICIENT_FUNDS", "INSUFFICIENT_FUNDS_FOR_PAYOUT"
+      "The PayPal balance could not cover this payout. Add funds and review again, or record an external payment."
+    when "SUBMISSION_UNCONFIRMED", "SUBMISSION_MISMATCH"
+      "Confirm the outcome in PayPal. Another payment is blocked while the outcome is uncertain."
+    when "RECIPIENT_REMOVED"
+      "The recipient deleted their Cragmont account before the payout was submitted."
+    when /\A[A-Z0-9_]+\z/
+      "PayPal reported #{failure_code}."
+    end
+  end
+end

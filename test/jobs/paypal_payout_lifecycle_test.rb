@@ -1,0 +1,228 @@
+require "test_helper"
+require_relative "../support/paypal_payout_test_helper"
+
+class PaypalPayoutLifecycleTest < ActiveJob::TestCase
+  include ActionMailer::TestHelper
+  include PaypalPayoutTestHelper
+
+  setup do
+    @site = campsites(:yosemite_a)
+    @recipient = users(:alex)
+    @finance = assign_role(users(:sam), :finance_admin)
+    @site.update!(registration_fee: "84.25")
+    @recipient.create_payout_destination!(wallet: "venmo", identifier: "@faux-climber", confirmed_at: Time.current)
+    @batch_id = "PAYPALBATCH1"
+    @item_id = "PAYPALITEM1"
+  end
+
+  test "a timeout or server retry reuses every key and recovers the original batch" do
+    with_paypal_env do
+      attempt = queue_payment
+      submissions = []
+      handler = lambda do |req|
+        case req.path
+        when "/v1/oauth2/token" then oauth_response
+        when "/v1/payments/payouts"
+          submissions << [ req["PayPal-Request-Id"], JSON.parse(req.body) ]
+          case submissions.size
+          when 1 then raise PaypalPayoutsClient::Error.new(code: "PAYPAL_CONNECTION_UNAVAILABLE")
+          when 2 then [ 429, { name: "RATE_LIMIT_REACHED" } ]
+          when 3 then [ 503, { name: "SERVICE_UNAVAILABLE" } ]
+          else
+            [ 400, { name: "VALIDATION_ERROR", details: [ { issue: "DUPLICATE_BATCH_ID" } ],
+              links: [ { href: "https://api.sandbox.paypal.com/v1/payments/payouts/#{@batch_id}" } ] } ]
+          end
+        when "/v1/payments/payouts/#{@batch_id}"
+          [ 200, batch(attempt, item_status: "SUCCESS") ]
+        else flunk("Unexpected PayPal endpoint #{req.path}")
+        end
+      end
+
+      fake_paypal(handler) do
+        3.times do
+          PaypalPayoutJob.perform_now(attempt.id)
+          assert_equal "processing", attempt.reload.status
+          assert_equal "SUBMISSION_UNCONFIRMED", attempt.failure_code
+          assert_nil attempt.provider_batch_id
+          travel 3.minutes
+        end
+        PaypalPayoutJob.perform_now(attempt.id)
+        assert_equal @batch_id, attempt.reload.provider_batch_id
+        refute @site.reload.registration_reimbursed?
+        PaypalPayoutSyncJob.perform_now(attempt_id: attempt.id)
+      end
+
+      assert_equal 4, submissions.size
+      assert_equal 1, submissions.uniq.size
+      request_id, body = submissions.first
+      assert_equal attempt.request_id, request_id
+      assert_equal attempt.sender_batch_id, body.dig("sender_batch_header", "sender_batch_id")
+      assert_equal({
+        "recipient_type" => "USER_HANDLE", "recipient_wallet" => "Venmo", "receiver" => "@faux-climber",
+        "amount" => { "currency" => "USD", "value" => "84.25" }, "sender_item_id" => attempt.sender_item_id,
+        "purpose" => "NON_GOODS_OR_SERVICES", "note" => "Cragmont campsite reimbursement",
+        "application_context" => { "social_feed_privacy" => "PRIVATE" }
+      }, body.fetch("items").sole)
+      assert @site.reload.registration_reimbursed?
+      assert_equal 25, attempt.reload.provider_fee_cents
+    end
+  ensure
+    travel_back
+  end
+
+  test "PayPal email payload refreshes expired OAuth and insufficient funds enables manual recording" do
+    with_paypal_env do
+      @recipient.payout_destination.update!(wallet: "paypal", identifier: "payout-wallet@example.com")
+      attempt = queue_payment
+      token_calls = 0
+      post_calls = 0
+      handler = lambda do |req|
+        if req.path == "/v1/oauth2/token"
+          token_calls += 1
+          oauth_response("token-#{token_calls}")
+        else
+          post_calls += 1
+          assert_equal "Bearer token-#{post_calls}", req["Authorization"]
+          data = JSON.parse(req.body).fetch("items").sole
+          assert_equal [ "EMAIL", "PayPal", "payout-wallet@example.com" ], data.values_at("recipient_type", "recipient_wallet", "receiver")
+          refute data.key?("application_context")
+          if post_calls == 1
+            [ 401, { name: "AUTHENTICATION_FAILURE" } ]
+          else
+            [ 400, { name: "INSUFFICIENT_FUNDS", debug_id: "DEBUG123" } ]
+          end
+        end
+      end
+
+      fake_paypal(handler) { PaypalPayoutJob.perform_now(attempt.id) }
+      assert_equal 2, token_calls
+      assert_equal "failed", attempt.reload.status
+      assert_equal "INSUFFICIENT_FUNDS", attempt.failure_code
+      assert_equal "DEBUG123", attempt.provider_debug_id
+      assert_empty attempt.notices
+      payment.record_manual!(sender_id: @finance.id, method: "check", date: Date.current.iso8601, notes: nil, reference: "123")
+      assert @site.reload.registration_reimbursed?
+      assert_equal %w[succeeded failed], @site.campsite_reimbursement.attempts.pluck(:status)
+    end
+  end
+
+  test "held and unclaimed payouts are incomplete and provider returns reopen a completed reimbursement" do
+    with_paypal_env do
+      attempt = queue_payment
+      status = "ONHOLD"
+      handler = lambda do |req|
+        case req.path
+        when "/v1/oauth2/token" then oauth_response
+        when "/v1/payments/payouts" then [ 201, { batch_header: batch(attempt).fetch("batch_header") } ]
+        when "/v1/payments/payouts/#{@batch_id}" then [ 200, batch(attempt, item_status: status) ]
+        when "/v1/payments/payouts-item/#{@item_id}" then [ 200, item(attempt, status) ]
+        else flunk("Unexpected PayPal endpoint #{req.path}")
+        end
+      end
+
+      fake_paypal(handler) do
+        PaypalPayoutJob.perform_now(attempt.id)
+        assert_equal "processing", attempt.reload.status
+        assert_enqueued_with(job: PaypalPayoutSyncJob, args: [ { attempt_id: attempt.id } ]) { PaypalPayoutReconciliationJob.perform_now }
+        PaypalPayoutSyncJob.perform_now(attempt_id: attempt.id)
+        assert_equal "held", attempt.reload.status
+        refute @site.reload.registration_reimbursed?
+
+        status = "UNCLAIMED"
+        2.times { PaypalPayoutSyncJob.perform_now(item_id: @item_id) }
+        assert_equal 1, attempt.notices.where(status: "unclaimed").count
+        assert_emails(1) { 2.times { CampsiteReimbursementNoticeJob.perform_now(attempt.notices.find_by!(status: "unclaimed").id) } }
+        assert_match "Check your Venmo account", ActionMailer::Base.deliveries.last.body.decoded
+        refute @site.reload.registration_reimbursed?
+
+        status = "SUCCESS"
+        2.times { PaypalPayoutSyncJob.perform_now(item_id: @item_id) }
+        assert_equal 1, attempt.notices.where(status: "succeeded").count
+        assert_emails(1) { CampsiteReimbursementNoticeJob.perform_now(attempt.notices.find_by!(status: "succeeded").id) }
+        assert @site.reload.registration_reimbursed?
+        status = "PENDING"
+        PaypalPayoutSyncJob.perform_now(item_id: @item_id)
+        assert @site.reload.registration_reimbursed?
+
+        status = "REFUNDED"
+        PaypalPayoutSyncJob.perform_now(item_id: @item_id)
+        assert_equal "returned", attempt.reload.status
+        refute @site.reload.registration_reimbursed?
+        assert_equal "queued", queue_payment.status
+      end
+    end
+  end
+
+  test "ambiguous requests past the retry cutoff block another payment" do
+    with_paypal_env do
+      attempt = queue_payment
+      attempt.update!(status: "processing", submitted_at: 2.days.ago, last_submitted_at: 2.days.ago)
+      fake_paypal(->(_request) { flunk("Expired payout retries must never be resent") }) do
+        PaypalPayoutJob.perform_now(attempt.id)
+      end
+      assert_equal "SUBMISSION_UNCONFIRMED", attempt.reload.failure_code
+      assert_raises(CampsiteReimbursementPayment::Unavailable) { payment.review }
+    end
+  end
+
+  test "database prevents a second active attempt and account deletion preserves the payout audit" do
+    with_paypal_env do
+      attempt = queue_payment
+      assert_raises ActiveRecord::RecordNotUnique do
+        CampsiteReimbursementAttempt.transaction(requires_new: true) do
+          attempt.dup.tap do |duplicate|
+            duplicate.assign_attributes(sender_batch_id: "another-batch", sender_item_id: "another-item", request_id: "another-key")
+            duplicate.save!
+          end
+        end
+      end
+
+      @recipient.destroy_account_with_history!
+      assert_nil attempt.reload.recipient_id
+      assert_equal "Alex Rivera", attempt.recipient_name
+      assert_equal "@faux-climber", attempt.destination_identifier
+      assert_nil PayoutDestination.find_by(user_id: @recipient.id)
+      fake_paypal(->(_request) { flunk("Never initiate a queued payout for a removed recipient") }) do
+        PaypalPayoutJob.perform_now(attempt.id)
+      end
+      assert_equal "canceled", attempt.reload.status
+    end
+  end
+
+  test "live credentials mode is rejected outside production" do
+    with_paypal_env(PAYPAL_ENVIRONMENT: "live") do
+      refute PaypalPayoutsClient.configured?
+      refute PaypalPayoutsClient.sending_enabled?
+      assert_raises(CampsiteReimbursementPayment::Unavailable) { payment.review }
+    end
+  end
+
+  private
+
+  def payment
+    CampsiteReimbursementPayment.new(@site.reload, @finance)
+  end
+
+  def queue_payment
+    service = payment
+    _, token = service.review
+    service.queue!(token)
+  end
+
+  def oauth_response(token = "oauth-token")
+    [ 200, { access_token: token, expires_in: 300 } ]
+  end
+
+  def batch(attempt, item_status: "PENDING")
+    { "batch_header" => { "payout_batch_id" => @batch_id, "batch_status" => "SUCCESS",
+      "sender_batch_header" => { "sender_batch_id" => attempt.sender_batch_id } },
+      "items" => [ item(attempt, item_status) ] }
+  end
+
+  def item(attempt, status)
+    { "payout_item_id" => @item_id, "payout_batch_id" => @batch_id, "transaction_id" => "TX1",
+      "transaction_status" => status, "payout_item_fee" => { "currency" => "USD", "value" => "0.25" },
+      "payout_item" => { "receiver" => attempt.destination_identifier, "recipient_wallet" => attempt.method.upcase,
+        "sender_item_id" => attempt.sender_item_id, "amount" => { "currency" => "USD", "value" => "84.25" } } }
+  end
+end

@@ -1,0 +1,42 @@
+class ProfilePayoutDestinationsController < ApplicationController
+  before_action :require_login
+
+  def edit
+    @destination = current_user.payout_destination || current_user.build_payout_destination
+  end
+
+  def update
+    current_user.with_lock do
+      edit
+      @destination.assign_attributes(destination_params.except(:consent))
+      if destination_params[:consent] != "1"
+        @destination.errors.add(:base, "Confirm your destination and consent to payout notifications.")
+      else
+        @destination.confirmed_at = Time.current
+        @destination.save
+      end
+    end
+    if @destination.errors.any?
+      render :edit, status: :unprocessable_entity
+    else
+      notify_change if @destination.saved_change_to_identifier? || @destination.saved_change_to_wallet?
+      redirect_to profile_path, notice: "Your payout destination was confirmed."
+    end
+  end
+
+  def destroy
+    removed = current_user.with_lock { current_user.payout_destination&.destroy! }
+    notify_change if removed
+    redirect_to profile_path, notice: "Your payout destination was removed.", status: :see_other
+  end
+
+  private
+
+  def destination_params
+    params.require(:payout_destination).permit(:wallet, :identifier, :consent)
+  end
+
+  def notify_change
+    PayoutMailer.destination_changed(current_user).deliver_later if current_user.email.present?
+  end
+end

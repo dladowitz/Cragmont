@@ -51,6 +51,7 @@ Rails.application.routes.draw do
   post "waiver_requests/:token", to: "waiver_requests#create"
   resource :profile, only: %i[show edit update destroy] do
     resource :waiver, only: %i[new create], controller: "profile_waivers"
+    resource :payout_destination, only: %i[edit update destroy], controller: "profile_payout_destinations"
   end
   get "help", to: "help_requests#new", as: :new_help_request
   post "help", to: "help_requests#create", as: :create_help_request
@@ -58,6 +59,7 @@ Rails.application.routes.draw do
     post :reply, on: :member
   end
   post "stripe/webhooks", to: "stripe_webhooks#create"
+  post "paypal/webhooks", to: "paypal_webhooks#create"
   get "payment_requests/:token", to: "trip_payment_requests#show", as: :trip_payment_request
 
   resources :trips, only: %i[index show] do
@@ -129,6 +131,10 @@ Rails.application.routes.draw do
         patch :enable_direct_signups, on: :member
         patch :enable_waitlist_mode, on: :member
         patch :record_registration_reimbursement, on: :member
+        get :review_registration_payout, on: :member
+        post :send_registration_payout, on: :member
+        post :cancel_registration_payout, on: :member
+        get :registration_reimbursement_history, on: :member
       end
       resources :campsite_parking_spots, only: :update
       resources :campsite_signups, only: %i[create] do

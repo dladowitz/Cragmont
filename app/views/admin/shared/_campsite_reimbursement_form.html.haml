@@ -28,12 +28,15 @@
           = form.collection_select :registration_reimbursed_by_id, users, :id, :full_name, { prompt: "Select a member" }, required: true
         .form-field
           = required_label form, :registration_reimbursement_method, "Reimbursement method"
-          = form.select :registration_reimbursement_method, Campsite::REIMBURSEMENT_METHODS.map { |value, label| [label, value] }, { prompt: "Select a method" }, required: true
+          = form.select :registration_reimbursement_method, CampsiteReimbursementAttempt::MANUAL_METHODS.invert, { prompt: "Select a method" }, required: true
         .form-field
           = required_label form, :registration_reimbursed_at, "Date of reimbursement"
           = form.date_field :registration_reimbursed_at, value: Date.current, required: true, data: { controller: "date-picker", action: "click->date-picker#show focus->date-picker#show" }
         .form-field
-          = form.label :registration_reimbursement_notes, "Confirmation number or notes"
+          = label_tag "reimbursement_campsite_#{campsite.id}_manual_reference", "Confirmation number"
+          = text_field_tag "campsite[manual_reference]", nil, id: "reimbursement_campsite_#{campsite.id}_manual_reference", maxlength: 255
+        .form-field
+          = form.label :registration_reimbursement_notes, "Notes"
           = form.text_area :registration_reimbursement_notes, rows: 3
         = ui_actions(kind: :form) do
           = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")

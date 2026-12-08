@@ -1,4 +1,5 @@
-- reimbursement_date = campsite.registration_reimbursed_at&.strftime("%b %-d, %Y")
+- reimbursement_date = campsite.reimbursement_completed_at&.strftime("%b %-d, %Y")
+- attempt = campsite.reimbursement_attempt
 %p.campsite-registration-fee-line
   %strong Fees Paid:
   = format_cents(campsite.registration_fee_cents)
@@ -26,7 +27,7 @@
               %dd= campsite.registered_by&.full_name || "None"
             %div
               %dt Fees Paid
-              %dd= format_cents(campsite.registration_fee_cents)
+              %dd= format_cents(attempt&.amount_cents || campsite.registration_fee_cents)
             %div
               %dt Reimbursed
               %dd Yes
@@ -35,19 +36,22 @@
               %dd= reimbursement_date || "None"
             %div
               %dt Reimbursed By
-              %dd= campsite.registration_reimbursed_by&.full_name || "None"
+              %dd= attempt&.manual_sender_name || campsite.registration_reimbursed_by&.full_name || "None"
             %div
               %dt Reimbursement Method
               %dd= campsite.registration_reimbursement_method_label
             %div
               %dt Recorded By
-              %dd= campsite.registration_reimbursement_recorded_by&.full_name || "None"
-            %div
-              %dt Notes
-              %dd= campsite.registration_reimbursement_notes.presence || "None"
+              %dd= attempt&.initiator_name || campsite.registration_reimbursement_recorded_by&.full_name || "None"
+            - if policy(trip).reimburse_campsites?
+              %div
+                %dt Notes
+                %dd= attempt&.manual_notes.presence || campsite.registration_reimbursement_notes.presence || "None"
+          - if attempt && policy(trip).reimburse_campsites?
+            = link_to "Reimbursement history", registration_reimbursement_history_admin_trip_campsite_path(trip, campsite)
           = ui_actions(kind: :form) do
             = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")
-  - elsif !trip.deleted?
-    = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: users, trigger_label: "Record Now", return_to: nil, reimbursement_filters: []
   - else
-    Not reimbursed
+    - unless attempt || (policy(trip).reimburse_campsites? && campsite.registration_fee_cents.positive?)
+      Not reimbursed
+    = render "admin/shared/campsite_reimbursement_actions", trip: trip, campsite: campsite, users: users, trigger_label: "Record Now", return_to: nil, reimbursement_filters: []

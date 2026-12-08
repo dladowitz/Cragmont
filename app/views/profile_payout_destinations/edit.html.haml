@@ -1,0 +1,26 @@
+- content_for :body_class, "profile-edit-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel do
+    .panel-header
+      %div
+        %h1 Payout destination
+        %p.muted Enter the Venmo @handle or PayPal email for future reimbursements. A payout already queued keeps the destination reviewed by Finance.
+    = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form" do |form|
+      = render "admin/shared/errors", record: @destination
+      .form-grid
+        .field
+          = required_label form, :wallet, "Payment method"
+          = form.select :wallet, PayoutDestination::WALLETS.invert, { prompt: "Choose a payment method" }, required: true
+        .field
+          = required_label form, :identifier, "Venmo @handle or PayPal email"
+          = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false
+      .form-field
+        = form.check_box :consent, { required: true, checked: false }
+        = required_label form, :consent, "I checked that this account is mine. I agree to receive Cragmont reimbursements here and to receive related emails or text messages from PayPal or Venmo."
+      = ui_actions(kind: :form) do
+        = ui_submit form, "Confirm destination", variant: :primary
+        = ui_link "Cancel", profile_path, variant: :secondary
+    - if @destination.persisted?
+      = form_with url: profile_payout_destination_path, method: :delete, class: "admin-form" do |form|
+        = ui_submit form, "Remove payout destination", variant: :danger_secondary

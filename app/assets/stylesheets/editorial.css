@@ -999,3 +999,6 @@ table { max-width: 100%; }
 .member-priority-notice p { margin: 0; }
 .member-priority-notice p + p { margin-top: 8px; }
 .member-priority-notice .status { margin-right: 6px; }
+.payout-destination-value {
+  overflow-wrap: anywhere;
+}

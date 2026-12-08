@@ -147,7 +147,10 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
       "Registered by",
       "Fees paid",
       "Reimbursed",
-      "Reimbursed On"
+      "Reimbursed On",
+      "Payout Status",
+      "Payout Method",
+      "Payout Fee"
     ], report.headers
     assert_equal 1, report.size
     assert_equal "Joshua Tree Winter", report.first["Trip"]
@@ -168,7 +171,7 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
     assert_operator response.body.index("campsite-reimbursement-#{campsites(:yosemite_a).id}"), :<, response.body.index("campsite-reimbursement-#{campsites(:yosemite_b).id}")
   end
 
-  test "coordinator sees every outstanding campsite but can record only for assigned trips" do
+  test "coordinator can view outstanding campsites but cannot record reimbursements" do
     coordinator = create_user!("coordinator-reimbursements@example.com")
     trips(:yosemite).update!(campsite_coordinator: coordinator)
     campsites(:jtree_a).update!(
@@ -184,7 +187,7 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
 
     assert_response :success
     assert_select "#campsite-reimbursement-#{campsites(:yosemite_a).id}" do
-      assert_select "button", text: "Record Reimbursement", count: 1
+      assert_select "button", text: "Record Reimbursement", count: 0
     end
     assert_select "#campsite-reimbursement-#{campsites(:jtree_a).id}" do
       assert_select "button", text: "Record Reimbursement", count: 0
@@ -209,8 +212,8 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
       reimbursement_status: %w[unreimbursed reimbursed]
     )
     campsite = campsites(:yosemite_a).reload
-    assert_equal Date.new(2026, 9, 4), campsite.registration_reimbursed_at.to_date
-    assert_equal users(:alex), campsite.registration_reimbursement_recorded_by
+    assert_equal Date.new(2026, 9, 4), campsite.reimbursement_completed_at.to_date
+    assert_equal users(:alex), campsite.reimbursement_attempt.initiated_by
     assert_equal "On belay! Campsite reimbursement was recorded.", flash[:notice]
   end
 

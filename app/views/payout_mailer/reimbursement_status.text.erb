@@ -1,0 +1,13 @@
+Your Cragmont reimbursement for <%= @attempt.trip_name %>, <%= @attempt.site_label %>, was <%= @status.humanize.downcase %>.
+
+Amount: <%= format_cents(@attempt.amount_cents) %>
+Payment method: <%= @attempt.method_label %>
+
+<% case @status -%>
+<% when "succeeded" -%>
+You can find the payment in your <%= @attempt.method_label %> account.
+<% when "unclaimed" -%>
+Check your <%= @attempt.method_label %> account for the payout. If the payment is missing, contact the club so we can review it.
+<% else -%>
+Review your payout destination at <%= profile_url %> and contact the club before a replacement payment is sent.
+<% end -%>

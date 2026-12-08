@@ -4,6 +4,7 @@ class Campsite < ApplicationRecord
   belongs_to :registered_by, class_name: "User", optional: true, inverse_of: :registered_campsites
   belongs_to :registration_reimbursed_by, class_name: "User", optional: true
   belongs_to :registration_reimbursement_recorded_by, class_name: "User", optional: true
+  has_one :campsite_reimbursement, dependent: :restrict_with_error
   has_one :group_campfire_trip,
     class_name: "Trip",
     foreign_key: :group_campfire_campsite_id,
@@ -16,11 +17,7 @@ class Campsite < ApplicationRecord
     class_name: "CampsiteParkingSpot",
     inverse_of: :campsite
 
-  REIMBURSEMENT_METHODS = {
-    "venmo" => "Venmo",
-    "stripe" => "Stripe",
-    "other" => "Other"
-  }.freeze
+  REIMBURSEMENT_METHODS = CampsiteReimbursementAttempt::METHODS
 
   before_destroy :ensure_no_active_signups
   before_destroy :detach_canceled_signups
@@ -52,11 +49,22 @@ class Campsite < ApplicationRecord
   end
 
   def registration_reimbursed?
-    registration_reimbursed_at.present?
+    reimbursement_completed_at.present?
+  end
+
+  def reimbursement_attempt
+    campsite_reimbursement&.current_attempt
+  end
+
+  def reimbursement_completed_at
+    attempt = reimbursement_attempt
+    return registration_reimbursed_at unless attempt
+
+    attempt.completed_at if attempt.succeeded?
   end
 
   def registration_reimbursement_method_label
-    REIMBURSEMENT_METHODS.fetch(registration_reimbursement_method, "None")
+    reimbursement_attempt&.method_label || REIMBURSEMENT_METHODS.fetch(registration_reimbursement_method, "None")
   end
 
   def confirmed_signup_count

@@ -1,7 +1,7 @@
 class Admin::CampsitesController < Admin::BaseController
   before_action :set_trip
   before_action :ensure_trip_not_deleted
-  before_action :set_campsite, only: %i[edit update destroy enable_direct_signups enable_waitlist_mode record_registration_reimbursement]
+  before_action :set_campsite, except: %i[new create]
   before_action :set_campgrounds, only: %i[new create edit update]
   before_action :set_users, only: %i[new create edit update]
 
@@ -41,7 +41,10 @@ class Admin::CampsitesController < Admin::BaseController
     if @campsite.destroy
       redirect_to admin_trip_path(@trip), notice: "Campsite was deleted.", status: :see_other
     else
-      redirect_to admin_trip_path(@trip), alert: "Cannot delete campsite with participants signed up. Remove them or move to the waitlist first", status: :see_other
+      alert = @campsite.errors[:campsite_reimbursement].any? ?
+        "This campsite has reimbursement history and cannot be deleted." :
+        "Cannot delete campsite with participants signed up. Remove them or move to the waitlist first"
+      redirect_to admin_trip_path(@trip), alert: alert, status: :see_other
     end
   end
 
@@ -70,16 +73,53 @@ class Admin::CampsitesController < Admin::BaseController
   end
 
   def record_registration_reimbursement
-    authorize @trip, :manage_payments?
+    authorize @trip, :reimburse_campsites?
+    reimbursement = registration_reimbursement_params
+    reimbursement_payment.record_manual!(
+      sender_id: reimbursement[:registration_reimbursed_by_id], method: reimbursement[:registration_reimbursement_method],
+      date: reimbursement[:registration_reimbursed_at], notes: reimbursement[:registration_reimbursement_notes],
+      reference: reimbursement[:manual_reference]
+    )
+    redirect_to registration_reimbursement_redirect_path, notice: "On belay! Campsite reimbursement was recorded.", status: :see_other
+  rescue CampsiteReimbursementPayment::Unavailable, ActiveRecord::RecordInvalid => error
+    redirect_to registration_reimbursement_redirect_path, alert: "Wow, that was a whipper. #{error.message}", status: :see_other
+  end
 
-    if @campsite.update(registration_reimbursement_params.merge(registration_reimbursement_recorded_by: current_user))
-      redirect_to registration_reimbursement_redirect_path, notice: "On belay! Campsite reimbursement was recorded."
-    else
-      redirect_to registration_reimbursement_redirect_path, alert: "Wow, that was a whipper. #{@campsite.errors.full_messages.to_sentence}", status: :see_other
-    end
+  def review_registration_payout
+    authorize @trip, :reimburse_campsites?
+    @destination, @payout_review_token = reimbursement_payment.review
+    @return_path = registration_reimbursement_redirect_path
+  rescue CampsiteReimbursementPayment::Unavailable => error
+    redirect_to registration_reimbursement_redirect_path, alert: error.message, status: :see_other
+  end
+
+  def send_registration_payout
+    authorize @trip, :reimburse_campsites?
+    reimbursement_payment.queue!(params[:payout_review_token])
+    redirect_to registration_reimbursement_redirect_path, notice: "Payout queued. PayPal will confirm when the member is paid.", status: :see_other
+  rescue CampsiteReimbursementPayment::Unavailable => error
+    redirect_to registration_reimbursement_redirect_path, alert: error.message, status: :see_other
+  end
+
+  def registration_reimbursement_history
+    authorize @trip, :reimburse_campsites?
+    @attempts = @campsite.campsite_reimbursement&.attempts || []
+    @return_path = registration_reimbursement_redirect_path
+  end
+
+  def cancel_registration_payout
+    authorize @trip, :reimburse_campsites?
+    reimbursement_payment.cancel_queued!
+    redirect_to registration_reimbursement_redirect_path, notice: "The queued payout was canceled.", status: :see_other
+  rescue CampsiteReimbursementPayment::Unavailable => error
+    redirect_to registration_reimbursement_redirect_path, alert: error.message, status: :see_other
   end
 
   private
+
+  def reimbursement_payment
+    CampsiteReimbursementPayment.new(@campsite, current_user)
+  end
 
   def set_trip
     @trip = Trip.find(params[:trip_id])
@@ -123,7 +163,8 @@ class Admin::CampsitesController < Admin::BaseController
       :registration_reimbursed_at,
       :registration_reimbursed_by_id,
       :registration_reimbursement_method,
-      :registration_reimbursement_notes
+      :registration_reimbursement_notes,
+      :manual_reference
     )
   end
 
@@ -145,7 +186,7 @@ class Admin::CampsitesController < Admin::BaseController
   end
 
   def selected_reimbursement_filters
-    Array(params[:reimbursement_status]).select do |status|
+    Array(params[:reimbursement_status]).flat_map { |status| status.to_s.split(",") }.select do |status|
       status.in?(Admin::CampsiteReimbursementsController::REIMBURSEMENT_FILTERS)
     end
   end

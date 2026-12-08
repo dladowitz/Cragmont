@@ -25,6 +25,15 @@
       = ui_actions do
         = ui_link "Edit profile", edit_profile_path, variant: :secondary
   = ui_panel do
+    .panel-header
+      %div
+        %h2 Payout destination
+        - if (destination = @user.payout_destination)
+          %p= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.masked_identifier}"
+        - else
+          %p.muted Choose where Cragmont should send your campsite reimbursements.
+      = ui_link "Manage payout destination", edit_profile_payout_destination_path, variant: :secondary
+  = ui_panel do
     %h2 Trips and Transactions
     = render "shared/user_trip_history",
       rows: @trip_history_rows,
