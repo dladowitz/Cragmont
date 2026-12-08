@@ -8,6 +8,11 @@
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
 
+# Schema loads omit the PostgreSQL sequence start value.
+if Rails.env.development?
+  Trip.with_connection { |connection| TripIdSequence.ensure_minimum!(connection) }
+end
+
 Role.seed_defaults!
 LegacyTripReportImport.call
 TripDetailsEmailTemplate.ensure_defaults!
