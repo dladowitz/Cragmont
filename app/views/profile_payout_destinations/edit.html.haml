@@ -4,7 +4,7 @@
   = ui_panel(class: "payout-destination-panel") do
     .panel-header
       %h1 Payout destination
-      %p.muted Enter the Venmo @handle or PayPal email for future reimbursements. A payout already queued keeps the destination reviewed by Finance.
+      %p.muted Enter the Venmo @handle or PayPal email for future reimbursements.
     = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form" do |form|
       - wallet_error = @destination.errors[:wallet].first
       - identifier_error = @destination.errors[:identifier].first
