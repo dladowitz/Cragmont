@@ -70,15 +70,13 @@ class ClubCalendarSync
       "description" => url,
       "start" => start_time ? { "dateTime" => start_time.iso8601 } : { "date" => trip.start_date.iso8601 },
       "end" => start_time ? { "dateTime" => (end_time || start_time + 1.hour).iso8601 } : { "date" => (trip.end_date + 1).iso8601 },
-      "endTimeUnspecified" => start_time.present? && end_time.nil?,
       "extendedProperties" => { "private" => { MARKER => trip.id.to_s } }
     }
   end
 
   def matches?(event, payload)
     %w[summary location description].all? { |field| event[field].to_s == payload[field].to_s } &&
-      %w[start end].all? { |field| normalized_time(event[field]) == normalized_time(payload[field]) } &&
-      !!event["endTimeUnspecified"] == payload["endTimeUnspecified"]
+      %w[start end].all? { |field| normalized_time(event[field]) == normalized_time(payload[field]) }
   end
 
   def normalized_time(value)

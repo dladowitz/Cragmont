@@ -96,6 +96,20 @@ class ClubCalendarSyncTest < ActiveSupport::TestCase
     assert_equal [ :insert ], calendar.writes
   end
 
+  test "timed trips with no end time send a one-hour event using writable fields" do
+    create_trip(name: "Gym outing", trip_type: "gym_outing", meeting_time: "11:00", participant_capacity: 6)
+    calendar = Calendar.new
+
+    sync(calendar)
+    event = calendar.events.first
+    assert_equal "2031-02-09T11:00:00-08:00", event.dig("start", "dateTime")
+    assert_equal "2031-02-09T12:00:00-08:00", event.dig("end", "dateTime")
+    refute event.key?("endTimeUnspecified")
+
+    sync(calendar)
+    assert_equal [ :insert ], calendar.writes
+  end
+
   test "staging can never target the original club calendar" do
     original = ClubCalendarSync::ORIGINAL_CALENDAR_ID
     assert_equal original, ClubCalendarSync.calendar_id(environment: "production", env: {})
