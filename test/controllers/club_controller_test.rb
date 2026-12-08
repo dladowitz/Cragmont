@@ -126,17 +126,17 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     trip = trips(:yosemite)
     trip.update!(start_date: Date.new(2026, 6, 12), end_date: Date.new(2026, 6, 15), auto_trip_report: true,
       photo_album_url: "https://photos.app.goo.gl/automatic")
-    expected_dates = /\A\s*June 12, 2026\s+to June 15, 2026\s*\z/
+    expected_date = "June 12, 2026"
     travel_to Time.utc(2026, 10, 6) do
       get trip_reports_url
       assert_select ".club-report-content a[href='#{trip_trip_report_path(trip)}']", trip.name
-      assert_select "#report-trip-#{trip.id} h3 + .club-report-metadata > .report-meta", text: expected_dates
+      assert_select "#report-trip-#{trip.id} h3 + .club-report-metadata > .report-meta", text: expected_date
       assert_select "#report-trip-#{trip.id} .report-meta + .trip-type-badge", count: 1
       assert_select ".club-report a.report-read-link[href='#{trip_trip_report_path(trip)}']", count: 0
       assert_select ".club-report-actions a[href='#{trip.photo_album_url}']", "View Photos"
 
       get trip_trip_report_url(trip)
-      assert_select ".club-report .report-meta", text: expected_dates
+      assert_select ".club-report .report-meta", text: expected_date
       assert_select ".club-report .report-meta + .trip-type-badge", count: 1
       assert_select ".club-report-hero h1", trip.name
       assert_select ".club-report-gallery-placeholder", count: 1

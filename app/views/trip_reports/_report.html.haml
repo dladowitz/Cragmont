@@ -54,7 +54,7 @@
         - else
           %h2= title
         .club-report-metadata
-          %p.report-meta= report_date_range(payload["start_date"], payload["end_date"])
+          %p.report-meta= Date.iso8601(payload["start_date"]).to_fs(:long)
           = trip_type_badge(trip_for_badge) if trip_for_badge
         - if featured
           %p.club-report-excerpt= trip_report_excerpt(payload["body"])
