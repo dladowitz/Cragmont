@@ -1,10 +1,7 @@
 module TripReportsHelper
   def report_trip_label(trip)
-    "#{trip.name} (#{report_date_range(trip.start_date, trip.end_date)})"
-  end
-
-  def report_date_range(start_date, end_date)
-    [ start_date, end_date ].compact_blank.uniq.map { |date| Date.iso8601(date.to_s).to_fs(:long) }.join(" to ")
+    dates = [ trip.start_date, trip.end_date ].uniq.map { |date| date.to_fs(:long) }.join(" to ")
+    "#{trip.name} (#{dates})"
   end
 
   # The archive imported dates as part of the title. Display the same date once, in the metadata row.

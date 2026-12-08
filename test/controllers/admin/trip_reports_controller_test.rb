@@ -103,7 +103,8 @@ class Admin::TripReportsControllerTest < ActionDispatch::IntegrationTest
     get new_admin_trip_report_url(trip_id: @trip.id)
     assert_response :success
     assert_select ".report-write a[href='#{admin_trip_path(@trip)}']", @trip.name
-    assert_select ".report-write .report-meta", "June 12, 2026 to June 15, 2026"
+    assert_select ".report-write .report-meta", "June 12, 2026"
+    assert_select ".report-preview .report-meta", "June 12, 2026"
     assert_select ".report-write .trip-type-badge", "Camping Trip"
     %w[title start_date end_date trip_type].each do |field|
       assert_select ".report-write [name='trip_report[#{field}]']", count: 0
