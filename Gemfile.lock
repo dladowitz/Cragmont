@@ -479,7 +479,7 @@ DEPENDENCIES
   brakeman
   bundler-audit
   capybara
-  commonmarker (~> 2.9)
+  commonmarker (~> 2.10)
   csv
   debug
   dotenv-rails (~> 3.1)
