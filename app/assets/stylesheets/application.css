@@ -1644,18 +1644,28 @@ body.trip-show-page .trip-resource-links {
 .campsite-fee-summary {
   color: var(--muted);
   display: grid;
-  gap: 6px;
-  grid-area: fees;
-  align-self: start;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   line-height: 1.35;
-  text-align: left;
-  white-space: normal;
 }
 
-.campsite-fee-summary .campsite-registration-fee-line {
-  display: flex;
-  gap: 4px;
+.campsite-reimbursement-line {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px;
   align-items: baseline;
+}
+
+.campsite-reimbursement-details {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.campsite-fee-summary p {
   margin: 0;
 }
 
@@ -1999,10 +2009,10 @@ body.trip-show-page .trip-resource-links {
 
 .admin-campsite-card-header {
   display: grid;
-  grid-template-columns: minmax(330px, 1fr) minmax(260px, 0.8fr) minmax(190px, auto) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) auto;
   grid-template-areas:
-    "heading heading heading actions"
-    "dates registration fees actions";
+    "heading heading actions"
+    "dates registration actions";
   column-gap: 18px;
   row-gap: 8px;
   align-items: start;
@@ -7245,8 +7255,7 @@ textarea {
       "heading"
       "dates"
       "registration"
-      "actions"
-      "fees";
+      "actions";
   }
 
   .campsite-card-actions {

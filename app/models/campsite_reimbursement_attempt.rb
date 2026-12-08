@@ -58,6 +58,14 @@ class CampsiteReimbursementAttempt < ApplicationRecord
       "Confirm the outcome in PayPal. Another payment is blocked while the outcome is uncertain."
     when "RECIPIENT_REMOVED"
       "The recipient deleted their Cragmont account before the payout was submitted."
+    when "SANDBOX_VENMO_UNAVAILABLE"
+      PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
+    when "VALIDATION_ERROR"
+      if method == "venmo" && paypal_environment == "sandbox"
+        PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
+      else
+        "PayPal rejected the #{method_label} payout."
+      end
     when /\A[A-Z0-9_]+\z/
       "PayPal reported #{failure_code}."
     end

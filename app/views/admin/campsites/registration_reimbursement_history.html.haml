@@ -29,7 +29,7 @@
             %dt Paid at
             %dd= attempt.completed_at.to_fs(:long)
         - if attempt.automated?
-          - { "PayPal batch" => attempt.provider_batch_id, "PayPal item" => attempt.provider_item_id, "PayPal transaction" => attempt.provider_transaction_id, "PayPal status" => attempt.provider_status, "Payout fee" => attempt.provider_fee_cents && format_cents(attempt.provider_fee_cents), "PayPal debug ID" => attempt.provider_debug_id, "Sender batch ID" => attempt.sender_batch_id }.compact.each do |label, value|
+          - { "PayPal batch" => attempt.provider_batch_id, "PayPal item" => attempt.provider_item_id, "PayPal transaction" => attempt.provider_transaction_id, "PayPal status" => attempt.provider_status, "Payout fee" => attempt.provider_fee_cents && format_cents(attempt.provider_fee_cents), "PayPal error" => attempt.failure_code, "PayPal debug ID" => attempt.provider_debug_id, "Sender batch ID" => attempt.sender_batch_id }.compact.each do |label, value|
             %div
               %dt= label
               %dd= value

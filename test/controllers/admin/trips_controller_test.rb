@@ -216,8 +216,8 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Campsite Registration Fees", count: 0
     assert_select "#admin-campsite-#{unreimbursed_campsite.id} .campsite-fee-summary" do
       assert_select ".campsite-registration-fee-line", text: /Fees Paid:\s*\$84.25/
-      assert_select ".campsite-registration-fee-line", text: /Reimbursed:\s*Record Now/
-      assert_select "button.reimbursement-status-link", text: "Record Now"
+      assert_select ".campsite-reimbursement-line", text: /Reimbursed:\s*Not reimbursed/
+      assert_select "button.reimbursement-status-link", text: "Record manually"
       assert_select "form[action='#{record_registration_reimbursement_admin_trip_campsite_path(trips(:yosemite), unreimbursed_campsite)}'][method='post']" do
         assert_select "select[name='campsite[registration_reimbursed_by_id]']"
         assert_select "select[name='campsite[registration_reimbursement_method]']"
@@ -227,7 +227,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "#admin-campsite-#{reimbursed_campsite.id} .campsite-fee-summary" do
       assert_select ".campsite-registration-fee-line", text: /Fees Paid:\s*\$92.50/
-      assert_select ".campsite-registration-fee-line", text: /Reimbursed:\s*Jun 16, 2026/
+      assert_select ".campsite-reimbursement-line", text: /Reimbursed:\s*Jun 16, 2026/
       assert_select "button.reimbursement-status-link", text: "Jun 16, 2026"
       assert_select "dialog.campsite-registration-reimbursement-modal", text: /Venmo confirmation 123/
       assert_select "dialog.campsite-registration-reimbursement-modal", text: /Recorded By\s*Alex Rivera/

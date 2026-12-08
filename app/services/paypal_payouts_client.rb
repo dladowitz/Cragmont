@@ -3,6 +3,7 @@ require "json"
 
 class PaypalPayoutsClient
   ENDPOINTS = { "sandbox" => "api-m.sandbox.paypal.com", "live" => "api-m.paypal.com" }.freeze
+  VENMO_SANDBOX_MESSAGE = "PayPal Sandbox cannot send Venmo payouts. To test, have the member confirm a Sandbox PayPal email in Profile."
   PROVIDER_ID = /\A[A-Za-z0-9_-]{1,64}\z/
   REFRESH_BUFFER = 30
   TOKEN_LOCK = Mutex.new
@@ -36,6 +37,10 @@ class PaypalPayoutsClient
   def self.sending_enabled?
     configured? && (Rails.env.production? == (environment == "live")) &&
       ENV["PAYPAL_PAYOUTS_ENABLED"] == "true" && ENV["PAYPAL_WEBHOOK_ID"].present?
+  end
+
+  def self.wallet_supported?(wallet)
+    wallet == "paypal" || (wallet == "venmo" && environment == "live")
   end
 
   def create_payout(attempt)

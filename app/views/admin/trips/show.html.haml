@@ -426,9 +426,9 @@
                     = render "add_participant_modal", trip: @trip, campsite: campsite, users: @users, trip_participant_user_ids: @trip_participant_user_ids
                   - if !@trip.deleted? && policy(@trip).manage_campsites?
                     = ui_link "Edit Campsite", edit_admin_trip_campsite_path(@trip, campsite), variant: :secondary
-              - if policy(@trip).manage_payments?
-                .campsite-fee-summary
-                  = render "registration_reimbursement_status", trip: @trip, campsite: campsite, users: @users
+            - if policy(@trip).manage_payments?
+              .campsite-fee-summary
+                = render "registration_reimbursement_status", trip: @trip, campsite: campsite, users: @users
             = ui_stats(class: "campsite-stats") do
               - if campsite.confirmed_uncounted_minor_count.positive?
                 .split-signup-stat

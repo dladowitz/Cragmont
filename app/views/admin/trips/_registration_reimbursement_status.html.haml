@@ -3,7 +3,7 @@
 %p.campsite-registration-fee-line
   %strong Fees Paid:
   = format_cents(campsite.registration_fee_cents)
-.campsite-registration-fee-line
+.campsite-reimbursement-line
   %strong Reimbursed:
   - if campsite.registration_reimbursed?
     %div{"data-controller" => "modal"}
@@ -52,6 +52,7 @@
           = ui_actions(kind: :form) do
             = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")
   - else
-    - unless attempt || (policy(trip).reimburse_campsites? && campsite.registration_fee_cents.positive?)
-      Not reimbursed
-    = render "admin/shared/campsite_reimbursement_actions", trip: trip, campsite: campsite, users: users, trigger_label: "Record Now", return_to: nil, reimbursement_filters: []
+    .campsite-reimbursement-details
+      - unless attempt
+        %p Not reimbursed
+      = render "admin/shared/campsite_reimbursement_actions", trip: trip, campsite: campsite, users: users, trigger_label: "Record manually", return_to: nil, reimbursement_filters: []

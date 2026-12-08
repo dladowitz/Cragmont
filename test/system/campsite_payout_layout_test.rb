@@ -2,6 +2,42 @@ require "application_system_test_case"
 require_relative "../support/paypal_payout_test_helper"
 
 class CampsitePayoutLayoutTest < ApplicationSystemTestCase
+  test "failed reimbursement details stay below the campsite controls" do
+    campsite = campsites(:yosemite_a)
+    campsite.update!(registration_fee: "100")
+    campsite.create_campsite_reimbursement!.attempts.create!(source: "paypal", method: "venmo", status: "failed",
+      amount_cents: 10_000, paypal_environment: "sandbox", destination_identifier: "@cragmont-test",
+      trip_name: campsite.trip.name, site_label: "Upper Pines site A12", failure_code: "VALIDATION_ERROR",
+      provider_debug_id: "TESTPAYPALREFERENCE")
+    log_in_as(users(:alex))
+
+    with_paypal_env do
+      visit admin_trip_path(campsite.trip)
+      card = find("#admin-campsite-#{campsite.id}")
+      actions = card.find(".campsite-card-actions")
+      reimbursement = card.find(".campsite-fee-summary")
+      assert_text PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE, count: 1
+      [ 320, 760, 1280, 1440 ].each do |width|
+        resize(width)
+        assert_operator actions.native.rect.y + actions.native.rect.height, :<=, reimbursement.native.rect.y
+        assert_operator reimbursement.evaluate_script("this.scrollWidth - this.clientWidth"), :<=, 0
+        if width <= 760
+          details = reimbursement.find(".campsite-reimbursement-details")
+          assert_in_delta reimbursement.native.rect.width, details.native.rect.width, 1
+        end
+        assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+      end
+
+      reimbursement.click_button "Record manually"
+      within("dialog[open]") { click_button "Cancel" }
+      reimbursement.click_link "Reimbursement history"
+      assert_text "VALIDATION_ERROR"
+      assert_text "TESTPAYPALREFERENCE"
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "the payout destination form stays in one column at every width" do
     member = users(:alex)
     member.create_payout_destination!(wallet: "venmo", identifier: "@cragmont-test", confirmed_at: Time.current)

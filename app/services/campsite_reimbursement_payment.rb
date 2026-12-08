@@ -16,6 +16,7 @@ class CampsiteReimbursementPayment
 
     destination = recipient.payout_destination
     raise Unavailable, "The member listed under Registered by must confirm a payout destination in Profile." unless destination&.confirmed_at
+    raise Unavailable, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE unless PaypalPayoutsClient.wallet_supported?(destination.wallet)
 
     [ destination, verifier.generate(review_terms(destination), expires_in: 15.minutes) ]
   end

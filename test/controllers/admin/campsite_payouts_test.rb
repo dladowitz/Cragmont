@@ -46,6 +46,22 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "sandbox explains why Venmo is unavailable and blocks the send" do
+    @destination.update!(wallet: "venmo", identifier: "@cragmont-test")
+
+    with_paypal_env do
+      get admin_campsite_reimbursements_url
+      assert_select "a", text: "Review payout", count: 0
+      assert_includes response.body, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
+
+      assert_no_enqueued_jobs do
+        post send_path, params: { payout_review_token: "unused" }
+      end
+      assert_equal PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE, flash[:alert]
+      assert_nil @site.reload.reimbursement_attempt
+    end
+  end
+
   test "changes after review require a new confirmation" do
     with_paypal_env do
       get review_path

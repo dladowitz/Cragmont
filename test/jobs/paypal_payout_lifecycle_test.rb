@@ -16,7 +16,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
   end
 
   test "a timeout or server retry reuses every key and recovers the original batch" do
-    with_paypal_env do
+    with_live_venmo_env do
       attempt = queue_payment
       submissions = []
       handler = lambda do |req|
@@ -30,7 +30,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
           when 3 then [ 503, { name: "SERVICE_UNAVAILABLE" } ]
           else
             [ 400, { name: "VALIDATION_ERROR", details: [ { issue: "DUPLICATE_BATCH_ID" } ],
-              links: [ { href: "https://api.sandbox.paypal.com/v1/payments/payouts/#{@batch_id}" } ] } ]
+              links: [ { href: "https://api-m.paypal.com/v1/payments/payouts/#{@batch_id}" } ] } ]
           end
         when "/v1/payments/payouts/#{@batch_id}"
           [ 200, batch(attempt, item_status: "SUCCESS") ]
@@ -107,7 +107,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
   end
 
   test "held and unclaimed payouts are incomplete and provider returns reopen a completed reimbursement" do
-    with_paypal_env do
+    with_live_venmo_env do
       attempt = queue_payment
       status = "ONHOLD"
       handler = lambda do |req|
@@ -154,7 +154,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
   end
 
   test "ambiguous requests past the retry cutoff block another payment" do
-    with_paypal_env do
+    with_live_venmo_env do
       attempt = queue_payment
       attempt.update!(status: "processing", submitted_at: 2.days.ago, last_submitted_at: 2.days.ago)
       fake_paypal(->(_request) { flunk("Expired payout retries must never be resent") }) do
@@ -166,7 +166,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
   end
 
   test "database prevents a second active attempt and account deletion preserves the payout audit" do
-    with_paypal_env do
+    with_live_venmo_env do
       attempt = queue_payment
       assert_raises ActiveRecord::RecordNotUnique do
         CampsiteReimbursementAttempt.transaction(requires_new: true) do
@@ -189,6 +189,20 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     end
   end
 
+  test "an old queued sandbox Venmo attempt fails locally before submission" do
+    attempt = with_live_venmo_env { queue_payment }
+    attempt.update!(paypal_environment: "sandbox")
+
+    with_paypal_env do
+      fake_paypal(->(_request) { flunk("Sandbox must not submit a Venmo payout") }) do
+        PaypalPayoutJob.perform_now(attempt.id)
+      end
+    end
+    assert_equal "failed", attempt.reload.status
+    assert_equal "SANDBOX_VENMO_UNAVAILABLE", attempt.failure_code
+    assert_nil attempt.submitted_at
+  end
+
   test "live credentials mode is rejected outside production" do
     with_paypal_env(PAYPAL_ENVIRONMENT: "live") do
       refute PaypalPayoutsClient.configured?
@@ -198,6 +212,14 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
   end
 
   private
+
+  def with_live_venmo_env
+    environment = Rails.env
+    environment.define_singleton_method(:production?) { true }
+    with_paypal_env(PAYPAL_ENVIRONMENT: "live") { yield }
+  ensure
+    environment.singleton_class.remove_method(:production?)
+  end
 
   def payment
     CampsiteReimbursementPayment.new(@site.reload, @finance)

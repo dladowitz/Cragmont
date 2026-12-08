@@ -30,6 +30,10 @@ class PaypalPayoutJob < ApplicationJob
         attempt.update!(status: "canceled", failure_code: "RECIPIENT_REMOVED")
         return
       end
+      if first_submission && !PaypalPayoutsClient.wallet_supported?(attempt.method)
+        attempt.update!(status: "failed", failure_code: "SANDBOX_VENMO_UNAVAILABLE")
+        return
+      end
 
       attempt.update!(status: "processing", submitted_at: attempt.submitted_at || Time.current, last_submitted_at: Time.current)
       first_submission

@@ -540,7 +540,7 @@ table { max-width: 100%; }
   .admin-campsite-card table { width: 100%; max-width: 100%; }
   .admin-campsite-card-header {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "heading" "dates" "registration" "fees" "actions";
+    grid-template-areas: "heading" "dates" "registration" "actions";
   }
   .admin-campsite-card-header > *,
   .admin-campsite-card .stats { min-width: 0; }
@@ -967,6 +967,7 @@ table { max-width: 100%; }
 }
 
 @media (max-width: 760px) {
+  .campsite-reimbursement-line { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .panel > .admin-form > .form-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
