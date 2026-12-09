@@ -107,7 +107,7 @@
                       %dd= attempt&.manual_sender_name || line.campsite.registration_reimbursed_by&.full_name || "None"
                     %div
                       %dt Reimbursement Method
-                      %dd= line.campsite.registration_reimbursement_method_label
+                      %dd= reimbursement_payment_method_label(line.campsite, attempt: attempt)
                     %div
                       %dt Recorded By
                       %dd= attempt&.initiator_name || line.campsite.registration_reimbursement_recorded_by&.full_name || "None"

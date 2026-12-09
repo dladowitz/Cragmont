@@ -1,16 +1,10 @@
-= render "admin/shared/header", title: "Campsite reimbursement history"
-
-= ui_panel do
-  .panel-header
-    %div
-      %h2= "#{@campsite.campground.name} site #{@campsite.site_number}"
-      %p.muted= @trip.name
-    = ui_link "Back", @return_path, variant: :secondary
-  - if @attempts.empty?
-    %p No reimbursement attempts.
-  - @attempts.each do |attempt|
-    %section
-      %h3= "#{attempt.status_label} · #{format_cents(attempt.amount_cents)}"
+= turbo_frame_tag dom_id(@campsite, :reimbursement_attempts) do
+  = render "admin/shared/campsite_reimbursement_summary", campsite: @campsite, attempt: @attempts.first, can_reimburse: true
+  - @attempts.each_with_index do |attempt, index|
+    - previous_attempt = index.positive?
+    - destination = attempt.method == "paypal" ? attempt.destination_identifier.presence : attempt.masked_destination
+    %section.campsite-reimbursement-attempt
+      %h3= previous_attempt ? "Previous attempt · #{attempt.status_label} · #{format_cents(attempt.amount_cents)}" : "Payout details"
       %dl.details-list.transaction-details-list
         %div
           %dt Created
@@ -18,33 +12,38 @@
         %div
           %dt Recipient
           %dd= attempt.recipient_name.presence || "—"
-        %div
-          %dt Payment method
-          - destination = attempt.method == "paypal" ? attempt.destination_identifier.presence : attempt.masked_destination
-          %dd.payout-destination-value= [attempt.method_label, destination].compact.join(" · ")
-        %div
-          %dt Recorded by
-          %dd= attempt.initiator_name.presence || "—"
-        - if attempt.completed_at
+        - if previous_attempt
           %div
-            %dt Paid at
-            %dd= attempt.completed_at.to_fs(:long)
+            %dt Reimbursement Method
+            %dd= reimbursement_payment_method_label(@campsite, attempt: attempt)
+          %div
+            %dt Recorded by
+            %dd= attempt.initiator_name.presence || "—"
+          - if attempt.completed_at
+            %div
+              %dt Paid at
+              %dd= attempt.completed_at.to_fs(:long)
+        - if destination
+          %div
+            %dt Payout destination
+            %dd.payout-destination-value= destination
         - if attempt.automated?
           - { "PayPal batch" => attempt.provider_batch_id, "PayPal item" => attempt.provider_item_id, "PayPal transaction" => attempt.provider_transaction_id, "PayPal status" => attempt.provider_status, "Payout fee" => attempt.provider_fee_cents && format_cents(attempt.provider_fee_cents), "PayPal error" => attempt.failure_code, "PayPal debug ID" => attempt.provider_debug_id, "Sender batch ID" => attempt.sender_batch_id }.compact.each do |label, value|
             %div
               %dt= label
               %dd= value
         - else
-          %div
-            %dt Paid by
-            %dd= attempt.manual_sender_name.presence || "—"
+          - if previous_attempt
+            %div
+              %dt Paid by
+              %dd= attempt.manual_sender_name.presence || "—"
+            - if attempt.manual_notes
+              %div
+                %dt Notes
+                %dd= attempt.manual_notes
           - if attempt.manual_reference
             %div
               %dt Confirmation number
               %dd= attempt.manual_reference
-          - if attempt.manual_notes
-            %div
-              %dt Notes
-              %dd= attempt.manual_notes
       - if attempt.failure_message
         %p= attempt.failure_message

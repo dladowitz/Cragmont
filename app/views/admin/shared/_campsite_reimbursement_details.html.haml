@@ -1,0 +1,16 @@
+- attempt = campsite.reimbursement_attempt
+- title_id = dom_id(campsite, :reimbursement_title)
+%div{"data-controller" => "modal"}
+  %button.reimbursement-status-link.campsite-reimbursement-details-trigger{type: "button", "aria-haspopup" => "dialog", "data-action" => "modal#open"}= trigger_label
+  %dialog.signup-modal.campsite-registration-reimbursement-modal{"aria-labelledby" => title_id, "data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
+    .signup-modal-content
+      %div
+        %h2{id: title_id} Campsite reimbursement
+        %p= "#{campsite.campground.name} site #{campsite.site_number}"
+      - if can_reimburse && attempt
+        = turbo_frame_tag dom_id(campsite, :reimbursement_attempts), src: registration_reimbursement_history_admin_trip_campsite_path(campsite.trip, campsite), loading: :lazy, class: "campsite-reimbursement-attempts" do
+          %p.muted{role: "status"} Loading payout details…
+      - else
+        = render "admin/shared/campsite_reimbursement_summary", campsite: campsite, attempt: attempt, can_reimburse: can_reimburse
+      = ui_actions(kind: :form) do
+        = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")

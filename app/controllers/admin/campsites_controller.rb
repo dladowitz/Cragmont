@@ -103,8 +103,10 @@ class Admin::CampsitesController < Admin::BaseController
 
   def registration_reimbursement_history
     authorize @trip, :reimburse_campsites?
-    @attempts = @campsite.campsite_reimbursement&.attempts || []
-    @return_path = registration_reimbursement_redirect_path
+    return redirect_to registration_reimbursement_redirect_path unless turbo_frame_request?
+
+    no_store
+    @attempts = @campsite.campsite_reimbursement&.attempts.to_a
   end
 
   def cancel_registration_payout

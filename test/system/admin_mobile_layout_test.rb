@@ -138,16 +138,15 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     save_screenshot(Rails.root.join("tmp/screenshots/admin-mobile-filters.png"))
 
     visit admin_campsite_reimbursements_path
-    assert_selector :select, "View campsites", selected: "Unreimbursed"
-    select_field = find_field("View campsites")
+    assert_selector :select, "View Reimbursements", selected: "Unreimbursed"
+    select_field = find_field("View Reimbursements")
     assert_equal "48px", select_field.native.css_value("padding-right")
     assert_equal "calc(100% - 24px) 50%, calc(100% - 17px) 50%", select_field.native.css_value("background-position")
     save_screenshot(Rails.root.join("tmp/screenshots/admin-mobile-reimbursement-filter.png"))
-    select "All campsites", from: "View campsites"
-    click_button "Apply", exact: true
+    select "All reimbursements", from: "View Reimbursements"
     assert_current_path(/reimbursement_status(?:%5B%5D|\[\])=all/i)
     assert_selector "#campsite-reimbursement-#{campsites(:yosemite_b).id}"
-    find("#campsite-reimbursement-#{campsites(:yosemite_a).id}").click_button("Record Reimbursement")
+    find("#campsite-reimbursement-#{campsites(:yosemite_a).id}").click_button("Record External Reimbursement")
     within "dialog[open]" do
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
       [ 344, 390, 1440 ].each do |width|
@@ -164,16 +163,29 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
       click_button "Record Reimbursement"
     end
     assert_no_selector "dialog[open]"
-    assert_selector :select, "View campsites", selected: "All campsites"
-    assert_selector "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Reimbursed']", text: "Reimbursed"
+    assert_selector :select, "View Reimbursements", selected: "All reimbursements"
+    within "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Reimbursed']" do
+      assert_button "Reimbursed - Manually Sent", exact: true
+      assert_selector "span.muted", exact_text: "· Venmo"
+    end
     assert_equal users(:sam), campsites(:yosemite_a).reload.reimbursement_attempt.manual_sender
-    select "Reimbursed", from: "View campsites"
-    click_button "Apply", exact: true
+    select "Reimbursed", from: "View Reimbursements"
     # This record also exists on the old page. Wait for the submitted filter's
     # navigation before asking Chrome about nodes in the replacement document.
     assert_current_path(/reimbursement_status(?:%5B%5D|\[\])=reimbursed/i)
     assert_selector "#campsite-reimbursement-#{campsites(:yosemite_a).id}"
     assert_no_selector "#campsite-reimbursement-#{campsites(:yosemite_b).id}"
+    within "#campsite-reimbursement-#{campsites(:yosemite_a).id}" do
+      assert_no_link "Reimbursement history"
+      click_button "Reimbursed - Manually Sent", exact: true
+    end
+    within "dialog[open]" do
+      assert_text "Venmo - Manually Sent"
+      assert_selector "turbo-frame h3", text: "Payout details"
+      click_button "Close", exact: true
+    end
+    assert_current_path(/reimbursement_status(?:%5B%5D|\[\])=reimbursed/i)
+    assert_selector :select, "View Reimbursements", selected: "Reimbursed"
   end
 
   test "trip details email template preview fits a phone viewport" do

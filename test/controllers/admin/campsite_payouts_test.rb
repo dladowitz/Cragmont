@@ -20,7 +20,7 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
 
     with_paypal_env do
       get admin_campsite_reimbursements_url
-      assert_select "a", text: "Review payout"
+      assert_select "a", text: "Review & Send Reimbursement"
       refute_includes response.body, @destination.identifier
       get review_path
       assert_response :success
@@ -41,19 +41,41 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "#admin-campsite-#{@site.id} .campsite-fee-summary" do
         assert_select ".payout-destination-value", text: /Reimbursement account:\s*PayPal · replacement@example.com/
-        assert_select ".campsite-reimbursement-details", text: /Queued · PayPal · w•••@•••/
+        assert_select ".campsite-reimbursement-details button.campsite-reimbursement-details-trigger", text: "Queued"
+        assert_select ".campsite-reimbursement-details span.muted", text: "· PayPal · w•••@•••"
       end
       refute_includes response.body, attempt.destination_identifier
       assert_no_difference "CampsiteReimbursementAttempt.count" do
         post send_path, params: { payout_review_token: token }
         patch manual_path, params: manual_params
       end
-      get registration_reimbursement_history_admin_trip_campsite_url(@trip, @site)
+      get_payout_details
       assert_response :success
-      assert_includes response.body, "Queued"
-      assert_select "dd.payout-destination-value", text: "PayPal · wallet-private@example.com"
+      assert_select "dd.payout-destination-value", text: "wallet-private@example.com"
       refute_includes response.body, @destination.identifier
     end
+  end
+
+  test "completed site payouts show how the reimbursement was sent" do
+    @site.create_campsite_reimbursement!.attempts.create!(
+      source: "paypal", status: "succeeded", method: "paypal",
+      trip_name: @trip.name, site_label: @site.site_number,
+      amount_cents: @site.registration_fee_cents, completed_at: Time.current,
+      provider_transaction_id: "TEST-PAYOUT-TRANSACTION"
+    )
+
+    get admin_trip_url(@trip)
+    assert_select "#admin-campsite-#{@site.id} .campsite-registration-reimbursement-modal turbo-frame[loading='lazy']"
+
+    get admin_campsite_reimbursements_url, params: { filters: "1", reimbursement_status: [ "reimbursed" ] }
+    assert_select "#campsite-reimbursement-#{@site.id} button", text: "Reimbursed - Via Site"
+
+    get registration_reimbursement_history_admin_trip_campsite_url(@trip, @site)
+    assert_redirected_to admin_trip_url(@trip)
+
+    get_payout_details
+    assert_select "dd", text: "PayPal - Via Site"
+    assert_select "dd", text: "TEST-PAYOUT-TRANSACTION"
   end
 
   test "sandbox explains why Venmo is unavailable and blocks the send" do
@@ -61,7 +83,7 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
 
     with_paypal_env do
       get admin_campsite_reimbursements_url
-      assert_select "a", text: "Review payout", count: 0
+      assert_select "a", text: "Review & Send Reimbursement", count: 0
       assert_includes response.body, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
 
       assert_no_enqueued_jobs do
@@ -98,7 +120,7 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       get review_path
       assert_response :redirect
       refute_includes response.body, @destination.identifier
-      get registration_reimbursement_history_admin_trip_campsite_url(@trip, @site)
+      get_payout_details
       assert_response :redirect
       assert_no_difference "CampsiteReimbursementAttempt.count" do
         post send_path, params: { payout_review_token: "fabricated" }
@@ -116,6 +138,9 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       attempt = @site.reimbursement_attempt
       assert_equal [ "check", "CHECK-123", "Club account", @finance.id, @recipient.id ],
         [ attempt.method, attempt.manual_reference, attempt.manual_notes, attempt.manual_sender_id, attempt.recipient_id ]
+      get_payout_details
+      assert_select "dd", text: "Check - Manually Sent"
+      assert_select "dd", text: "CHECK-123"
     end
   end
 
@@ -136,6 +161,11 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def get_payout_details
+    get registration_reimbursement_history_admin_trip_campsite_url(@trip, @site),
+      headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(@site, :reimbursement_attempts) }
+  end
 
   def review_path
     review_registration_payout_admin_trip_campsite_url(@trip, @site)

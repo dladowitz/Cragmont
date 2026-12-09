@@ -3,14 +3,21 @@
 - failure_message = attempt&.failure_message
 - trip_panel = local_assigns.fetch(:trip_panel, false)
 - if attempt
-  %p
-    = attempt.status_label
-    - if attempt.masked_destination && can_reimburse
+  - status_label = attempt.status_label
+  - if attempt.succeeded?
+    - status_label += attempt.automated? ? " - Via Site" : " - Manually Sent"
+  %div
+    - if can_reimburse
+      = render "admin/shared/campsite_reimbursement_details", campsite: campsite, trigger_label: status_label, can_reimburse: can_reimburse
+    - else
+      = status_label
+    - if !attempt.automated?
+      %span.muted= "· #{attempt.method_label}"
+    - elsif attempt.masked_destination && can_reimburse
       %span.muted= "· #{attempt.method_label} · #{attempt.masked_destination}"
   - if can_reimburse
     - if failure_message
       %p.muted= failure_message
-    = link_to "Reimbursement history", registration_reimbursement_history_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters)
     - if attempt.status == "queued"
       = ui_button_to "Cancel queued payout", cancel_registration_payout_admin_trip_campsite_path(trip, campsite), variant: :secondary, params: { return_to: return_to, reimbursement_status: reimbursement_filters }
 - if can_reimburse && campsite.registration_fee_cents.positive? && !campsite.registration_reimbursed? && !attempt&.active?
@@ -25,5 +32,5 @@
       %p.muted= destination&.confirmed_at ? PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE : "The person listed under Registered by needs to confirm a payout destination in their profile."
   .campsite-reimbursement-buttons
     - if can_review
-      = ui_link(trip_panel ? "Review & Send Reimbursement" : "Review payout", review_registration_payout_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters), variant: :secondary, class: ("admin-table-action-button" unless trip_panel))
-    = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: users, trigger_label: trigger_label, button_trigger: trip_panel, return_to: return_to, reimbursement_filters: reimbursement_filters
+      = ui_link("Review & Send Reimbursement", review_registration_payout_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters), variant: :secondary)
+    = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: users, trigger_label: trigger_label, return_to: return_to, reimbursement_filters: reimbursement_filters

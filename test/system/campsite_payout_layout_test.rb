@@ -62,9 +62,37 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
 
       reimbursement.click_button "Record External Reimbursement"
       within("dialog[open]") { click_button "Cancel" }
-      reimbursement.click_link "Reimbursement history"
-      assert_text "VALIDATION_ERROR"
-      assert_text "TESTPAYPALREFERENCE"
+      reimbursement.click_button "Failed", exact: true
+      within "dialog[open]" do
+        assert_text "VALIDATION_ERROR"
+        assert_text "TESTPAYPALREFERENCE"
+        click_button "Close"
+      end
+
+      completed_at = Time.current
+      campsite.campsite_reimbursement.attempts.create!(source: "paypal", method: "paypal", status: "succeeded",
+        amount_cents: 10_000, trip_name: campsite.trip.name, site_label: "Upper Pines site A12",
+        destination_identifier: "payout-recipient@example.com", provider_transaction_id: "TEST-PAYOUT-TRANSACTION",
+        completed_at: completed_at)
+      visit admin_trip_path(campsite.trip)
+      assert_no_text "payout-recipient@example.com"
+      within "#admin-campsite-#{campsite.id} .campsite-fee-summary" do
+        click_button completed_at.strftime("%b %-d, %Y")
+      end
+      within "dialog[open]" do
+        assert_no_link "Reimbursement history"
+        assert_text "PayPal - Via Site"
+        assert_text "payout-recipient@example.com"
+        assert_text "TEST-PAYOUT-TRANSACTION"
+        assert_text "Previous attempt · Failed"
+        assert_text "TESTPAYPALREFERENCE"
+        [ 360, 760, 1440 ].each do |width|
+          resize(width)
+          assert_operator find(".signup-modal-content").evaluate_script("this.scrollWidth - this.clientWidth"), :<=, 0
+        end
+        click_button "Close"
+      end
+      assert_current_path admin_trip_path(campsite.trip)
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
@@ -180,7 +208,25 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
 
       visit admin_campsite_reimbursements_path
       assert_no_text identifier
-      click_link "Review payout"
+      within "#campsite-reimbursement-#{campsite.id}" do
+        [ 360, 760, 1440 ].each do |width|
+          resize(width)
+          review = find("a.button.secondary", text: "Review & Send Reimbursement")
+          record = find("button.button.secondary", text: "Record External Reimbursement")
+          [review, record].each do |action|
+            if width <= 760
+              assert_operator action.native.rect.height, :>=, 44
+            else
+              assert_equal 36, action.native.rect.height
+            end
+            assert_operator action.evaluate_script("this.scrollWidth"), :<=, action.evaluate_script("this.clientWidth")
+          end
+          assert_in_delta review.native.rect.width, record.native.rect.width, 1
+          assert_operator review.native.rect.y + review.native.rect.height, :<, record.native.rect.y
+          assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+        end
+        click_link "Review & Send Reimbursement"
+      end
       assert_text identifier
       [ 360, 760, 1440 ].each do |width|
         resize(width)
