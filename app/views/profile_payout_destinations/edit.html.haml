@@ -3,7 +3,7 @@
 %main.public-main
   = ui_panel(class: "payout-destination-panel") do
     .panel-header
-      %h1 Payout destination
+      %h1 Reimbursement Account
     = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form" do |form|
       - wallet_error = @destination.errors[:wallet].first
       - identifier_error = @destination.errors[:identifier].first
