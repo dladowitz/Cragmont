@@ -231,6 +231,10 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
   body.session-new-page .auth-panel .form-actions .button:last-child { grid-column: 1 / -1; }
 }
 .panel-header { align-items: baseline; }
+.profile-panel-header { align-items: flex-start; margin-bottom: 0; }
+.profile-panel-header > div:first-child { display: grid; gap: 8px; min-width: 0; }
+.profile-panel-header > div:first-child > :is(h1, h2, p) { margin: 0; }
+.profile-panel-header + :is(p, table) { margin-block: 8px 0; }
 body.trips-index-page .trips-index-panel > .panel-header { flex-wrap: wrap; }
 body.trips-index-page .trips-index-panel .trips-index-notices { flex: 0 1 auto; width: 100%; margin-top: 0; }
 body.trips-index-page .trips-index-notices .calendar-subscription-notice {

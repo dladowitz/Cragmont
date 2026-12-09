@@ -2,7 +2,7 @@
 = render "shared/public_header"
 %main.public-main
   = ui_panel do
-    .panel-header.user-detail-header
+    .panel-header.profile-panel-header.user-detail-header
       %div
         %h1= @user.full_name
         %dl.details-list
@@ -25,7 +25,7 @@
       = ui_actions do
         = ui_link "Edit profile", edit_profile_path, variant: :secondary
   = ui_panel do
-    .panel-header
+    .panel-header.profile-panel-header
       %div
         %h2 Reimbursement Account
         %p.muted Allows Cragmont to send you reimbursement payments for campsite registration fees.
@@ -41,7 +41,7 @@
       empty_message: "No trip signups yet.",
       public_table: true
   = ui_panel do
-    .panel-header
+    .panel-header.profile-panel-header
       %div
         %h2 Inbox
         %p.muted View your help requests and replies from the Cragmont admins.
