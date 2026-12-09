@@ -15,7 +15,9 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
     log_in_as(@finance)
   end
 
-  test "finance reviews the exact amount and queues only one immutable payout" do
+  test "finance reviews and queues the exact payout for a non-member registrant" do
+    @recipient.update!(member: false)
+
     with_paypal_env do
       get admin_campsite_reimbursements_url
       assert_select "a", text: "Review payout"
@@ -35,6 +37,13 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
 
       @destination.update!(identifier: "replacement@example.com")
       assert_equal "wallet-private@example.com", attempt.reload.destination_identifier
+      get admin_trip_url(@trip)
+      assert_response :success
+      assert_select "#admin-campsite-#{@site.id} .campsite-fee-summary" do
+        assert_select ".payout-destination-value", text: /Reimbursement account:\s*PayPal · replacement@example.com/
+        assert_select ".campsite-reimbursement-details", text: /Queued · PayPal · w•••@•••/
+      end
+      refute_includes response.body, attempt.destination_identifier
       assert_no_difference "CampsiteReimbursementAttempt.count" do
         post send_path, params: { payout_review_token: token }
         patch manual_path, params: manual_params
@@ -42,7 +51,8 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       get registration_reimbursement_history_admin_trip_campsite_url(@trip, @site)
       assert_response :success
       assert_includes response.body, "Queued"
-      refute_includes response.body, attempt.destination_identifier
+      assert_select "dd.payout-destination-value", text: "PayPal · wallet-private@example.com"
+      refute_includes response.body, @destination.identifier
     end
   end
 
@@ -81,9 +91,15 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
     log_in_as(coordinator)
 
     with_paypal_env do
+      get admin_trip_url(@trip)
+      assert_response :success
+      assert_select "#admin-campsite-#{@site.id} .campsite-fee-summary .payout-destination-value", count: 0
+      refute_includes response.body, @destination.identifier
       get review_path
       assert_response :redirect
       refute_includes response.body, @destination.identifier
+      get registration_reimbursement_history_admin_trip_campsite_url(@trip, @site)
+      assert_response :redirect
       assert_no_difference "CampsiteReimbursementAttempt.count" do
         post send_path, params: { payout_review_token: "fabricated" }
         patch manual_path, params: manual_params

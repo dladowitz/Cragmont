@@ -72,10 +72,10 @@
       - party_last = party_guest && (!next_signup&.guest? || next_signup.guest_of_signup_id != signup.guest_of_signup_id)
       %tr{class: [("admin-party-primary-row" if party_primary), ("admin-party-guest-row" if party_guest), ("admin-party-last-row" if party_last)].compact, role: "row", data: (waitlist ? {} : { controller: "copyable-modal" })}
         %td.admin-record-title{role: "cell"}
-          - if party_guest
-            %span.admin-party-guest-name= signup.user.full_name
-          - else
+          - if waitlist
             = signup.user.full_name
+          - else
+            %strong.campsite-participant-name{class: ("admin-party-guest-name" if party_guest)}= signup.user.full_name
           - if waitlist && signup.includes_guests?
             - guest_names = signup.guest_signups.map { |guest_signup| guest_signup.user.full_name }.to_sentence
             %span.muted.admin-linked-party-summary
@@ -286,7 +286,7 @@
                 - waitlist_modal_id = "reservation-waitlist-#{signup.id}"
                 - remove_modal_id = "reservation-remove-#{signup.id}"
                 %div{"data-controller" => "modal"}
-                  = ui_button("Change", variant: :secondary, class: "admin-confirmed-signup-action-button", "data-action" => "modal#open", :type => "button")
+                  = ui_button("Change", variant: :secondary, class: "admin-confirmed-signup-action-button reservation-change-button", "data-action" => "modal#open", :type => "button")
                   %dialog.signup-modal{id: change_modal_id, "data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
                     .signup-modal-content
                       %div

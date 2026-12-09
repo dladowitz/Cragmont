@@ -1,5 +1,8 @@
 %div{"data-controller" => "modal", "data-modal-disable-autofocus-value" => "true"}
-  %button.small-link.reimbursement-status-link{"data-action" => "modal#open", type: "button"}= trigger_label
+  - if button_trigger
+    = ui_button trigger_label, variant: :secondary, type: "button", class: "record-external-reimbursement-button", aria: { haspopup: "dialog" }, data: { action: "modal#open" }
+  - else
+    %button.small-link.reimbursement-status-link{"data-action" => "modal#open", type: "button"}= trigger_label
   %dialog.signup-modal.campsite-registration-reimbursement-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
     .signup-modal-content
       %div

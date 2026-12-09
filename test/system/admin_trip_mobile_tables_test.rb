@@ -52,6 +52,7 @@ class AdminTripMobileTablesTest < ApplicationSystemTestCase
         assert_operator cell.native.rect.height, :<, 64
       end
       change = participant.find_button("Change")
+      assert_equal 32, change.native.rect.height
       assert_in_delta participant.find(".table-actions").native.rect.width, change.native.rect.width, 1
       assert_operator participant.native.rect.y + participant.native.rect.height - change.native.rect.y - change.native.rect.height, :<=, 16
       participant.evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
@@ -115,17 +116,45 @@ class AdminTripMobileTablesTest < ApplicationSystemTestCase
     campsite = find("#admin-campsite-#{campsites(:yosemite_a).id}")
     controls = campsite.find(".campsite-card-actions")
     assert_operator controls.native.rect.width, :<=, 416 if width > 980
-    mode = controls.find(".campsite-signup-mode-button")
-    add = controls.find_button("Add Participant", exact: true)
+    signup_mode = campsite.find(".campsite-signup-mode")
+    mode = signup_mode.find(".campsite-signup-mode-button")
+    status = signup_mode.find(".campsite-signup-mode-status", text: /Mode:\s*Normal/i)
+    participants = campsite.find(".confirmed-signups-section")
+    add = participants.find_button("Add Participant", exact: true)
+    change = participants.find_button("Change", exact: true)
     edit = controls.find_link("Edit Campsite", exact: true)
-    assert_in_delta controls.native.rect.width, mode.native.rect.width, 1
-    assert_in_delta controls.native.rect.x, add.native.rect.x, 1
-    assert_in_delta controls.native.rect.x + controls.native.rect.width, edit.native.rect.x + edit.native.rect.width, 1
-    assert_in_delta add.native.rect.width, edit.native.rect.width, 1
-    assert_in_delta add.native.rect.y, edit.native.rect.y, 1
+    %w[height font-size padding-top padding-left color border-top-color].each do |property|
+      assert_equal change.native.css_value(property), mode.native.css_value(property)
+    end
+    registration_label = campsite.find(".campsite-registration strong", text: "Registration #:", exact_text: true)
+    [
+      status.find("strong"),
+      participants.find(".campsite-participant-name", text: users(:sam).full_name),
+      campsite.find(".campsite-parking-spot-label", text: "Spot 1")
+    ].each do |label|
+      assert_equal registration_label.native.css_value("color"), label.native.css_value("color")
+      assert_equal registration_label.native.css_value("font-weight"), label.native.css_value("font-weight")
+    end
+    assert_operator signup_mode.find("h4").native.rect.y, :<, status.native.rect.y
+    status_rect = status.native.rect
+    mode_rect = mode.native.rect
+    mode_controls_rect = signup_mode.find(".campsite-signup-mode-controls").native.rect
+    assert_in_delta mode_controls_rect.x + mode_controls_rect.width, mode_rect.x + mode_rect.width, 1
+    if status_rect.y + status_rect.height > mode_rect.y
+      assert_operator status_rect.x + status_rect.width, :<, mode_rect.x
+      assert_in_delta status_rect.y + status_rect.height / 2.0, mode_rect.y + mode_rect.height / 2.0, 1
+    end
+    assert_no_selector ".campsite-card-actions button", text: "Add Participant"
+    assert_in_delta controls.native.rect.width, edit.native.rect.width, 1
+    assert_operator edit.native.rect.y, :<, add.native.rect.y
     controls.evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
     save_screenshot(Rails.root.join("tmp/screenshots/campsite-actions-#{width}.png"))
     assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+    add.click
+    within "dialog.admin-add-participant-modal[open]" do
+      assert_text "Add participant"
+      click_button "Cancel", exact: true
+    end
     mode.click
     within "dialog[open]" do
       if width <= 760

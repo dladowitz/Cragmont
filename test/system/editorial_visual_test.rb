@@ -633,7 +633,8 @@ class EditorialVisualTest < ApplicationSystemTestCase
     click_link "View or subscribe to the club calendar"
     assert_link "iCal feed URL"
     assert_selector "iframe[title='Cragmont Climbing Club calendar']"
-    assert_operator find(".club-calendar-frame").native.rect.width, :<=, 390
+    calendar_width = page.evaluate_script("document.querySelector('.club-calendar-frame').getBoundingClientRect().width")
+    assert_operator calendar_width, :<=, 390
     assert_operator page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), :<=, 0
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")

@@ -132,13 +132,20 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
         2.times { PaypalPayoutSyncJob.perform_now(item_id: @item_id) }
         assert_equal 1, attempt.notices.where(status: "unclaimed").count
         assert_emails(1) { 2.times { CampsiteReimbursementNoticeJob.perform_now(attempt.notices.find_by!(status: "unclaimed").id) } }
-        assert_match "Check your Venmo account", ActionMailer::Base.deliveries.last.body.decoded
+        notification = ActionMailer::Base.deliveries.last
+        assert_includes notification.text_part.body.decoded, "Check your Venmo account"
+        html = Nokogiri::HTML(notification.html_part.body.decoded)
+        assert_includes html.at_css(".email-header").text, "Cragmont"
+        assert_includes html.at_css(".email-body").text, "Check your Venmo account"
+        assert_includes html.at_css(".email-body").text, "$84.25"
+        assert_includes html.at_css(".email-body > :last-child")["class"], "email-liability-note"
         refute @site.reload.registration_reimbursed?
 
         status = "SUCCESS"
         2.times { PaypalPayoutSyncJob.perform_now(item_id: @item_id) }
         assert_equal 1, attempt.notices.where(status: "succeeded").count
         assert_emails(1) { CampsiteReimbursementNoticeJob.perform_now(attempt.notices.find_by!(status: "succeeded").id) }
+        assert_includes ActionMailer::Base.deliveries.last.html_part.body.decoded, "Your reimbursement was paid"
         assert @site.reload.registration_reimbursed?
         status = "PENDING"
         PaypalPayoutSyncJob.perform_now(item_id: @item_id)
@@ -147,6 +154,9 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
         status = "REFUNDED"
         PaypalPayoutSyncJob.perform_now(item_id: @item_id)
         assert_equal "returned", attempt.reload.status
+        assert_emails(1) { CampsiteReimbursementNoticeJob.perform_now(attempt.notices.find_by!(status: "returned").id) }
+        html = Nokogiri::HTML(ActionMailer::Base.deliveries.last.html_part.body.decoded)
+        assert_equal "reimbursement account", html.at_css(".email-body a[href='http://example.com/profile']").text
         refute @site.reload.registration_reimbursed?
         assert_equal "queued", queue_payment.status
       end

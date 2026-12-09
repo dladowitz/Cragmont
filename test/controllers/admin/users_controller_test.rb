@@ -69,14 +69,20 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select ".details-list dd", text: "Super Admin"
     assert_select "h2", "Waivers"
     assert_select "button", text: "Send Waiver Signing Request"
-    assert_select "dialog" do
+    assert_select "dialog.admin-participant-link-modal" do
       assert_select "h2", "Send a request to sign the Cragmont waiver"
       assert_select "a.missing-details-link[href*='/waiver_requests/']", text: "Waiver Link"
       assert_select "button", text: "Copy Link"
       assert_select "button", text: "Email Link to User"
     end
     assert_select "section.panel", text: /No waivers signed yet/
-    assert_select "form[data-turbo-confirm='Are you sure you want to delete this user?']"
+    assert_select "dialog#delete-user-dialog" do
+      assert_select "h2", "Delete this user?"
+      assert_select "#delete-user-description strong", "Alex Rivera."
+      assert_select "button[autofocus]", "Cancel"
+      assert_select "form[action='#{admin_user_path(users(:alex))}'][data-turbo-confirm]", count: 0
+      assert_select "form[action='#{admin_user_path(users(:alex))}'] input[name='_method'][value='delete']"
+    end
     assert_select "a", text: "Yosemite Valley Spring"
   end
 

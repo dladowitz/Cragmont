@@ -1,6 +1,7 @@
 - header = [ "Cragmont Climbing Club", "=======================", "" ].join("\n")
 - liability_note = SiteSetting.current.liability_warning.to_s.strip
-- footer = [ "", liability_note, "", "--", "See you at the crag.", "Cragmont Climbing Club" ].join("\n")
+- footer = [ "", "--", "See you at the crag.", "Cragmont Climbing Club" ]
+- footer += [ "", liability_note ] if liability_note.present?
 != header
 = yield
-!= footer
+!= footer.join("\n")

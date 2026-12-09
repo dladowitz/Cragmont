@@ -3,7 +3,7 @@ require "json"
 
 class PaypalPayoutsClient
   ENDPOINTS = { "sandbox" => "api-m.sandbox.paypal.com", "live" => "api-m.paypal.com" }.freeze
-  VENMO_SANDBOX_MESSAGE = "PayPal Sandbox cannot send Venmo payouts. To test, have the member confirm a Sandbox PayPal email in Profile."
+  VENMO_SANDBOX_MESSAGE = "PayPal Sandbox cannot send Venmo payouts. To test, have the recipient confirm a Sandbox PayPal email in Profile."
   PROVIDER_ID = /\A[A-Za-z0-9_-]{1,64}\z/
   REFRESH_BUFFER = 30
   TOKEN_LOCK = Mutex.new

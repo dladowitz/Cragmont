@@ -1,11 +1,11 @@
 # Campsite reimbursements
 
-Members confirm a Venmo handle or PayPal email in Profile. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. The recipient is the club member shown under **Registered by**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
+The person listed under **Registered by** can confirm a Venmo handle or PayPal email in Profile and receive reimbursements regardless of club membership. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
 
 ## PayPal account and application setup
 
 1. Ask the club bank which legal name and tax ID are on the account. Ask PayPal which Business account type and verification documents it accepts for the club's legal structure. If bank and club records confirm there is no existing EIN, an authorized club representative can obtain one from the IRS when applicable. Use the club's organizational details and supply the representative's personal details in the separate verification fields.
-2. Verify the Business account, link the club bank, and request **Payouts** access under **Pay & Get Paid → Payouts**. Describe recurring reimbursements to members for campsite reservations they purchased on the club's behalf. Confirm both Venmo and PayPal are available for that use. [PayPal Payouts application instructions](https://www.paypal.com/us/cshelp/article/what-is-the-payouts-api-formerly-known-as-mass-pay-and-how-to-apply-for-it-help250)
+2. Verify the Business account, link the club bank, and request **Payouts** access under **Pay & Get Paid → Payouts**. Describe recurring reimbursements to people who purchased campsite reservations on the club's behalf. Confirm both Venmo and PayPal are available for that use. [PayPal Payouts application instructions](https://www.paypal.com/us/cshelp/article/what-is-the-payouts-api-formerly-known-as-mass-pay-and-how-to-apply-for-it-help250)
 3. Use separate PayPal REST apps and sandbox sender and recipient accounts. Register each environment's HTTPS endpoint at `/paypal/webhooks` and subscribe to the [payout batch and item events](https://developer.paypal.com/payouts/webhooks/). Copy the webhook ID for the REST app that creates payouts.
 
 ## Configuration and pilot

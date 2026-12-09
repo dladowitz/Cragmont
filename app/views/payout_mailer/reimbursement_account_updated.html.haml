@@ -1,0 +1,11 @@
+%h1 Your payout information was updated
+%p Hi #{@user.first_name},
+
+%p{style: "overflow-wrap: anywhere; word-break: break-word;"}
+  %strong= "#{@payment_method}:"
+  = @identifier
+
+%p Use this link if you need to correct your reimbursement account details.
+%p
+  = link_to "Edit reimbursement account", edit_profile_payout_destination_url,
+    style: "display: inline-block; padding: 12px 18px; border-radius: 6px; background-color: #1f6f55; color: #ffffff; text-decoration: none;"

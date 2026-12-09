@@ -1,22 +1,32 @@
 = render "admin/shared/header", title: "Users"
-= ui_panel do
+- can_manage_users = policy(User).create?
+= ui_panel(data: ({ controller: "user-directory" } if @users.any?)) do
   .panel-header
     %div
       %h2 User directory
-    = ui_link "New user", new_admin_user_path, variant: :primary
+    - if can_manage_users
+      = ui_link "New user", new_admin_user_path, variant: :primary
   - if @users.any?
-    %table.admin-record-table.admin-users-table{role: "table", "aria-label" => "User directory"}
+    .field.user-directory-search
+      = label_tag :user_directory_search, "Search users"
+      = search_field_tag :user_directory_search, nil, placeholder: "Name or email", autocomplete: "off",
+        aria: { controls: "user-directory-results" },
+        data: { user_directory_target: "search", action: "input->user-directory#filter search->user-directory#filter" }
+    %p.muted.user-directory-status{role: "status", data: { user_directory_target: "status" }}
+    %table#user-directory-results.admin-record-table.admin-users-table{role: "table", "aria-label" => "User directory", data: { user_directory_target: "results" }}
       %thead
         %tr
           %th Name
           %th Email
-          %th Phone
+          - if can_manage_users
+            %th Phone
           %th Member
-          %th Roles
-          %th Default Password
+          - if can_manage_users
+            %th Roles
+            %th Default Password
       %tbody
         - @users.each do |user|
-          %tr
+          %tr{data: { user_directory_target: "row", search_text: [user.full_name, user.email].compact.join(" ").downcase }}
             %td.admin-record-title{role: "cell"}
               .user-name-cell
                 - if user.member?
@@ -28,11 +38,14 @@
                   %span.member-icon-placeholder{"aria-hidden" => "true"}
                 = link_to user.full_name, admin_user_path(user)
             %td{role: "cell", "data-label" => "Email"}= user.email.presence || tag.span("None")
-            %td.admin-user-phone{role: "cell", "data-label" => "Phone"}= user.phone.presence || tag.span("None")
+            - if can_manage_users
+              %td.admin-user-phone{role: "cell", "data-label" => "Phone"}= user.phone.presence || tag.span("None")
             %td{role: "cell", "data-label" => "Member"}= user.member? ? "Yes" : "No"
-            %td{role: "cell", "data-label" => "Roles"}= user.roles.order(:name).map(&:name).to_sentence.presence || "None"
-            %td{role: "cell", "data-label" => "Default Password"}= user.default_password? ? "Yes" : "No"
+            - if can_manage_users
+              %td{role: "cell", "data-label" => "Roles"}= user.roles.order(:name).map(&:name).to_sentence.presence || "None"
+              %td{role: "cell", "data-label" => "Default Password"}= user.default_password? ? "Yes" : "No"
   - else
     .empty-state
       %p No users have been added yet.
-      = ui_link "New user", new_admin_user_path, variant: :primary
+      - if can_manage_users
+        = ui_link "New user", new_admin_user_path, variant: :primary

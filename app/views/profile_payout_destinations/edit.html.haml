@@ -5,29 +5,8 @@
     .panel-header
       %h1 Reimbursement Account
     = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form" do |form|
-      - wallet_error = @destination.errors[:wallet].first
-      - identifier_error = @destination.errors[:identifier].first
       - consent_error = @destination.errors[:consent].first
-      %fieldset.radio-field.payout-wallet-options{aria: {invalid: ("true" if wallet_error), describedby: ("payout-wallet-error" if wallet_error)}}
-        %legend
-          Payment method
-          = required_marker
-        - PayoutDestination::WALLETS.each do |wallet, name|
-          %label
-            = form.radio_button :wallet, wallet, required: true
-            = name
-        - if wallet_error
-          %p#payout-wallet-error.payout-field-error{role: "alert"}= wallet_error
-      .field
-        = required_label form, :identifier, "Venmo @handle or PayPal email"
-        #payout-identifier-hint.muted
-          Venmo requires a handle: @ahonnold
-          %br
-          PayPal requires an email address: ahonnold@gmail.com
-        = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false,
-          aria: {invalid: identifier_error.present?, describedby: ["payout-identifier-hint", ("payout-identifier-error" if identifier_error)]}
-        - if identifier_error
-          %p#payout-identifier-error.payout-field-error{role: "alert"}= identifier_error
+      = render "shared/payout_destination_fields", form: form
       .field
         = form.label :consent, class: "checkbox-field" do
           = form.check_box :consent, required: true,

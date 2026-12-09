@@ -1,6 +1,7 @@
 - attempt = campsite.reimbursement_attempt
 - can_reimburse = policy(trip).reimburse_campsites?
 - failure_message = attempt&.failure_message
+- trip_panel = local_assigns.fetch(:trip_panel, false)
 - if attempt
   %p
     = attempt.status_label
@@ -13,12 +14,16 @@
     - if attempt.status == "queued"
       = ui_button_to "Cancel queued payout", cancel_registration_payout_admin_trip_campsite_path(trip, campsite), variant: :secondary, params: { return_to: return_to, reimbursement_status: reimbursement_filters }
 - if can_reimburse && campsite.registration_fee_cents.positive? && !campsite.registration_reimbursed? && !attempt&.active?
+  - can_review = false
   - if PaypalPayoutsClient.sending_enabled?
-    - destination = campsite.registered_by&.payout_destination
-    - if !campsite.registered_by&.member?
-      %p.muted Choose a club member under Registered by to send a payout.
-    - elsif destination&.confirmed_at && PaypalPayoutsClient.wallet_supported?(destination.wallet)
-      = ui_link "Review payout", review_registration_payout_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters), variant: :secondary, class: "admin-table-action-button"
-    - elsif failure_message != PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
-      %p.muted= destination&.confirmed_at ? PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE : "The member listed under Registered by needs to confirm a payout destination in their profile."
-  = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: users, trigger_label: trigger_label, return_to: return_to, reimbursement_filters: reimbursement_filters
+    - recipient = campsite.registered_by
+    - destination = recipient&.payout_destination
+    - can_review = destination&.confirmed_at && PaypalPayoutsClient.wallet_supported?(destination.wallet)
+    - if !recipient
+      %p.muted Set Registered by to the person who paid for the campsite.
+    - elsif !can_review && failure_message != PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
+      %p.muted= destination&.confirmed_at ? PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE : "The person listed under Registered by needs to confirm a payout destination in their profile."
+  .campsite-reimbursement-buttons
+    - if can_review
+      = ui_link(trip_panel ? "Review & Send Reimbursement" : "Review payout", review_registration_payout_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters), variant: :secondary, class: ("admin-table-action-button" unless trip_panel))
+    = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: users, trigger_label: trigger_label, button_trigger: trip_panel, return_to: return_to, reimbursement_filters: reimbursement_filters

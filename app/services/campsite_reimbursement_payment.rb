@@ -12,10 +12,10 @@ class CampsiteReimbursementPayment
     raise Unavailable, "Enter a positive campsite fee first." unless @campsite.registration_fee_cents.positive?
 
     recipient = @campsite.registered_by
-    raise Unavailable, "Set Registered by to the club member who paid for the campsite." unless recipient&.member?
+    raise Unavailable, "Set Registered by to the person who paid for the campsite." unless recipient
 
     destination = recipient.payout_destination
-    raise Unavailable, "The member listed under Registered by must confirm a payout destination in Profile." unless destination&.confirmed_at
+    raise Unavailable, "The person listed under Registered by must confirm a payout destination in Profile." unless destination&.confirmed_at
     raise Unavailable, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE unless PaypalPayoutsClient.wallet_supported?(destination.wallet)
 
     [ destination, verifier.generate(review_terms(destination), expires_in: 15.minutes) ]

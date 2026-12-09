@@ -1,5 +1,6 @@
-Your Cragmont reimbursement for <%= @attempt.trip_name %>, <%= @attempt.site_label %>, was <%= @status.humanize.downcase %>.
+Campsite reimbursement for <%= @attempt.trip_name %>, <%= @attempt.site_label %>.
 
+Payment status: <%= @status.humanize %>
 Amount: <%= format_cents(@attempt.amount_cents) %>
 Payment method: <%= @attempt.method_label %>
 

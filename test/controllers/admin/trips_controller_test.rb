@@ -137,7 +137,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".trip-management-panel .trip-management-actions a[href='#{admin_trip_transactions_path(trips(:yosemite))}']", text: "Transactions"
     assert_select "a", text: "Edit trip", count: 0
     assert_select "a.button.secondary", text: "Add campsite", count: 0
-    assert_select ".table-actions > [data-controller='modal'] > button", text: "Add Participant", count: 0
+    assert_select ".confirmed-signups-section button", text: "Add Participant", count: 0
     assert_select "#trip-payment-requests"
 
     get edit_admin_trip_url(trips(:yosemite))
@@ -154,8 +154,9 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#admin-campsite-#{waitlist_campsite.id}" do
-      assert_select ".campsite-signup-mode .status.warning-status", text: "Waitlist mode"
-      assert_select ".campsite-signup-mode > [data-controller='modal'] > button", text: "Disable Waitlist Mode"
+      assert_select ".campsite-signup-mode-status strong", text: "Mode:"
+      assert_select ".campsite-signup-mode-status .status.warning-status", text: "Waitlist"
+      assert_select ".campsite-signup-mode-controls > [data-controller='modal'] > button", text: "Disable Waitlist Mode"
       assert_select "dialog.confirmation-modal" do
         assert_select "h2", text: "Disable Waitlist Mode for Upper Pines site A12?"
         assert_select "p", text: /New participants or participants already on the trip waitlist/
@@ -164,8 +165,8 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
       end
     end
     assert_select "#admin-campsite-#{direct_campsite.id}" do
-      assert_select ".campsite-signup-mode .status.success-status", text: "Direct signup until full"
-      assert_select ".campsite-signup-mode > [data-controller='modal'] > button", text: "Use Waitlist Mode"
+      assert_select ".campsite-signup-mode-status .status.success-status", text: "Normal"
+      assert_select ".campsite-signup-mode-controls > [data-controller='modal'] > button", text: "Use Waitlist Mode"
       assert_select "dialog.confirmation-modal" do
         assert_select "h2", text: "Use waitlist mode for Upper Pines site A13?"
         assert_select "p", text: /Existing waitlist participants and their eligibility will not change/
@@ -174,7 +175,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "full direct-signup override shows that signup opens when space does" do
+  test "full direct-signup override displays Normal mode" do
     campsite = campsites(:yosemite_a)
     campsite.participant_capacity.times do |index|
       create_campsite_signup!(campsite: campsite, user: User.create!(
@@ -189,13 +190,13 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     get admin_trip_url(trips(:yosemite))
 
     assert_response :success
-    assert_select "#admin-campsite-#{campsite.id} .campsite-signup-mode .status.success-status", text: "Direct signup when space opens"
+    assert_select "#admin-campsite-#{campsite.id} .campsite-signup-mode-status .status.success-status", text: "Normal"
   end
 
   test "trip details show campsite registration fee tracking" do
     unreimbursed_campsite = campsites(:yosemite_a)
     reimbursed_campsite = campsites(:yosemite_b)
-    unreimbursed_campsite.update!(registration_fee: "84.25")
+    unreimbursed_campsite.update!(registration_fee: "25")
     reimbursed_campsite.update!(
       registration_fee: "92.50",
       registration_reimbursed_at: Time.zone.local(2026, 6, 16),
@@ -215,9 +216,9 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".campsite-registration-fees-panel", count: 0
     assert_select "h2", text: "Campsite Registration Fees", count: 0
     assert_select "#admin-campsite-#{unreimbursed_campsite.id} .campsite-fee-summary" do
-      assert_select ".campsite-registration-fee-line", text: /Fees Paid:\s*\$84.25/
+      assert_select ".campsite-registration-fee-line", text: /\ARegistration cost:\s*\$25\z/
       assert_select ".campsite-reimbursement-line", text: /Reimbursed:\s*Not reimbursed/
-      assert_select "button.reimbursement-status-link", text: "Record manually"
+      assert_select "button.button.secondary", text: "Record External Reimbursement"
       assert_select "form[action='#{record_registration_reimbursement_admin_trip_campsite_path(trips(:yosemite), unreimbursed_campsite)}'][method='post']" do
         assert_select "select[name='campsite[registration_reimbursed_by_id]']"
         assert_select "select[name='campsite[registration_reimbursement_method]']"
@@ -226,7 +227,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
       end
     end
     assert_select "#admin-campsite-#{reimbursed_campsite.id} .campsite-fee-summary" do
-      assert_select ".campsite-registration-fee-line", text: /Fees Paid:\s*\$92.50/
+      assert_select ".campsite-registration-fee-line", text: /\ARegistration cost:\s*\$92\.50\z/
       assert_select ".campsite-reimbursement-line", text: /Reimbursed:\s*Jun 16, 2026/
       assert_select "button.reimbursement-status-link", text: "Jun 16, 2026"
       assert_select "dialog.campsite-registration-reimbursement-modal", text: /Venmo confirmation 123/
@@ -354,6 +355,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".trip-summary-header .actions", count: 0
     assert_select ".trip-admin-title-line", text: /Yosemite Valley Spring/
     assert_select ".trip-title-meta", text: /Yosemite National Park|Yosemite Valley, CA/
+    assert_select ".trip-title-meta .trip-type-badge", text: "Camping Trip"
     assert_select ".trip-heading-status .eyebrow", text: "Published"
     assert_select ".trip-title-actions a.button.secondary[href='#{edit_admin_trip_path(trips(:yosemite))}']", text: "Edit trip"
     assert_select ".trip-title-date", text: /June 12, 2026 to June 15, 2026/
@@ -417,18 +419,19 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".campground-group", count: 0
     assert_select ".admin-campsite-card-header h3", text: "Upper Pines site A12"
     assert_select ".admin-campsite-card-header p", text: "Yosemite National Park"
-    assert_select ".campsite-registration", text: /Site registered by:\s*Alex Rivera/
+    assert_select ".admin-campsite-card-header .campsite-registration", count: 0
+    assert_select ".campsite-fee-summary .campsite-registration", text: /Registration #:\s*YO-2026-A12\s*Registered by:\s*Alex Rivera/
     assert_select "#admin-campsite-#{campsites(:yosemite_b).id}" do
-      assert_select ".campsite-registration", text: /Site registered by:/
+      assert_select ".campsite-registration", text: /Registered by:/
       assert_select ".campsite-registration", text: /Registration #/
       assert_select ".campsite-registration a[href='#{edit_admin_trip_campsite_path(trips(:yosemite), campsites(:yosemite_b))}']", text: "Update", count: 2
     end
-    assert_select "a.button.secondary", text: "Add campsite"
-    assert_select ".table-actions a.button.secondary", text: "Edit Campsite"
+    assert_select ".campsites-panel-header > h2 + a.button.secondary", text: "Add campsite"
+    assert_select ".campsite-card-actions a.button.secondary", text: "Edit Campsite"
     assert_select "dialog.confirmation-modal", text: /This will not remove signed-up participants from the trip\./, count: 0
     assert_select "#admin-campsite-#{campsites(:yosemite_a).id}" do
       assert_select ".table-actions button", text: "Delete", count: 0
-      assert_select ".table-actions > [data-controller='modal'] > button", text: "Add Participant"
+      assert_select ".confirmed-signups-section .campsite-section-heading > [data-controller='modal'] > button", text: "Add Participant"
       assert_select "dialog.admin-add-participant-modal" do
         assert_select "h2", "Add participant"
         assert_select "p", text: /Upper Pines\s*site A12/
@@ -474,7 +477,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "#admin-campsite-#{campsites(:yosemite_b).id}" do
       assert_select ".table-actions button", text: "Delete", count: 0
-      assert_select ".table-actions > [data-controller='modal'] > button", text: "Add Participant"
+      assert_select ".confirmed-signups-section .campsite-section-heading > [data-controller='modal'] > button", text: "Add Participant"
       assert_select "dialog.confirmation-modal", text: /Delete campsite\?/, count: 0
       assert_select "form[action='#{admin_trip_campsite_path(trips(:yosemite), campsites(:yosemite_b))}']", count: 0
     end
@@ -497,7 +500,8 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
       end
     end
     campsite_group_children = css_select("#admin-campsite-#{campsites(:yosemite_a).id} .campsite-participant-groups > *")
-    assert_equal [ "confirmed-signups-section", "campsite-parking-section admin-campsite-parking-section" ], campsite_group_children.map { |element| element["class"] }
+    assert_equal [ "confirmed-signups-section", "campsite-parking-section admin-campsite-parking-section", "campsite-fee-summary", "campsite-signup-mode" ],
+      campsite_group_children.map { |element| element["class"] }
     assert_select ".confirmed-signups-section" do
       assert_select "h4", "Confirmed participants"
       assert_equal [ "Participant", "Dates", "Payment", "Waiver", "Info", "Minors", "Reservation" ], css_select(".confirmed-signups-section > table > thead > tr > th").map { |header| header.at_css(".tooltip-heading > span:first-child")&.text&.strip || header.text.strip }
@@ -1619,6 +1623,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index("day-trip-admin-details"), :<, response.body.index("admin-day-trip-description-panel")
     assert_operator response.body.index("admin-day-trip-description-panel"), :<, response.body.index("admin-trip-resources-panel")
     assert_select ".trip-overview .description", count: 0
+    assert_select ".trip-title-meta .trip-type-badge.day-trip-badge", text: "Day Trip"
     assert_select ".day-trip-admin-details h2", "Crag Plan"
     assert_select ".trip-management-panel .trip-management-actions a.button.secondary[href='#{participant_emails_admin_trip_path(trip)}']",
       text: "Participant Emails"
@@ -1815,7 +1820,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     get admin_trip_url(trip)
 
     assert_response :success
-    assert_select ".trip-title-meta", text: /Class/
+    assert_select ".trip-title-meta .trip-type-badge.external-class-badge", text: "External Class"
     assert_select ".class-trip-admin-details", text: /Cost Details/
     assert_select ".class-trip-admin-details", text: /CRAG10/
     assert_select ".admin-day-trip-description-panel .content-page-markdown strong", "anchors"

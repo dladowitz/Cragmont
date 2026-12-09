@@ -20,7 +20,8 @@
           %dd= attempt.recipient_name.presence || "—"
         %div
           %dt Payment method
-          %dd= [attempt.method_label, attempt.masked_destination].compact.join(" · ")
+          - destination = attempt.method == "paypal" ? attempt.destination_identifier.presence : attempt.masked_destination
+          %dd.payout-destination-value= [attempt.method_label, destination].compact.join(" · ")
         %div
           %dt Recorded by
           %dd= attempt.initiator_name.presence || "—"

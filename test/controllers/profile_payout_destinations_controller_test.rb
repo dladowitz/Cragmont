@@ -7,8 +7,11 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     get profile_url
     assert_redirected_to new_session_url
     get edit_profile_payout_destination_url
-    assert_redirected_to new_session_url
-    log_in_as(users(:alex))
+    assert_redirected_to new_session_url(return_to: edit_profile_payout_destination_path)
+    follow_redirect!
+    assert_select "input[name=return_to][value='#{edit_profile_payout_destination_path}']"
+    post session_url, params: { email: users(:alex).email, password: "password", return_to: edit_profile_payout_destination_path }
+    assert_redirected_to edit_profile_payout_destination_url
     get edit_profile_payout_destination_url
     assert_response :success
     assert_select "legend .required-marker", count: 1
@@ -36,6 +39,13 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][name='payout_destination[consent]'][checked]", count: 0
     assert_enqueued_emails(1) { delete profile_payout_destination_url }
     assert_nil users(:alex).reload.payout_destination
+
+    deliver_enqueued_emails
+    notification = ActionMailer::Base.deliveries.last
+    assert_includes notification.text_part.body.decoded, profile_path
+    html = Nokogiri::HTML(notification.html_part.body.decoded)
+    assert_includes html.at_css(".email-header").text, "Cragmont"
+    assert_equal "Review your reimbursement account", html.at_css("a[href$='#{profile_path}']").text
   end
 
   test "wrong identifier and missing consent leave the current verified destination intact" do

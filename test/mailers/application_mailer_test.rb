@@ -67,8 +67,9 @@ class ApplicationMailerTest < ActionMailer::TestCase
 
     mail = PasswordResetMailer.with(user: users(:alex), token: "reset-token").reset
 
-    assert_includes mail.html_part.body.decoded, "Custom email liability warning."
-    assert_includes mail.text_part.body.decoded, "Custom email liability warning."
+    html = Nokogiri::HTML(mail.html_part.body.decoded)
+    assert_equal "Custom email liability warning.", html.css(".email-body").text.strip.lines.last
+    assert_equal "Custom email liability warning.", mail.text_part.body.decoded.strip.lines.last
   end
 
   test "default sender stays on public domain" do

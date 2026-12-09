@@ -53,13 +53,24 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
           end
           find(".admin-trip-resources-panel").evaluate_script("this.scrollIntoView({block: 'start', behavior: 'instant'})")
           save_screenshot(Rails.root.join("tmp/screenshots/admin-resources-#{width}.png"))
-          links = all(".trip-management-actions > a")
+          links = all(".trip-management-actions > a", count: 6)
+          header = find(".trip-management-header").native.rect
+          heading = find(".trip-management-header h2").native.rect
+          reimbursement = find(".trip-management-header .trip-reimbursement-summary").native.rect
+          assert_operator heading.x + heading.width, :<, reimbursement.x
+          assert_operator reimbursement.y, :<, heading.y + heading.height
+          assert_in_delta header.x + header.width, reimbursement.x + reimbursement.width, 1
           if width <= 980
             assert_equal 1, links.map { |link| link.native.rect.x }.uniq.size
             assert_equal 1, links.map { |link| link.native.rect.width }.uniq.size
             assert_in_delta find(".trip-management-content").native.rect.width, links.first.native.rect.width, 1
             links.each { |link| assert_operator link.native.rect.height, :>=, 48 }
             assert_equal "0px", links.last.native.css_value("border-bottom-width")
+          else
+            assert_equal 1, links.map { |link| link.native.rect.y }.uniq.size
+            links.each do |link|
+              assert_operator link.evaluate_script("this.scrollWidth - this.clientWidth"), :<=, 1, "#{link.text} at #{width}px"
+            end
           end
           find(".trip-management-panel").evaluate_script("this.scrollIntoView({block: 'start', behavior: 'instant'})")
         else

@@ -108,6 +108,7 @@ Rails.application.routes.draw do
     resources :help_notification_subscribers, only: %i[index create destroy]
     resources :users do
       post :email_waiver_request, on: :member
+      resource :payout_destination, only: %i[edit update destroy], controller: "user_payout_destinations"
     end
     resources :campgrounds
     resources :partner_companies

@@ -1,5 +1,5 @@
 class ProfilePayoutDestinationsController < ApplicationController
-  before_action :require_login
+  before_action :require_destination_login
 
   def edit
     @destination = current_user.payout_destination || current_user.build_payout_destination
@@ -33,6 +33,13 @@ class ProfilePayoutDestinationsController < ApplicationController
   end
 
   private
+
+  def require_destination_login
+    return if user_signed_in?
+
+    redirect_to new_session_path(return_to: edit_profile_payout_destination_path),
+      alert: "Please log in to manage your reimbursement account."
+  end
 
   def destination_params
     params.require(:payout_destination).permit(:wallet, :identifier, :consent)

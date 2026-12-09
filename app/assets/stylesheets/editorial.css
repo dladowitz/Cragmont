@@ -231,6 +231,10 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
   body.session-new-page .auth-panel .form-actions .button:last-child { grid-column: 1 / -1; }
 }
 .panel-header { align-items: baseline; }
+.user-directory-search { max-width: 28rem; margin-bottom: 16px; }
+.panel .user-directory-status { margin: 0; }
+.delete-user-modal { max-width: 30rem; overflow-wrap: anywhere; }
+.delete-user-modal .form-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .profile-panel-header { align-items: flex-start; margin-bottom: 0; }
 .profile-panel-header > div:first-child { display: grid; gap: 8px; min-width: 0; }
 .profile-panel-header > div:first-child > :is(h1, h2, p) { margin: 0; }
@@ -544,12 +548,11 @@ table { max-width: 100%; }
   .admin-campsite-card table { width: 100%; max-width: 100%; }
   .admin-campsite-card-header {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "heading" "dates" "registration" "actions";
+    grid-template-areas: "heading" "dates" "actions";
   }
   .admin-campsite-card-header > *,
   .admin-campsite-card .stats { min-width: 0; }
   .admin-campsite-card .campsite-card-actions { justify-self: start; }
-  .admin-campsite-card .campsite-action-buttons { flex-wrap: wrap; white-space: normal; }
 }
 
 @media (min-width: 1101px) and (max-width: 1280px) {
@@ -805,7 +808,6 @@ table { max-width: 100%; }
     border-right: 2px solid currentColor;
     transform: rotate(45deg);
   }
-  .trip-management-reimbursement { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 }
 
 @media (max-width: 760px) {
@@ -927,13 +929,7 @@ table { max-width: 100%; }
 }
 
 .admin-campsite-card .campsite-card-actions { justify-self: stretch; justify-items: stretch; }
-.admin-campsite-card .campsite-signup-mode { justify-items: stretch; }
-.admin-campsite-card .campsite-action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-.admin-campsite-card .campsite-action-buttons > [data-controller="modal"] { display: flex; min-width: 0; }
-.admin-campsite-card .campsite-action-buttons > :only-child { grid-column: 1 / -1; }
-.admin-campsite-card .campsite-action-buttons > .button,
-.admin-campsite-card .campsite-action-buttons > [data-controller="modal"] > .button,
-.admin-campsite-card .campsite-signup-mode-button { width: 100%; min-width: 0; padding-inline: 10px; white-space: normal; justify-content: center; text-align: center; }
+.admin-campsite-card .campsite-card-actions > .button { width: 100%; min-width: 0; padding-inline: 10px; white-space: normal; justify-content: center; text-align: center; }
 @media (min-width: 981px) and (max-width: 1280px) {
   .admin-campsite-card .campsite-card-actions { width: 100%; max-width: 26rem; justify-self: start; }
 }
@@ -1007,6 +1003,7 @@ table { max-width: 100%; }
 .payout-destination-value {
   overflow-wrap: anywhere;
 }
+.payout-review-actions { margin-block-start: 16px; }
 
 .payout-destination-panel { max-width: 40rem; }
 .payout-destination-panel .panel-header { display: grid; gap: 8px; }
@@ -1059,3 +1056,4 @@ table { max-width: 100%; }
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
+.payout-destination-panel > .payout-destination-email-note { margin: 12px 0 0; }

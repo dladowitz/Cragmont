@@ -21,7 +21,8 @@
           - assignment_label = "Parking assignment for #{spot.spot_label}"
           - assignment_label += ", currently #{spot.assigned_campsite_signup.user.full_name}" if spot.assigned_campsite_signup.present?
           %tr
-            %td= spot.spot_label
+            %td
+              %strong.campsite-parking-spot-label= spot.spot_label
             %td
               - if read_only
                 = spot.public_assignment_label
