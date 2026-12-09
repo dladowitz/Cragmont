@@ -27,12 +27,12 @@
   = ui_panel do
     .panel-header
       %div
-        %h2 Payout destination
+        %h2 Reimbursement Account
         - if (destination = @user.payout_destination)
           %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.identifier}"
         - else
           %p.muted Choose where Cragmont should send your campsite reimbursements.
-      = ui_link "Manage payout destination", edit_profile_payout_destination_path, variant: :secondary
+      = ui_link "Manage reimbursement account", edit_profile_payout_destination_path, variant: :secondary
   = ui_panel do
     %h2 Trips and Transactions
     = render "shared/user_trip_history",

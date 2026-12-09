@@ -120,7 +120,8 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       assert_checked_field "I checked that this account is mine.", exact: false
       click_button "Confirm destination"
       assert_current_path profile_path
-      assert_text "Manage payout destination"
+      assert_selector "h2", exact_text: "Reimbursement Account"
+      assert_link "Manage reimbursement account", href: edit_profile_payout_destination_path
       assert_selector ".payout-destination-value", text: identifier
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
 
