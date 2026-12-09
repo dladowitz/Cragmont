@@ -13,6 +13,8 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "legend .required-marker", count: 1
     assert_select "label .required-marker", count: 2
+    assert_select "#payout-identifier-hint", text: /Venmo requires a handle: @ahonnold\s*PayPal requires an email address: ahonnold@gmail\.com/
+    assert_select "#payout-identifier-hint + input[aria-describedby=payout-identifier-hint]"
 
     assert_enqueued_emails 1 do
       patch profile_payout_destination_url, params: {
@@ -48,7 +50,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
       assert_select "#payout-consent-error", text: "Check the box to confirm your payout destination."
       patch profile_payout_destination_url, params: { payout_destination: { wallet: "venmo", identifier: "new@example.com", consent: "1" } }
       assert_response :unprocessable_entity
-      assert_select "input[type=text][aria-invalid=true][aria-describedby=payout-identifier-error][value='new@example.com']"
+      assert_select "input[type=text][aria-invalid=true][aria-describedby~=payout-identifier-error][value='new@example.com']"
       assert_select "input[type=checkbox][name='payout_destination[consent]'][checked]"
       assert_select "#payout-identifier-error", text: "Enter a Venmo handle starting with @, like @ahonnold."
       patch profile_payout_destination_url, params: { payout_destination: { wallet: "paypal", identifier: "just-a-name", consent: "1" } }
