@@ -10,7 +10,7 @@
     .panel-header
       %div
         %h2 Account
-        %p.muted Delete your account if you are done with Cragmont.
+        %p.muted Delete your account if you want to be off belay
       %div{"data-controller" => "modal"}
         = ui_button("Delete account", variant: :danger_secondary, "data-action" => "modal#open", type: "button")
         %dialog.confirmation-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
