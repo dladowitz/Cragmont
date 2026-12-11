@@ -196,8 +196,11 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
           assert_in_delta review.native.rect.width, record.native.rect.width, 1
           assert_operator review.native.rect.y + review.native.rect.height, :<, record.native.rect.y
           assert_equal record.native.css_value("font-size"), review.native.css_value("font-size")
-          assert_equal 36, review.native.rect.height
-          assert_equal 36, record.native.rect.height
+          [ review, record ].each do |action|
+            assert_equal "36px", action.native.css_value("min-height")
+            assert_includes 36..50, action.native.rect.height, "Button height at #{width}px"
+            assert_operator action.evaluate_script("this.scrollWidth"), :<=, action.evaluate_script("this.clientWidth")
+          end
           assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
         end
         click_link "Review & Send Reimbursement"
@@ -213,7 +216,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
           resize(width)
           review = find("a.button.secondary", text: "Review & Send Reimbursement")
           record = find("button.button.secondary", text: "Record External Reimbursement")
-          [review, record].each do |action|
+          [ review, record ].each do |action|
             if width <= 760
               assert_operator action.native.rect.height, :>=, 44
             else

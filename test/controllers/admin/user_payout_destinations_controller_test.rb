@@ -96,7 +96,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       }
       assert_response :unprocessable_entity
       assert_select "#payout-identifier-error"
-      assert_equal ["@new-wallet", confirmed_at], [destination.reload.identifier, destination.confirmed_at]
+      assert_equal [ "@new-wallet", confirmed_at ], [ destination.reload.identifier, destination.confirmed_at ]
     end
   end
 
