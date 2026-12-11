@@ -1,6 +1,8 @@
 class CampsiteReimbursementPayment
   class Unavailable < StandardError; end
 
+  DESTINATION_UPDATE_MESSAGE = "The person listed under Registered by needs to update their reimbursement account."
+
   def initialize(campsite, actor)
     @campsite = campsite
     @actor = actor
@@ -16,6 +18,8 @@ class CampsiteReimbursementPayment
 
     destination = recipient.payout_destination
     raise Unavailable, "The person listed under Registered by must confirm a payout destination in Profile." unless destination&.confirmed_at
+    raise Unavailable, DESTINATION_UPDATE_MESSAGE unless destination.recipient_type_supported?
+
     [ destination, verifier.generate(review_terms(destination), expires_in: 15.minutes) ]
   end
 

@@ -31,6 +31,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
     get edit_admin_user_payout_destination_url(@member)
     assert_response :success
     assert_select "input[type=text][value='old-wallet@example.test']"
+    assert_select "select[name='payout_destination[paypal_recipient_type]'] option[value=PAYPAL_ID]", count: 0
 
     campsite = campsites(:yosemite_a)
     campsite.update!(registered_by: @member, registration_fee: "84.25")
@@ -40,11 +41,11 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       attempt = payment.queue!(token)
       assert_enqueued_emails 1 do
         patch admin_user_payout_destination_url(@member), params: { payout_destination: {
-          wallet: "paypal", paypal_recipient_type: "PAYPAL_ID", identifier: " abcd2345efghj ", confirmed_at: Time.current, user_id: @finance.id
+          wallet: "paypal", paypal_recipient_type: "PHONE", identifier: " (415) 555-0123 ", confirmed_at: Time.current, user_id: @finance.id
         } }
       end
       assert_redirected_to admin_user_url(@member)
-      assert_equal [ "PAYPAL_ID", "ABCD2345EFGHJ" ], [ destination.reload.recipient_type, destination.identifier ]
+      assert_equal [ "PHONE", "+14155550123" ], [ destination.reload.recipient_type, destination.identifier ]
       assert_in_delta Time.current.to_f, destination.confirmed_at.to_f, 5
       assert_nil @finance.payout_destination
       assert_equal "old-wallet@example.test", attempt.reload.destination_identifier
@@ -62,12 +63,12 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       assert_equal [ @member.email ], notification.to
       assert_equal "Your Cragmont payout information was updated", notification.subject
       text = notification.text_part.body.decoded
-      assert_includes text, "PayPal: ABCD2345EFGHJ"
+      assert_includes text, "PayPal: +14155550123"
       assert_includes text, edit_profile_payout_destination_path
       refute_includes text, "later-wallet@example.test"
       html = Nokogiri::HTML(notification.html_part.body.decoded)
       assert_includes html.css(".email-header").text, "Cragmont"
-      assert_includes html.css(".email-body").text, "ABCD2345EFGHJ"
+      assert_includes html.css(".email-body").text, "+14155550123"
       refute_includes html.css(".email-body").text, "later-wallet@example.test"
       assert_equal "Edit reimbursement account", html.at_css("a[href$='#{edit_profile_payout_destination_path}']").text
     end

@@ -2,12 +2,11 @@ class PayoutDestination < ApplicationRecord
   WALLETS = { "venmo" => "Venmo", "paypal" => "PayPal" }.freeze
   RECIPIENT_TYPES = {
     "venmo" => { "USER_HANDLE" => "Handle", "EMAIL" => "Email address", "PHONE" => "US mobile number" }.freeze,
-    "paypal" => { "EMAIL" => "Email address", "PHONE" => "Phone number", "PAYPAL_ID" => "PayPal account ID" }.freeze
+    "paypal" => { "EMAIL" => "Email address", "PHONE" => "Phone number" }.freeze
   }.freeze
   VENMO_HANDLE = /\A[A-Za-z0-9_-]{1,63}\z/
   US_PHONE = /\A(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?[2-9]\d{2}[ .-]?\d{4}\z/
   INTERNATIONAL_PHONE = /\A\+[1-9]\d{1,14}\z/
-  PAYPAL_ID = /\A[2-9A-HJ-NP-Z]{13}\z/
   PAYOUT_DETAILS = %w[wallet identifier venmo_recipient_type paypal_recipient_type].freeze
 
   belongs_to :user
@@ -60,6 +59,10 @@ class PayoutDestination < ApplicationRecord
     self.class.recipient_type(wallet, venmo_recipient_type:, paypal_recipient_type:)
   end
 
+  def recipient_type_supported?
+    RECIPIENT_TYPES.fetch(wallet, {}).key?(recipient_type)
+  end
+
   def identifier_for_payout
     recipient_type == "USER_HANDLE" ? identifier.delete_prefix("@") : identifier
   end
@@ -78,7 +81,6 @@ class PayoutDestination < ApplicationRecord
     self.venmo_recipient_type = nil unless wallet == "venmo"
     self.paypal_recipient_type = nil unless wallet == "paypal"
     self.identifier = self.class.normalize_phone(identifier, wallet:) || identifier if recipient_type == "PHONE"
-    self.identifier = identifier&.tr("a-z", "A-Z") if recipient_type == "PAYPAL_ID"
   end
 
   def identifier_matches_recipient_type
@@ -95,9 +97,6 @@ class PayoutDestination < ApplicationRecord
       pattern = wallet == "venmo" ? US_PHONE : INTERNATIONAL_PHONE
       message = wallet == "venmo" ? "Enter a US mobile number, like (415) 555-0123." :
         "Enter a phone number from your PayPal account. Include the country code for numbers outside the US."
-    when "PAYPAL_ID"
-      pattern = PAYPAL_ID
-      message = "Enter the 13-character account ID from your PayPal account."
     else
       return
     end

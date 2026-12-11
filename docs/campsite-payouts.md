@@ -1,6 +1,6 @@
 # Campsite reimbursements
 
-The person listed under **Registered by** can confirm a reimbursement account in Profile regardless of club membership. Venmo accepts a handle without the `@` symbol, an account email address, or a US mobile number. PayPal accepts an account email address, phone number, or account ID. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
+The person listed under **Registered by** can confirm a reimbursement account in Profile regardless of club membership. Venmo accepts a handle without the `@` symbol, an account email address, or a US mobile number. Use a PayPal email address or phone number for new PayPal payouts. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
 
 ## PayPal account and application setup
 

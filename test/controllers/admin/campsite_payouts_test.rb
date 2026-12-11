@@ -62,6 +62,7 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       source: "paypal", status: "succeeded", method: "paypal",
       trip_name: @trip.name, site_label: @site.site_number,
       amount_cents: @site.registration_fee_cents, completed_at: Time.current,
+      paypal_recipient_type: "PAYPAL_ID", destination_identifier: "ABCD2345EFGHJ",
       provider_transaction_id: "TEST-PAYOUT-TRANSACTION"
     )
 
@@ -77,6 +78,23 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
     get_payout_details
     assert_select "dd", text: "PayPal - Via Site"
     assert_select "dd", text: "TEST-PAYOUT-TRANSACTION"
+    assert_select "dd.payout-destination-value", text: "ABCD2345EFGHJ"
+  end
+
+  test "a saved PayPal account ID must be replaced before queueing a new payout" do
+    @destination.update_columns(paypal_recipient_type: "PAYPAL_ID", identifier: "ABCD2345EFGHJ")
+
+    with_paypal_env do
+      get admin_campsite_reimbursements_url
+      assert_select "a", text: "Review & Send Reimbursement", count: 0
+      assert_select "p", text: CampsiteReimbursementPayment::DESTINATION_UPDATE_MESSAGE
+
+      get review_path
+      assert_response :see_other
+      assert_equal CampsiteReimbursementPayment::DESTINATION_UPDATE_MESSAGE, flash[:alert]
+      assert_no_difference("CampsiteReimbursementAttempt.count") { post send_path, params: { payout_review_token: "unused" } }
+      assert_equal CampsiteReimbursementPayment::DESTINATION_UPDATE_MESSAGE, flash[:alert]
+    end
   end
 
   {

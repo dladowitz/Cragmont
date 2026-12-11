@@ -24,7 +24,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='payout_destination[paypal_recipient_type]']" do
       assert_select "option[value=EMAIL][selected]", text: "Email address"
       assert_select "option[value=PHONE]", text: "Phone number"
-      assert_select "option[value=PAYPAL_ID]", text: "PayPal account ID"
+      assert_select "option[value=PAYPAL_ID]", count: 0
     end
     assert_select "#payout-identifier-hint .payout-venmo-hint", text: /Enter your Venmo handle without the @ symbol/
     assert_select "#payout-identifier-hint + input[aria-describedby=payout-identifier-hint]"
@@ -88,10 +88,10 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_entity
       assert_select "#payout-identifier-error", text: "Enter the email address for your PayPal account."
       patch profile_payout_destination_url, params: {
-        payout_destination: { wallet: "paypal", paypal_recipient_type: "PAYPAL_ID", identifier: "new@example.com", consent: "1" }
+        payout_destination: { wallet: "paypal", paypal_recipient_type: "PAYPAL_ID", identifier: "ABCD2345EFGHJ", consent: "1" }
       }
       assert_response :unprocessable_entity
-      assert_select "#payout-identifier-error", text: "Enter the 13-character account ID from your PayPal account."
+      assert_select "#payout-paypal-type-error", text: "Choose how to send to PayPal."
       patch profile_payout_destination_url, params: {
         payout_destination: { wallet: "paypal", paypal_recipient_type: "USER_HANDLE", identifier: "just-a-name", consent: "1" }
       }
