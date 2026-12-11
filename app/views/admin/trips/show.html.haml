@@ -40,7 +40,7 @@
             = @trip.start_date.to_fs(:long)
             - unless @trip.single_day_event?
               to #{@trip.end_date.to_fs(:long)}
-          %span= @trip.trip_type_label
+          = trip_type_badge(@trip)
         - unless @trip.class_trip?
           .coordinator-summary.trip-title-coordinator
             %strong Trip Coordinator:
@@ -81,9 +81,12 @@
     - unless @trip.single_day_event?
       = ui_stat(label: "Campsites", value: @trip.campsite_count)
 = ui_panel(class: "trip-management-panel") do
-  .panel-header.trip-management-header
-    %div
-      %h2 Manage
+  .trip-management-header
+    %h2 Manage
+    - if @trip.camping?
+      .trip-reimbursement-summary
+        %strong Campsite Fees Reimbursed:
+        = ui_badge(("#{@reimbursed_campsites_count} of #{reimbursable_campsites_count}"), class: reimbursement_status_class)
   .trip-management-content
     = ui_actions(class: "trip-management-actions") do
       - report = TripReport.for_trip(@trip)
@@ -103,10 +106,6 @@
         = ui_link "Trip Details Email", admin_trip_trip_details_email_path(@trip), variant: :secondary
       - if @trip.camping? && policy(@trip).manage_payments?
         = ui_link "Transactions", admin_trip_transactions_path(@trip), variant: :secondary
-    - if @trip.camping?
-      .trip-reimbursement-summary.trip-management-reimbursement
-        %strong Campsite Fees Reimbursed:
-        = ui_badge(("#{@reimbursed_campsites_count} of #{reimbursable_campsites_count}"), class: reimbursement_status_class)
 - if @trip.uses_day_trip_signups?
   = ui_panel(class: "day-trip-admin-details") do
     .panel-header
@@ -187,9 +186,7 @@
           = render_content_page_markdown(@trip.description)
 - if @trip.whatsapp_group.present? || @trip.weather_url.present? || @trip.mountain_project_url.present? || @trip.guide_book_url.present? || @trip.photo_album_url.present? || @trip.sun_exposure.present?
   = ui_panel(class: "admin-trip-resources-panel") do
-    .panel-header
-      %div
-        %h2 Additional Resources
+    %h2 Additional Resources
     %dl.details-list
       - if @trip.sun_exposure.present?
         %div
@@ -343,9 +340,8 @@
       %p.muted No participants have signed up yet.
 - else
   = ui_panel(class: "campsites-panel") do
-    .panel-header.campsites-panel-header
-      %div
-        %h2 Campsites
+    .campsites-panel-header
+      %h2 Campsites
       - if !@trip.deleted? && policy(@trip).manage_campsites?
         = ui_link "Add campsite", new_admin_trip_campsite_path(@trip), variant: :secondary
     - if @campsites.any?
@@ -366,69 +362,9 @@
                 %div
                   %dt Checkout
                   %dd= campsite.checkout_date.to_fs(:long)
-              .campsite-registration
-                %p
-                  %strong Site registered by:
-                  - if campsite.registered_by.present?
-                    = campsite.registered_by.full_name
-                  - elsif @trip.deleted?
-                    None
-                  - elsif policy(@trip).manage_campsites?
-                    = link_to "Update", edit_admin_trip_campsite_path(@trip, campsite), class: "small-link"
-                  - else
-                    None
-                %p
-                  %strong Registration #
-                  - if campsite.registration_number.present?
-                    = campsite.registration_number
-                  - elsif @trip.deleted?
-                    None
-                  - elsif policy(@trip).manage_campsites?
-                    = link_to "Update", edit_admin_trip_campsite_path(@trip, campsite), class: "small-link"
-                  - else
-                    None
-              .campsite-card-actions
-                .campsite-signup-mode
-                  %p
-                    %strong Signup mode:
-                    - if campsite.signups_locked?
-                      = ui_badge("Waitlist mode", tone: :warning)
-                    - elsif campsite.capacity_full? && campsite.direct_signups_enabled_until_full?
-                      = ui_badge("Direct signup when space opens", tone: :success)
-                    - else
-                      = ui_badge("Direct signup until full", tone: :success)
-                  - if !@trip.deleted? && policy(@trip).manage_campsites?
-                    %div{"data-controller" => "modal"}
-                      - if campsite.signups_locked?
-                        = ui_button("Disable Waitlist Mode", variant: :secondary, class: "campsite-signup-mode-button", "data-action" => "modal#open", type: "button")
-                        %dialog.confirmation-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
-                          .confirmation-modal-content
-                            %div
-                              %h2 Disable Waitlist Mode for #{campsite.campground.name} site #{campsite.site_number}?
-                              %p New participants or participants already on the trip waitlist will be able to claim open spaces directly.
-                              %p The campsite will automatically return to waitlist mode when it fills again.
-                            = ui_actions(kind: :form) do
-                              = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
-                              = ui_button_to "Disable Waitlist Mode", enable_direct_signups_admin_trip_campsite_path(@trip, campsite), method: :patch, variant: :primary
-                      - else
-                        = ui_button("Use Waitlist Mode", variant: :secondary, class: "campsite-signup-mode-button", "data-action" => "modal#open", type: "button")
-                        %dialog.confirmation-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
-                          .confirmation-modal-content
-                            %div
-                              %h2 Use waitlist mode for #{campsite.campground.name} site #{campsite.site_number}?
-                              %p Participants will need to join the trip waitlist instead of claiming open spaces directly.
-                              %p Existing waitlist participants and their eligibility will not change.
-                            = ui_actions(kind: :form) do
-                              = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
-                              = ui_button_to "Use Waitlist Mode", enable_waitlist_mode_admin_trip_campsite_path(@trip, campsite), method: :patch, variant: :primary
-                = ui_actions(kind: :table, class: "campsite-action-buttons") do
-                  - if !@trip.deleted? && policy(@trip).manage_participants?
-                    = render "add_participant_modal", trip: @trip, campsite: campsite, users: @users, trip_participant_user_ids: @trip_participant_user_ids
-                  - if !@trip.deleted? && policy(@trip).manage_campsites?
-                    = ui_link "Edit Campsite", edit_admin_trip_campsite_path(@trip, campsite), variant: :secondary
-              - if policy(@trip).manage_payments?
-                .campsite-fee-summary
-                  = render "registration_reimbursement_status", trip: @trip, campsite: campsite, users: @users
+              - if !@trip.deleted? && policy(@trip).manage_campsites?
+                .campsite-card-actions
+                  = ui_link "Edit Campsite", edit_admin_trip_campsite_path(@trip, campsite), variant: :secondary
             = ui_stats(class: "campsite-stats") do
               - if campsite.confirmed_uncounted_minor_count.positive?
                 .split-signup-stat
@@ -461,12 +397,21 @@
                 = campsite.notes
             .campsite-participant-groups
               .confirmed-signups-section
-                %h4 Confirmed participants
+                .campsite-section-heading
+                  %h4 Confirmed participants
+                  - if !@trip.deleted? && policy(@trip).manage_participants?
+                    = render "add_participant_modal", trip: @trip, campsite: campsite, users: @users, trip_participant_user_ids: @trip_participant_user_ids
                 - if campsite.confirmed_signups.any?
                   = render "signup_table", signups: campsite.confirmed_signups, trip: @trip, campsites: @campsites, read_only: @trip.deleted? || !policy(@trip).manage_participants?, payment_read_only: @trip.deleted? || !policy(@trip).manage_payments?
                 - else
                   %p.muted No confirmed participants yet.
               = render "parking_spots", trip: @trip, campsite: campsite, assignment_signups: @parking_assignment_signups, read_only: @trip.deleted? || !policy(@trip).manage_participants?
+              - if policy(@trip).manage_payments?
+                - reimbursement_title_id = "campsite-reimbursement-title-#{campsite.id}"
+                %section.campsite-fee-summary{aria: { labelledby: reimbursement_title_id }}
+                  %h4{id: reimbursement_title_id} Campsite Registration & Reimbursements
+                  = render "registration_reimbursement_status", trip: @trip, campsite: campsite, users: @users
+              = render "campsite_signup_mode", trip: @trip, campsite: campsite
     - else
       .empty-state
         %p No campsites have been added to this trip yet.

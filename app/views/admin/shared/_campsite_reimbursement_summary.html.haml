@@ -1,0 +1,35 @@
+- reimbursement_date = campsite.reimbursement_completed_at&.strftime("%b %-d, %Y")
+%dl.details-list.transaction-details-list
+  %div
+    %dt Site Name
+    %dd= campsite.campground.name
+  %div
+    %dt Site Number
+    %dd= campsite.site_number
+  %div
+    %dt Registered By
+    %dd= campsite.registered_by&.full_name || "None"
+  %div
+    %dt Fees Paid
+    %dd= format_cents(attempt&.amount_cents || campsite.registration_fee_cents)
+  %div
+    %dt Reimbursed
+    %dd= campsite.registration_reimbursed? ? "Yes" : (attempt&.status_label || "No")
+  - if reimbursement_date
+    %div
+      %dt Date of Reimbursement
+      %dd= reimbursement_date
+  - unless attempt&.automated?
+    %div
+      %dt Reimbursed By
+      %dd= attempt&.manual_sender_name || campsite.registration_reimbursed_by&.full_name || "None"
+  %div
+    %dt Reimbursement Method
+    %dd= reimbursement_payment_method_label(campsite, attempt: attempt)
+  %div
+    %dt Recorded By
+    %dd= attempt&.initiator_name || campsite.registration_reimbursement_recorded_by&.full_name || "None"
+  - if can_reimburse && !attempt&.automated?
+    %div
+      %dt Notes
+      %dd= attempt&.manual_notes.presence || campsite.registration_reimbursement_notes.presence || "None"

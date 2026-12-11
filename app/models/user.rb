@@ -7,6 +7,8 @@ class User < ApplicationRecord
 
   has_secure_password validations: false
 
+  has_one :payout_destination, dependent: :destroy
+
   has_many :coordinated_trips,
     class_name: "Trip",
     foreign_key: :campsite_coordinator_id,
@@ -148,6 +150,8 @@ class User < ApplicationRecord
     transaction do
       coordinated_trips.update_all(campsite_coordinator_id: nil, updated_at: Time.current)
       registered_campsites.update_all(registered_by_id: nil, updated_at: Time.current)
+      Campsite.where(registration_reimbursed_by_id: id).update_all(registration_reimbursed_by_id: nil)
+      Campsite.where(registration_reimbursement_recorded_by_id: id).update_all(registration_reimbursement_recorded_by_id: nil)
       campsite_signups.destroy_all
       day_trip_signups.destroy_all
       class_signups.destroy_all

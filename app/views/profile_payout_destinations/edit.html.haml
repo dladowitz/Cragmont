@@ -1,0 +1,24 @@
+- content_for :body_class, "profile-edit-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel(class: "payout-destination-panel") do
+    .panel-header
+      %h1 Reimbursement Account
+    = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form" do |form|
+      - consent_error = @destination.errors[:consent].first
+      = render "shared/payout_destination_fields", form: form
+      .field
+        = form.label :consent, class: "checkbox-field" do
+          = form.check_box :consent, required: true,
+            aria: {invalid: consent_error.present?, describedby: ("payout-consent-error" if consent_error)}
+          %span
+            I checked that this account is mine. I agree to receive Cragmont reimbursements here and to receive related emails or text messages from PayPal or Venmo.
+            = required_marker
+        - if consent_error
+          %p#payout-consent-error.payout-field-error{role: "alert"}= consent_error
+      = ui_actions(kind: :form) do
+        = ui_submit form, "Confirm destination", variant: :primary
+        = ui_link "Cancel", profile_path, variant: :secondary
+    - if @destination.persisted?
+      = form_with url: profile_payout_destination_path, method: :delete, class: "admin-form payout-destination-remove" do |form|
+        = ui_submit form, "Remove payout destination", variant: :danger_secondary

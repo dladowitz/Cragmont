@@ -2,7 +2,7 @@
 = render "shared/public_header"
 %main.public-main
   = ui_panel do
-    .panel-header.user-detail-header
+    .panel-header.profile-panel-header.user-detail-header
       %div
         %h1= @user.full_name
         %dl.details-list
@@ -25,13 +25,23 @@
       = ui_actions do
         = ui_link "Edit profile", edit_profile_path, variant: :secondary
   = ui_panel do
+    .panel-header.profile-panel-header
+      %div
+        %h2 Reimbursement Account
+        %p.muted Allows Cragmont to send you reimbursement payments for things like campsite registration fees.
+        - if (destination = @user.payout_destination)
+          %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.identifier}"
+        - else
+          %p.muted Choose where Cragmont should send your campsite reimbursements.
+      = ui_link "Manage reimbursement account", edit_profile_payout_destination_path, variant: :secondary
+  = ui_panel do
     %h2 Trips and Transactions
     = render "shared/user_trip_history",
       rows: @trip_history_rows,
       empty_message: "No trip signups yet.",
       public_table: true
   = ui_panel do
-    .panel-header
+    .panel-header.profile-panel-header
       %div
         %h2 Inbox
         %p.muted View your help requests and replies from the Cragmont admins.

@@ -1,0 +1,19 @@
+= render "admin/shared/header", title: "Edit reimbursement account"
+
+= ui_panel(class: "payout-destination-panel") do
+  .panel-header
+    %div
+      %h2 Reimbursement Account
+      %p= @user.full_name
+  = form_with model: @destination, url: admin_user_payout_destination_path(@user), method: :patch, class: "admin-form" do |form|
+    = render "shared/payout_destination_fields", form: form
+    = ui_actions(kind: :form) do
+      = ui_submit form, "Save reimbursement account", variant: :primary
+      = ui_link "Cancel", admin_user_path(@user), variant: :secondary
+  - if @destination.persisted?
+    = form_with url: admin_user_payout_destination_path(@user), method: :delete,
+      class: "admin-form payout-destination-remove",
+      data: { turbo_confirm: "Remove this reimbursement account?" } do |form|
+      = ui_submit form, "Remove reimbursement account", variant: :danger_secondary
+  - if @user.email.present?
+    %p.muted.payout-destination-email-note The member will receive an email if you change or remove their reimbursement account.

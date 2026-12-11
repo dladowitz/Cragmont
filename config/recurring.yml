@@ -19,6 +19,9 @@ production:
   refresh_album_covers:
     class: AlbumCoverRefreshJob
     schedule: every day at 4am
+  reconcile_paypal_payouts:
+    class: PaypalPayoutReconciliationJob
+    schedule: every 15 minutes
 
 staging:
   clear_solid_queue_finished_jobs:
@@ -30,3 +33,6 @@ staging:
   refresh_album_covers:
     class: AlbumCoverRefreshJob
     schedule: every day at 4am
+  reconcile_paypal_payouts:
+    class: PaypalPayoutReconciliationJob
+    schedule: every 15 minutes

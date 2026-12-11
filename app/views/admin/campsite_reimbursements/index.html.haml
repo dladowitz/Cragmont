@@ -9,13 +9,12 @@
   = form_with url: admin_campsite_reimbursements_path, method: :get, class: "campsite-reimbursement-filter-form", data: { turbo: false } do
     = hidden_field_tag :filters, "1"
     .form-field
-      = label_tag :reimbursement_status, "View campsites"
-      - filter_options = [["Unreimbursed", "unreimbursed"], ["Reimbursed", "reimbursed"], ["All campsites", "all"]]
+      = label_tag :reimbursement_status, "View Reimbursements"
+      - filter_options = [["Unreimbursed", "unreimbursed"], ["Reimbursed", "reimbursed"], ["All reimbursements", "all"]]
       - selected_filter = @selected_reimbursement_filters.include?("all") ? "all" : @selected_reimbursement_filters.sort.join(",")
       - filter_options << ["Unreimbursed or reimbursed", selected_filter] if selected_filter.include?(",")
-      = select_tag "reimbursement_status[]", options_for_select(filter_options, selected_filter), id: "reimbursement_status"
+      = select_tag "reimbursement_status[]", options_for_select(filter_options, selected_filter), id: "reimbursement_status", onchange: "this.form.requestSubmit()"
     .campsite-reimbursement-filter-actions
-      = ui_submit_tag "Apply", variant: :primary
       = ui_button "Download CSV Report", type: "submit", name: "format", value: "csv", variant: :secondary
 
   - if @campsites_by_trip.any?
@@ -46,14 +45,19 @@
                     %td{role: "cell", "data-label" => "Registered by"}= campsite.registered_by&.full_name || "None"
                     %td{role: "cell", "data-label" => "Fees paid"}= format_cents(campsite.registration_fee_cents)
                     %td{role: "cell", "data-label" => "Reimbursed"}
-                      - if campsite.registration_reimbursed?
-                        Yes
-                      - else
-                        .campsite-reimbursement-status
-                          %span No
-                          - if policy(trip).manage_payments?
-                            = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: @users, trigger_label: "Record Reimbursement", return_to: "campsite_reimbursements", reimbursement_filters: @selected_reimbursement_filters
-                    %td{role: "cell", "data-label" => "Reimbursed on"}= campsite.registration_reimbursed_at&.strftime("%b %-d, %Y") || "—"
+                      .campsite-reimbursement-status
+                        - unless campsite.reimbursement_attempt
+                          - if campsite.registration_reimbursed? && campsite.registration_reimbursement_method.present?
+                            %p
+                              Reimbursed - Manually Sent
+                              %br
+                              %span.muted= "· #{campsite.registration_reimbursement_method_label}"
+                          - elsif campsite.registration_reimbursed?
+                            %span Yes
+                          - else
+                            %span.campsite-not-reimbursed Not Reimbursed
+                        = render "admin/shared/campsite_reimbursement_actions", trip: trip, campsite: campsite, users: @users, trigger_label: "Record External Reimbursement", return_to: "campsite_reimbursements", reimbursement_filters: @selected_reimbursement_filters
+                    %td{role: "cell", "data-label" => "Reimbursed on"}= campsite.reimbursement_completed_at&.strftime("%b %-d, %Y") || "—"
   - else
     .empty-state
       - if @selected_reimbursement_filters == [ "unreimbursed" ]

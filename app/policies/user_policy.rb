@@ -1,6 +1,6 @@
 class UserPolicy < ApplicationPolicy
   def index?
-    super_admin?
+    manage_reimbursement_account?
   end
 
   def show?
@@ -21,5 +21,9 @@ class UserPolicy < ApplicationPolicy
 
   def assign_roles?
     super_admin?
+  end
+
+  def manage_reimbursement_account?
+    global_finance_admin?
   end
 end

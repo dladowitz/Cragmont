@@ -48,7 +48,7 @@ class Admin::UsersController < Admin::BaseController
     authorize @user
 
     if @user.destroy
-      redirect_to admin_users_path, notice: "User was deleted.", status: :see_other
+      redirect_to admin_users_path, flash: { danger: "User was deleted." }, status: :see_other
     else
       redirect_to admin_user_path(@user),
         alert: "User cannot be deleted while assigned to trips.",

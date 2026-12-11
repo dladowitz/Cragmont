@@ -85,7 +85,7 @@ class TripRevenueSummary
   end
 
   def campsite_registration_fee_lines
-    @campsite_registration_fee_lines ||= trip.campsites.includes(:campground).order(:arrival_date, :site_number).map do |campsite|
+    @campsite_registration_fee_lines ||= trip.campsites.includes(:campground, campsite_reimbursement: :attempts).order(:arrival_date, :site_number).map do |campsite|
       RegistrationFeeLine.new(campsite: campsite, fee_cents: campsite.registration_fee_cents)
     end
   end

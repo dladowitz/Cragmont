@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_120200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -70,6 +70,71 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120200) do
     t.index ["assigned_campsite_signup_id"], name: "index_parking_spots_on_assigned_signup", unique: true, where: "(assigned_campsite_signup_id IS NOT NULL)"
     t.index ["campsite_id", "position"], name: "index_campsite_parking_spots_on_campsite_id_and_position", unique: true
     t.index ["campsite_id"], name: "index_campsite_parking_spots_on_campsite_id"
+  end
+
+  create_table "campsite_reimbursement_attempts", force: :cascade do |t|
+    t.bigint "campsite_reimbursement_id", null: false
+    t.bigint "recipient_id"
+    t.bigint "initiated_by_id"
+    t.bigint "manual_sender_id"
+    t.string "recipient_name"
+    t.string "initiator_name"
+    t.string "manual_sender_name"
+    t.string "trip_name", null: false
+    t.string "site_label", null: false
+    t.integer "amount_cents", null: false
+    t.string "currency", default: "USD", null: false
+    t.string "source", null: false
+    t.string "method", null: false
+    t.string "status", null: false
+    t.text "destination_identifier"
+    t.datetime "destination_confirmed_at"
+    t.string "paypal_environment"
+    t.string "sender_batch_id"
+    t.string "sender_item_id"
+    t.string "request_id"
+    t.string "provider_batch_id"
+    t.string "provider_item_id"
+    t.string "provider_transaction_id"
+    t.string "provider_status"
+    t.integer "provider_fee_cents"
+    t.string "failure_code"
+    t.string "provider_debug_id"
+    t.datetime "submitted_at"
+    t.datetime "last_submitted_at"
+    t.datetime "completed_at"
+    t.string "manual_reference"
+    t.text "manual_notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["campsite_reimbursement_id"], name: "index_reimbursement_attempts_on_reimbursement"
+    t.index ["campsite_reimbursement_id"], name: "index_reimbursement_attempts_on_single_payment", unique: true, where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'processing'::character varying, 'unclaimed'::character varying, 'held'::character varying, 'blocked'::character varying, 'succeeded'::character varying])::text[]))"
+    t.index ["initiated_by_id"], name: "index_campsite_reimbursement_attempts_on_initiated_by_id"
+    t.index ["manual_sender_id"], name: "index_campsite_reimbursement_attempts_on_manual_sender_id"
+    t.index ["provider_batch_id"], name: "index_reimbursement_attempts_on_provider_batch_id", unique: true
+    t.index ["provider_item_id"], name: "index_reimbursement_attempts_on_provider_item_id", unique: true
+    t.index ["recipient_id"], name: "index_campsite_reimbursement_attempts_on_recipient_id"
+    t.index ["request_id"], name: "index_reimbursement_attempts_on_request_id", unique: true
+    t.index ["sender_batch_id"], name: "index_reimbursement_attempts_on_sender_batch_id", unique: true
+    t.index ["sender_item_id"], name: "index_reimbursement_attempts_on_sender_item_id", unique: true
+    t.index ["source", "status"], name: "index_reimbursement_attempts_on_source_status"
+    t.check_constraint "amount_cents >= 0 AND currency::text = 'USD'::text", name: "campsite_reimbursement_usd_amount"
+  end
+
+  create_table "campsite_reimbursement_notices", force: :cascade do |t|
+    t.bigint "campsite_reimbursement_attempt_id", null: false
+    t.string "status", null: false
+    t.datetime "delivered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["campsite_reimbursement_attempt_id", "status"], name: "index_reimbursement_notices_on_attempt_status", unique: true
+  end
+
+  create_table "campsite_reimbursements", force: :cascade do |t|
+    t.bigint "campsite_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["campsite_id"], name: "index_campsite_reimbursements_on_campsite_id", unique: true
   end
 
   create_table "campsite_signup_minors", force: :cascade do |t|
@@ -335,6 +400,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120200) do
     t.datetime "updated_at", null: false
     t.text "website_url", null: false
     t.index ["name"], name: "index_partner_companies_on_name"
+  end
+
+  create_table "payout_destinations", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "wallet", null: false
+    t.text "identifier", null: false
+    t.datetime "confirmed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_payout_destinations_on_user_id", unique: true
   end
 
   create_table "resources", force: :cascade do |t|
@@ -720,6 +795,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120200) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "campsite_parking_spots", "campsite_signups", column: "assigned_campsite_signup_id"
   add_foreign_key "campsite_parking_spots", "campsites", on_delete: :cascade
+  add_foreign_key "campsite_reimbursement_attempts", "campsite_reimbursements"
+  add_foreign_key "campsite_reimbursement_attempts", "users", column: "initiated_by_id", on_delete: :nullify
+  add_foreign_key "campsite_reimbursement_attempts", "users", column: "manual_sender_id", on_delete: :nullify
+  add_foreign_key "campsite_reimbursement_attempts", "users", column: "recipient_id", on_delete: :nullify
+  add_foreign_key "campsite_reimbursement_notices", "campsite_reimbursement_attempts"
+  add_foreign_key "campsite_reimbursements", "campsites"
   add_foreign_key "campsite_signup_minors", "campsite_signups"
   add_foreign_key "campsite_signup_payment_refunds", "campsite_signup_payments"
   add_foreign_key "campsite_signup_payment_refunds", "users", column: "refunded_by_id"
@@ -746,6 +827,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_120200) do
   add_foreign_key "help_request_replies", "help_requests"
   add_foreign_key "help_request_replies", "users"
   add_foreign_key "help_requests", "users"
+  add_foreign_key "payout_destinations", "users", on_delete: :cascade
   add_foreign_key "resources", "users"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

@@ -38,13 +38,13 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
 
     assert_response :success
     assert_select "form.campsite-reimbursement-filter-form[data-turbo='false']", count: 1
-    assert_select "label[for='reimbursement_status']", text: "View campsites"
+    assert_select "label[for='reimbursement_status']", text: "View Reimbursements"
     assert_select "select[name='reimbursement_status[]']" do
       assert_select "option[value='unreimbursed'][selected]"
       assert_select "option[value='reimbursed']:not([selected])"
-      assert_select "option[value='all']:not([selected])", text: "All campsites"
+      assert_select "option[value='all']:not([selected])", text: "All reimbursements"
     end
-    assert_select ".campsite-reimbursement-filter-actions input[type='submit'][value='Apply']", count: 1
+    assert_select ".campsite-reimbursement-filter-form input[type='submit']", count: 0
     assert_select ".campsite-reimbursement-filter-actions button[type='submit'][name='format'][value='csv']", text: "Download CSV Report", count: 1
     assert_select "#campsite-reimbursement-#{campsites(:yosemite_a).id}", count: 1
     assert_select "#campsite-reimbursement-#{campsites(:yosemite_b).id}", count: 0
@@ -73,7 +73,7 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
       assert_select "td", text: "A12"
       assert_select "td", text: "Alex Rivera"
       assert_select "td", text: "$84.25"
-      assert_select "td", text: /No/
+      assert_select "td[data-label='Reimbursed'] span", text: "Not Reimbursed"
       assert_select "td", text: "—"
     end
     assert_select "#campsite-reimbursement-#{campsites(:yosemite_b).id}" do
@@ -81,7 +81,7 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
       assert_select "td", text: "$0.00"
     end
     assert_select "#campsite-reimbursement-#{campsites(:jtree_a).id}" do
-      assert_select "td", text: "Yes"
+      assert_select "td[data-label='Reimbursed']", text: /Reimbursed - Manually Sent\s+· Venmo/
       assert_select "td", text: "Aug 18, 2026"
     end
     assert_select "#campsite-reimbursement-trip-#{trips(:jtree).id} h3", text: "Joshua Tree Winter"
@@ -147,7 +147,10 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
       "Registered by",
       "Fees paid",
       "Reimbursed",
-      "Reimbursed On"
+      "Reimbursed On",
+      "Payout Status",
+      "Payout Method",
+      "Payout Fee"
     ], report.headers
     assert_equal 1, report.size
     assert_equal "Joshua Tree Winter", report.first["Trip"]
@@ -168,7 +171,7 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
     assert_operator response.body.index("campsite-reimbursement-#{campsites(:yosemite_a).id}"), :<, response.body.index("campsite-reimbursement-#{campsites(:yosemite_b).id}")
   end
 
-  test "coordinator sees every outstanding campsite but can record only for assigned trips" do
+  test "coordinator can view outstanding campsites but cannot record reimbursements" do
     coordinator = create_user!("coordinator-reimbursements@example.com")
     trips(:yosemite).update!(campsite_coordinator: coordinator)
     campsites(:jtree_a).update!(
@@ -184,10 +187,10 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
 
     assert_response :success
     assert_select "#campsite-reimbursement-#{campsites(:yosemite_a).id}" do
-      assert_select "button", text: "Record Reimbursement", count: 1
+      assert_select "button.record-external-reimbursement-button", count: 0
     end
     assert_select "#campsite-reimbursement-#{campsites(:jtree_a).id}" do
-      assert_select "button", text: "Record Reimbursement", count: 0
+      assert_select "button.record-external-reimbursement-button", count: 0
     end
   end
 
@@ -209,8 +212,8 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
       reimbursement_status: %w[unreimbursed reimbursed]
     )
     campsite = campsites(:yosemite_a).reload
-    assert_equal Date.new(2026, 9, 4), campsite.registration_reimbursed_at.to_date
-    assert_equal users(:alex), campsite.registration_reimbursement_recorded_by
+    assert_equal Date.new(2026, 9, 4), campsite.reimbursement_completed_at.to_date
+    assert_equal users(:alex), campsite.reimbursement_attempt.initiated_by
     assert_equal "On belay! Campsite reimbursement was recorded.", flash[:notice]
   end
 

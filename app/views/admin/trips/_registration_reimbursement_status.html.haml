@@ -1,53 +1,41 @@
-- reimbursement_date = campsite.registration_reimbursed_at&.strftime("%b %-d, %Y")
+- reimbursement_date = campsite.reimbursement_completed_at&.strftime("%b %-d, %Y")
+- attempt = campsite.reimbursement_attempt
+- registrant = campsite.registered_by
+- can_edit_registration = !trip.deleted? && policy(trip).manage_campsites?
+.campsite-registration
+  %p
+    %strong Registration #:
+    - if campsite.registration_number.present?
+      = campsite.registration_number
+    - elsif can_edit_registration
+      = link_to "Update", edit_admin_trip_campsite_path(trip, campsite), class: "small-link"
+    - else
+      None
+  %p
+    %strong Registered by:
+    - if registrant
+      = registrant.full_name
+    - elsif can_edit_registration
+      = link_to "Update", edit_admin_trip_campsite_path(trip, campsite), class: "small-link"
+    - else
+      None
 %p.campsite-registration-fee-line
-  %strong Fees Paid:
-  = format_cents(campsite.registration_fee_cents)
-.campsite-registration-fee-line
+  %strong Registration cost:
+  = format_cents(campsite.registration_fee_cents).delete_suffix(".00")
+- if policy(User).manage_reimbursement_account?
+  - destination = registrant&.payout_destination
+  %p.payout-destination-value
+    %strong Reimbursement account:
+    - if destination&.confirmed_at
+      = "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.identifier}"
+    - else
+      No account set up.
+.campsite-reimbursement-line
   %strong Reimbursed:
   - if campsite.registration_reimbursed?
-    %div{"data-controller" => "modal"}
-      %button.small-link.reimbursement-status-link{"data-action" => "modal#open", type: "button"}= reimbursement_date
-      %dialog.signup-modal.campsite-registration-reimbursement-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
-        .signup-modal-content
-          %div
-            %h2 Campsite reimbursement
-            %p
-              = campsite.campground.name
-              site #{campsite.site_number}
-          %dl.details-list.transaction-details-list
-            %div
-              %dt Site Name
-              %dd= campsite.campground.name
-            %div
-              %dt Site Number
-              %dd= campsite.site_number
-            %div
-              %dt Registered By
-              %dd= campsite.registered_by&.full_name || "None"
-            %div
-              %dt Fees Paid
-              %dd= format_cents(campsite.registration_fee_cents)
-            %div
-              %dt Reimbursed
-              %dd Yes
-            %div
-              %dt Date of Reimbursement
-              %dd= reimbursement_date || "None"
-            %div
-              %dt Reimbursed By
-              %dd= campsite.registration_reimbursed_by&.full_name || "None"
-            %div
-              %dt Reimbursement Method
-              %dd= campsite.registration_reimbursement_method_label
-            %div
-              %dt Recorded By
-              %dd= campsite.registration_reimbursement_recorded_by&.full_name || "None"
-            %div
-              %dt Notes
-              %dd= campsite.registration_reimbursement_notes.presence || "None"
-          = ui_actions(kind: :form) do
-            = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")
-  - elsif !trip.deleted?
-    = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: users, trigger_label: "Record Now", return_to: nil, reimbursement_filters: []
+    = render "admin/shared/campsite_reimbursement_details", campsite: campsite, trigger_label: reimbursement_date, can_reimburse: policy(trip).reimburse_campsites?
   - else
-    Not reimbursed
+    .campsite-reimbursement-details
+      - unless attempt
+        %p Not reimbursed
+      = render "admin/shared/campsite_reimbursement_actions", trip: trip, campsite: campsite, users: users, trigger_label: "Record External Reimbursement", trip_panel: true, return_to: nil, reimbursement_filters: []

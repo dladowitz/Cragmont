@@ -1,0 +1,14 @@
+%div{data: { controller: "modal" }}
+  = ui_button "Delete user", variant: :danger, type: "button",
+    aria: { haspopup: "dialog", controls: "delete-user-dialog" }, data: { action: "modal#open" }
+  %dialog#delete-user-dialog.confirmation-modal.delete-user-modal{aria: { labelledby: "delete-user-title", describedby: "delete-user-description" },
+    data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+    .confirmation-modal-content
+      %h2#delete-user-title Delete this user?
+      %p#delete-user-description
+        This will permanently delete the account for
+        %strong #{user.full_name}.
+      = form_with url: admin_user_path(user), method: :delete do |form|
+        = ui_actions(kind: :form) do
+          = ui_button "Cancel", variant: :secondary, type: "button", autofocus: true, data: { action: "modal#close" }
+          = ui_submit form, "Delete user", variant: :danger

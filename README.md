@@ -2,6 +2,7 @@
 
 For new pages and UI changes, see the [design language and UX decisions](docs/design-language.md).
 For report editing, automatic album publication, the session API, and migrations, see [trip reports](docs/trip-reports.md).
+For PayPal setup and the finance workflow, see [campsite reimbursements](docs/campsite-payouts.md).
 
 
 

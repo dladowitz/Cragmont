@@ -1,0 +1,8 @@
+Hi <%= @user.first_name %>,
+
+Your Cragmont payout information was updated.
+
+<%= @payment_method %>: <%= @identifier %>
+
+Use this link if you need to correct your reimbursement account details.
+<%= edit_profile_payout_destination_url %>

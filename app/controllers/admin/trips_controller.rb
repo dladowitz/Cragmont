@@ -32,7 +32,8 @@ class Admin::TripsController < Admin::BaseController
       @campsites = @trip.campsites
         .includes(
           :campground,
-          :registered_by,
+          { registered_by: :payout_destination },
+          { campsite_reimbursement: :attempts },
           :registration_reimbursed_by,
           :registration_reimbursement_recorded_by,
           { parking_spots: { assigned_campsite_signup: [ :user, { campsite: :campground } ] } },

@@ -1,0 +1,24 @@
+%h1= @status == "succeeded" ? "Your reimbursement was paid" : "Update on your reimbursement"
+
+%p Campsite reimbursement for #{@attempt.trip_name}, #{@attempt.site_label}.
+
+%p
+  %strong Payment status:
+  = @status.humanize
+  %br/
+  %strong Amount:
+  = format_cents(@attempt.amount_cents)
+  %br/
+  %strong Payment method:
+  = @attempt.method_label
+
+- case @status
+- when "succeeded"
+  %p You can find the payment in your #{@attempt.method_label} account.
+- when "unclaimed"
+  %p Check your #{@attempt.method_label} account for the payout. If the payment is missing, contact the club so we can review it.
+- else
+  %p
+    Review your
+    = link_to "reimbursement account", profile_url
+    and contact the club before a replacement payment is sent.

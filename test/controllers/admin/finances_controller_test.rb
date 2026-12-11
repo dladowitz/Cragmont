@@ -13,7 +13,7 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", "Finances"
     assert_select ".finance-action-list a[href='#{admin_campsite_reimbursements_path}']", text: "Campsite Reimbursements"
     assert_select ".finance-action-list button[disabled]", text: "Trip Profitability — Coming soon"
-    assert_select ".finance-action-list button[disabled]", text: "TBD — Coming soon"
+    assert_select ".finance-action-list button[disabled]", text: "TBD — Coming soon", count: 0
   end
 
   test "finance and trip admins can view the finances hub" do

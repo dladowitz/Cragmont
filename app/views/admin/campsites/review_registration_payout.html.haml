@@ -1,0 +1,33 @@
+= render "admin/shared/header", title: "Review campsite payout"
+
+= ui_panel do
+  .panel-header
+    %div
+      %h2 Confirm reimbursement
+      - if PaypalPayoutsClient.environment == "sandbox"
+        %p.muted PayPal Sandbox. This sends a test payout.
+  %dl.details-list.transaction-details-list
+    %div
+      %dt Trip
+      %dd= @trip.name
+    %div
+      %dt Campsite
+      %dd= "#{@campsite.campground.name} site #{@campsite.site_number}"
+    %div
+      %dt Recipient
+      %dd= @campsite.registered_by.full_name
+    %div
+      %dt= PayoutDestination::WALLETS.fetch(@destination.wallet)
+      %dd.payout-destination-value= @destination.identifier
+    %div
+      %dt Reimbursement amount
+      %dd= format_cents(@campsite.registration_fee_cents)
+  = form_with url: send_registration_payout_admin_trip_campsite_path(@trip, @campsite), class: "admin-form" do |form|
+    = hidden_field_tag :payout_review_token, @payout_review_token
+    - if params[:return_to] == "campsite_reimbursements"
+      = hidden_field_tag :return_to, params[:return_to]
+      - Array(params[:reimbursement_status]).each do |status|
+        = hidden_field_tag "reimbursement_status[]", status, id: nil
+    = ui_actions(kind: :form, class: "payout-review-actions") do
+      = ui_submit form, "Send #{format_cents(@campsite.registration_fee_cents)}", variant: :primary
+      = ui_link "Cancel", @return_path, variant: :secondary

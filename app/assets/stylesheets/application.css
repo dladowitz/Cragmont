@@ -1158,11 +1158,12 @@ body.trip-show-page .public-liability-warning {
 
 .confirmed-signups-section,
 .admin-campsite-parking-section,
-.public-campsite-parking-section {
+.public-campsite-parking-section,
+.campsite-fee-summary,
+.campsite-signup-mode {
   padding: 16px;
-  border: 1px solid;
+  border: 1px solid #91d8bd;
   border-radius: 8px;
-  border-color: #91d8bd;
   background: #fff;
 }
 
@@ -1184,8 +1185,16 @@ body.trip-show-page .public-liability-warning {
 
 .confirmed-signups-section h4,
 .admin-campsite-parking-section h4,
-.public-campsite-parking-section h4 {
+.public-campsite-parking-section h4,
+.campsite-fee-summary > h4,
+.campsite-signup-mode > h4 {
   color: #006b12;
+}
+
+.admin-campsite-card .campsite-section-heading > h4,
+.admin-campsite-card .campsite-fee-summary > h4,
+.admin-campsite-card .campsite-signup-mode > h4 {
+  font-size: 1.25em;
 }
 
 .waitlisted-signups-section h4,
@@ -1408,6 +1417,10 @@ dialog.signup-modal.participant-contact-modal {
   overflow-wrap: anywhere;
 }
 
+.trip-title-date {
+  font-size: 1.25rem;
+}
+
 .trip-title-coordinator {
   grid-area: coordinator;
   display: flex;
@@ -1478,17 +1491,23 @@ body.trip-show-page .trip-resource-links {
 
 .trip-reimbursement-summary {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
   align-items: baseline;
   justify-content: flex-end;
-  margin-left: auto;
+  min-width: 0;
+  margin-inline-start: auto;
   color: var(--ink);
   text-align: right;
 }
 
+.trip-reimbursement-summary strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .trip-reimbursement-summary .status {
-  display: inline-block;
+  flex: none;
+  white-space: nowrap;
 }
 
 .trip-management-panel {
@@ -1500,15 +1519,13 @@ body.trip-show-page .trip-resource-links {
 }
 
 .trip-management-header {
-  margin-bottom: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .trip-management-header h2 {
-  margin-bottom: 0;
-}
-
-.trip-management-header p {
-  margin-bottom: 0;
+  margin: 0;
 }
 
 .trip-management-content {
@@ -1520,14 +1537,15 @@ body.trip-show-page .trip-resource-links {
 }
 
 .trip-management-actions {
-  flex: 1 1 640px;
+  flex: 1 1 max-content;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  min-width: 0;
 }
 
-.trip-management-reimbursement {
-  flex: 0 1 auto;
-  justify-content: flex-start;
-  margin-left: 0;
-  text-align: left;
+.trip-management-actions > .button {
+  min-width: 0;
+  padding-inline: clamp(12px, 1.4vw, 20px);
 }
 
 .trip-location-line {
@@ -1561,6 +1579,7 @@ body.trip-show-page .trip-resource-links {
   padding: 2px 7px;
   font-size: 0.82rem;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .hidden-delete-form {
@@ -1576,30 +1595,6 @@ body.trip-show-page .trip-resource-links {
   pointer-events: none;
 }
 
-.admin-campsite-card-header .table-actions > [data-controller="modal"]:first-child {
-  margin-right: 10px;
-  margin-left: 0;
-}
-
-.admin-campsite-card-header .campsite-registration {
-  align-self: start;
-  color: var(--muted);
-  display: grid;
-  gap: 6px;
-  grid-area: registration;
-  line-height: 1.35;
-  text-align: left;
-  white-space: normal;
-}
-
-.admin-campsite-card-header .campsite-registration p {
-  margin: 0;
-}
-
-.admin-campsite-card-header .campsite-registration .small-link {
-  font-size: 0.9rem;
-}
-
 .campsite-card-actions {
   display: grid;
   gap: 12px;
@@ -1611,56 +1606,122 @@ body.trip-show-page .trip-resource-links {
 .campsite-signup-mode {
   display: grid;
   gap: 8px;
-  justify-items: start;
-  white-space: normal;
 }
 
-.campsite-signup-mode p {
+.campsite-signup-mode-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.campsite-signup-mode-controls > [data-controller="modal"] {
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.campsite-signup-mode-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
-}
-
-.campsite-signup-mode .status {
-  margin-left: 4px;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .campsite-signup-mode-button {
   width: 100%;
-}
-
-.campsite-action-buttons {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.campsite-action-buttons.table-actions [data-controller="modal"] {
-  margin: 0;
-}
-
-.admin-campsite-card-header .campsite-action-buttons.table-actions > [data-controller="modal"]:first-child {
-  margin: 0;
+  min-width: 0;
+  white-space: normal;
 }
 
 .campsite-fee-summary {
   color: var(--muted);
   display: grid;
-  gap: 6px;
-  grid-area: fees;
-  align-self: start;
+  gap: 8px;
+  min-width: 0;
   line-height: 1.35;
-  text-align: left;
-  white-space: normal;
 }
 
-.campsite-fee-summary .campsite-registration-fee-line {
-  display: flex;
-  gap: 4px;
+.campsite-fee-summary > h4 {
+  margin: 0 0 2px;
+}
+
+.campsite-fee-summary .campsite-registration {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.campsite-reimbursement-line {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px;
   align-items: baseline;
+}
+
+.campsite-reimbursement-details {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.campsite-fee-summary p {
   margin: 0;
 }
 
-.campsite-fee-summary .admin-table-action-button {
-  font-size: 0.95rem;
+.campsite-reimbursement-buttons {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.campsite-fee-summary .campsite-reimbursement-buttons {
+  margin-top: 4px;
+}
+
+.campsite-reimbursement-buttons > .button,
+.campsite-reimbursement-buttons .record-external-reimbursement-button {
+  min-height: 36px;
+  padding: 7.5px 15px;
+  font-size: 0.75rem;
+}
+
+.campsite-reimbursement-buttons .record-external-reimbursement-button {
+  width: 100%;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .campsite-reimbursement-table .campsite-reimbursement-buttons > .button,
+  .campsite-reimbursement-table .record-external-reimbursement-button {
+    min-height: 44px;
+  }
+}
+
+.campsite-fee-summary .button.record-external-reimbursement-button {
+  border-color: color-mix(in srgb, var(--muted) 78%, var(--bg));
+  color: color-mix(in srgb, var(--muted) 94%, var(--bg));
+}
+
+.campsite-fee-summary .button.record-external-reimbursement-button:hover {
+  color: var(--muted);
+}
+
+@media (min-width: 761px) {
+  .campsite-reimbursement-details {
+    display: contents;
+  }
+
+  .campsite-reimbursement-details > * {
+    grid-column: 2;
+    justify-self: start;
+    min-width: 0;
+  }
+
+  .campsite-reimbursement-details > .campsite-reimbursement-buttons {
+    grid-column: 1 / -1;
+  }
 }
 
 .reimbursement-status-link {
@@ -1675,6 +1736,21 @@ body.trip-show-page .trip-resource-links {
 
 .reimbursement-status-link:hover {
   color: var(--accent-dark);
+}
+
+.campsite-reimbursement-details-trigger {
+  font-weight: 500;
+  text-align: left;
+  text-underline-offset: .2em;
+}
+
+.campsite-reimbursement-attempts {
+  display: grid;
+  gap: 16px;
+}
+
+.campsite-reimbursement-attempt h3 {
+  margin: 0 0 8px;
 }
 
 .disabled-tooltip {
@@ -1723,6 +1799,10 @@ body.trip-show-page .trip-resource-links {
 }
 
 .campsites-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   margin-bottom: 16px;
 }
 
@@ -1768,6 +1848,13 @@ body.trip-show-page .trip-resource-links {
   padding: 7px 12px;
   font-size: 0.75rem;
   line-height: 1.05;
+}
+
+.button.reservation-change-button,
+.button.campsite-signup-mode-button {
+  min-height: 32px;
+  padding: 4px 20px;
+  font-size: 0.75rem;
 }
 
 .admin-reservation-change-actions {
@@ -1999,10 +2086,10 @@ body.trip-show-page .trip-resource-links {
 
 .admin-campsite-card-header {
   display: grid;
-  grid-template-columns: minmax(330px, 1fr) minmax(260px, 0.8fr) minmax(190px, auto) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "heading heading heading actions"
-    "dates registration fees actions";
+    "heading actions"
+    "dates actions";
   column-gap: 18px;
   row-gap: 8px;
   align-items: start;
@@ -2014,6 +2101,7 @@ body.trip-show-page .trip-resource-links {
 
 .admin-campsite-card-header .date-pair {
   grid-area: dates;
+  font-size: 1.25em;
 }
 
 .campsite-card-header h3,
@@ -2026,8 +2114,8 @@ body.trip-show-page .trip-resource-links {
 }
 
 .admin-campsite-card-header h3 {
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: 1.4rem;
+  font-weight: 600;
 }
 
 .campsite-card-header p,
@@ -2046,12 +2134,12 @@ body.trip-show-page .trip-resource-links {
 .campsite-heading-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 4px 10px;
   align-items: baseline;
 }
 
 .campsite-heading-line p {
-  font-size: 0.95rem;
+  font-size: 1.2rem;
 }
 
 .campsite-card-summary .date-pair,
@@ -2151,6 +2239,33 @@ body.trip-show-page .trip-resource-links {
   padding-top: 2px;
 }
 
+.admin-campsite-card .campsite-participant-name,
+.admin-campsite-card .campsite-parking-spot-label {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+@media (min-width: 761px) {
+  .admin-campsite-card > .campsite-participant-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-campsite-card > .campsite-participant-groups > .confirmed-signups-section {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .admin-campsite-card > .campsite-participant-groups > :is(.admin-campsite-parking-section, .campsite-fee-summary) {
+    align-content: start;
+    min-width: 0;
+  }
+
+  .admin-campsite-card > .campsite-participant-groups > .campsite-signup-mode {
+    grid-column: 1;
+    min-width: 0;
+  }
+}
+
 .campsite-parking-section {
   display: grid;
   gap: 10px;
@@ -2171,8 +2286,19 @@ body.trip-show-page .trip-resource-links {
   margin: 0 0 10px;
 }
 
+.admin-campsite-card .confirmed-signups-section > .campsite-section-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.admin-campsite-card .confirmed-signups-section > .campsite-section-heading h4 {
+  margin: 0;
+}
+
 .admin-campsite-parking-section .campsite-section-heading h4,
-.public-campsite-parking-section .campsite-section-heading h4 {
+.public-campsite-parking-section .campsite-section-heading h4,
+.campsite-signup-mode > h4 {
   margin: 0;
 }
 
@@ -5302,6 +5428,12 @@ th {
   align-items: center;
 }
 
+.campsite-reimbursement-status .campsite-not-reimbursed {
+  color: var(--danger);
+  font-size: inherit;
+  font-weight: 500;
+}
+
 .campsite-reimbursement-table {
   display: table;
   min-width: 860px;
@@ -6121,7 +6253,8 @@ textarea {
   background: #ecf8f2;
 }
 
-.flash.alert {
+.flash.alert,
+.flash.danger {
   border: 1px solid #f4b6ae;
   background: #fff4f2;
 }
@@ -6211,6 +6344,10 @@ textarea {
   margin: 0;
 }
 
+.admin-trip-resources-panel > h2 {
+  margin: 0 0 8px;
+}
+
 .admin-trip-resources-panel .details-list > div {
   grid-template-columns: 180px minmax(0, 1fr);
   column-gap: 24px;
@@ -6248,6 +6385,10 @@ textarea {
   grid-template-columns: 84px max-content;
   gap: 10px;
   align-items: baseline;
+}
+
+:where(.admin-campsite-card-header) .date-pair > div {
+  grid-template-columns: 5.25em minmax(0, 1fr);
 }
 
 .date-pair dt {
@@ -7244,9 +7385,7 @@ textarea {
     grid-template-areas:
       "heading"
       "dates"
-      "registration"
-      "actions"
-      "fees";
+      "actions";
   }
 
   .campsite-card-actions {

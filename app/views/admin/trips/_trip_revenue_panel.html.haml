@@ -72,6 +72,7 @@
           %td{"data-label" => "Reason"}= line.reason
           %td{"data-label" => "Expense"}= "-#{format_cents(line.amount_cents)}"
       - summary.campsite_registration_fee_lines.each do |line|
+        - attempt = line.campsite.reimbursement_attempt
         %tr.trip-revenue-expense
           %td.admin-record-title
             %span.trip-revenue-line-label= line.campsite_label
@@ -100,19 +101,20 @@
                       %dd= line.campsite.registration_reimbursed? ? "Yes" : "No"
                     %div
                       %dt Date of Reimbursement
-                      %dd= line.campsite.registration_reimbursed_at&.strftime("%b %-d, %Y") || "None"
+                      %dd= line.campsite.reimbursement_completed_at&.strftime("%b %-d, %Y") || "None"
                     %div
                       %dt Reimbursed By
-                      %dd= line.campsite.registration_reimbursed_by&.full_name || "None"
+                      %dd= attempt&.manual_sender_name || line.campsite.registration_reimbursed_by&.full_name || "None"
                     %div
                       %dt Reimbursement Method
-                      %dd= line.campsite.registration_reimbursement_method_label
+                      %dd= reimbursement_payment_method_label(line.campsite, attempt: attempt)
                     %div
                       %dt Recorded By
-                      %dd= line.campsite.registration_reimbursement_recorded_by&.full_name || "None"
-                    %div
-                      %dt Notes
-                      %dd= line.campsite.registration_reimbursement_notes.presence || "None"
+                      %dd= attempt&.initiator_name || line.campsite.registration_reimbursement_recorded_by&.full_name || "None"
+                    - if policy(line.campsite.trip).reimburse_campsites?
+                      %div
+                        %dt Notes
+                        %dd= attempt&.manual_notes.presence || line.campsite.registration_reimbursement_notes.presence || "None"
                   = ui_actions(kind: :form) do
                     = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")
           %td

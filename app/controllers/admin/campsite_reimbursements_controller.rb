@@ -14,7 +14,8 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
     ordered_campsites = campsites
       .includes(
         :campground,
-        :registered_by,
+        { registered_by: :payout_destination },
+        { campsite_reimbursement: :attempts },
         :registration_reimbursed_by,
         :registration_reimbursement_recorded_by,
         trip: :campsite_coordinator
@@ -46,12 +47,27 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
   def filter_campsites(campsites)
     return campsites if @selected_reimbursement_filters.include?("all")
 
+    reimbursed = <<~SQL.squish
+      (EXISTS (
+        SELECT 1 FROM campsite_reimbursements r
+        JOIN campsite_reimbursement_attempts a ON a.campsite_reimbursement_id = r.id
+        WHERE r.campsite_id = campsites.id AND a.status = 'succeeded'
+      ) OR (
+        campsites.registration_reimbursed_at IS NOT NULL AND NOT EXISTS (
+          SELECT 1 FROM campsite_reimbursements r WHERE r.campsite_id = campsites.id
+        )
+      ))
+    SQL
     conditions = []
     if @selected_reimbursement_filters.include?("unreimbursed")
-      conditions << "(campsites.registration_fee_cents > 0 AND campsites.registration_reimbursed_at IS NULL)"
+      conditions << <<~SQL.squish
+        (NOT #{reimbursed} AND (campsites.registration_fee_cents > 0 OR EXISTS (
+          SELECT 1 FROM campsite_reimbursements r WHERE r.campsite_id = campsites.id
+        )))
+      SQL
     end
     if @selected_reimbursement_filters.include?("reimbursed")
-      conditions << "campsites.registration_reimbursed_at IS NOT NULL"
+      conditions << reimbursed
     end
 
     campsites.where(conditions.join(" OR "))
@@ -68,7 +84,10 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
         "Registered by",
         "Fees paid",
         "Reimbursed",
-        "Reimbursed On"
+        "Reimbursed On",
+        "Payout Status",
+        "Payout Method",
+        "Payout Fee"
       ]
 
       campsites.each do |campsite|
@@ -81,7 +100,10 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
           campsite.registered_by&.full_name || "None",
           format("%.2f", campsite.registration_fee_cents.to_i / 100.0),
           campsite.registration_reimbursed? ? "Yes" : "No",
-          campsite.registration_reimbursed_at&.to_date&.iso8601
+          campsite.reimbursement_completed_at&.to_date&.iso8601,
+          campsite.reimbursement_attempt&.status_label,
+          campsite.registration_reimbursement_method_label,
+          campsite.reimbursement_attempt&.provider_fee_cents&.then { |fee| format("%.2f", fee / 100.0) }
         ]
       end
     end

@@ -15,6 +15,23 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "new camping trip end-date picker starts on the selected start date" do
+    visit new_admin_trip_path(trip_type: "camping")
+
+    start_date = Date.current.next_month.beginning_of_month
+    later_end_date = start_date.next_month
+    page.execute_script("arguments[0].value = arguments[1]", find_field("Start date"), start_date.iso8601)
+    assert_field "End date", with: ""
+
+    find_field("End date").click
+    assert_field "End date", with: start_date.iso8601
+    find_field("End date").send_keys(:escape, :tab)
+
+    page.execute_script("arguments[0].value = arguments[1]", find_field("End date"), later_end_date.iso8601)
+    find_field("End date").click
+    assert_field "End date", with: later_end_date.iso8601
+  end
+
   test "admin records and navigation reflow without horizontal scrolling on small screens" do
     help_request = HelpRequest.create!(user: users(:sam), reason: "trip_help", subject: "Arriving late for the Yosemite climbing weekend",
       name: "Sam Lee", email: "a-long-participant-address@example.com", message: "Where should I meet the group?")
@@ -53,13 +70,24 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
           end
           find(".admin-trip-resources-panel").evaluate_script("this.scrollIntoView({block: 'start', behavior: 'instant'})")
           save_screenshot(Rails.root.join("tmp/screenshots/admin-resources-#{width}.png"))
-          links = all(".trip-management-actions > a")
+          links = all(".trip-management-actions > a", count: 6)
+          header = find(".trip-management-header").native.rect
+          heading = find(".trip-management-header h2").native.rect
+          reimbursement = find(".trip-management-header .trip-reimbursement-summary").native.rect
+          assert_operator heading.x + heading.width, :<, reimbursement.x
+          assert_operator reimbursement.y, :<, heading.y + heading.height
+          assert_in_delta header.x + header.width, reimbursement.x + reimbursement.width, 1
           if width <= 980
             assert_equal 1, links.map { |link| link.native.rect.x }.uniq.size
             assert_equal 1, links.map { |link| link.native.rect.width }.uniq.size
             assert_in_delta find(".trip-management-content").native.rect.width, links.first.native.rect.width, 1
             links.each { |link| assert_operator link.native.rect.height, :>=, 48 }
             assert_equal "0px", links.last.native.css_value("border-bottom-width")
+          else
+            assert_equal 1, links.map { |link| link.native.rect.y }.uniq.size
+            links.each do |link|
+              assert_operator link.evaluate_script("this.scrollWidth - this.clientWidth"), :<=, 1, "#{link.text} at #{width}px"
+            end
           end
           find(".trip-management-panel").evaluate_script("this.scrollIntoView({block: 'start', behavior: 'instant'})")
         else
@@ -127,16 +155,15 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     save_screenshot(Rails.root.join("tmp/screenshots/admin-mobile-filters.png"))
 
     visit admin_campsite_reimbursements_path
-    assert_selector :select, "View campsites", selected: "Unreimbursed"
-    select_field = find_field("View campsites")
+    assert_selector :select, "View Reimbursements", selected: "Unreimbursed"
+    select_field = find_field("View Reimbursements")
     assert_equal "48px", select_field.native.css_value("padding-right")
     assert_equal "calc(100% - 24px) 50%, calc(100% - 17px) 50%", select_field.native.css_value("background-position")
     save_screenshot(Rails.root.join("tmp/screenshots/admin-mobile-reimbursement-filter.png"))
-    select "All campsites", from: "View campsites"
-    click_button "Apply", exact: true
+    select "All reimbursements", from: "View Reimbursements"
     assert_current_path(/reimbursement_status(?:%5B%5D|\[\])=all/i)
     assert_selector "#campsite-reimbursement-#{campsites(:yosemite_b).id}"
-    find("#campsite-reimbursement-#{campsites(:yosemite_a).id}").click_button("Record Reimbursement")
+    find("#campsite-reimbursement-#{campsites(:yosemite_a).id}").click_button("Record External Reimbursement")
     within "dialog[open]" do
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
       [ 344, 390, 1440 ].each do |width|
@@ -153,16 +180,29 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
       click_button "Record Reimbursement"
     end
     assert_no_selector "dialog[open]"
-    assert_selector :select, "View campsites", selected: "All campsites"
-    assert_selector "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Reimbursed']", exact_text: "Yes"
-    assert_equal users(:sam), campsites(:yosemite_a).reload.registration_reimbursed_by
-    select "Reimbursed", from: "View campsites"
-    click_button "Apply", exact: true
+    assert_selector :select, "View Reimbursements", selected: "All reimbursements"
+    within "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Reimbursed']" do
+      assert_button "Reimbursed - Manually Sent", exact: true
+      assert_selector "span.muted", exact_text: "· Venmo"
+    end
+    assert_equal users(:sam), campsites(:yosemite_a).reload.reimbursement_attempt.manual_sender
+    select "Reimbursed", from: "View Reimbursements"
     # This record also exists on the old page. Wait for the submitted filter's
     # navigation before asking Chrome about nodes in the replacement document.
     assert_current_path(/reimbursement_status(?:%5B%5D|\[\])=reimbursed/i)
     assert_selector "#campsite-reimbursement-#{campsites(:yosemite_a).id}"
     assert_no_selector "#campsite-reimbursement-#{campsites(:yosemite_b).id}"
+    within "#campsite-reimbursement-#{campsites(:yosemite_a).id}" do
+      assert_no_link "Reimbursement history"
+      click_button "Reimbursed - Manually Sent", exact: true
+    end
+    within "dialog[open]" do
+      assert_text "Venmo - Manually Sent"
+      assert_selector "turbo-frame h3", text: "Payout details"
+      click_button "Close", exact: true
+    end
+    assert_current_path(/reimbursement_status(?:%5B%5D|\[\])=reimbursed/i)
+    assert_selector :select, "View Reimbursements", selected: "Reimbursed"
   end
 
   test "trip details email template preview fits a phone viewport" do

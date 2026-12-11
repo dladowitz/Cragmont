@@ -1,0 +1,34 @@
+- heading_id = "campsite-signup-mode-title-#{campsite.id}"
+%section.campsite-signup-mode{aria: { labelledby: heading_id }}
+  %h4{id: heading_id} Signup mode
+  .campsite-signup-mode-controls
+    %p.campsite-signup-mode-status
+      %strong Mode:
+      - if campsite.signups_locked?
+        = ui_badge("Waitlist", tone: :warning)
+      - else
+        = ui_badge("Normal", tone: :success)
+    - if !trip.deleted? && policy(trip).manage_campsites?
+      %div{"data-controller" => "modal"}
+        - if campsite.signups_locked?
+          = ui_button("Disable Waitlist Mode", variant: :secondary, class: "campsite-signup-mode-button", "data-action" => "modal#open", type: "button")
+          %dialog.confirmation-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
+            .confirmation-modal-content
+              %div
+                %h2 Disable Waitlist Mode for #{campsite.campground.name} site #{campsite.site_number}?
+                %p New participants or participants already on the trip waitlist will be able to claim open spaces directly.
+                %p The campsite will automatically return to waitlist mode when it fills again.
+              = ui_actions(kind: :form) do
+                = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
+                = ui_button_to "Disable Waitlist Mode", enable_direct_signups_admin_trip_campsite_path(trip, campsite), method: :patch, variant: :primary
+        - else
+          = ui_button("Use Waitlist Mode", variant: :secondary, class: "campsite-signup-mode-button", "data-action" => "modal#open", type: "button")
+          %dialog.confirmation-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
+            .confirmation-modal-content
+              %div
+                %h2 Use waitlist mode for #{campsite.campground.name} site #{campsite.site_number}?
+                %p Participants will need to join the trip waitlist instead of claiming open spaces directly.
+                %p Existing waitlist participants and their eligibility will not change.
+              = ui_actions(kind: :form) do
+                = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
+                = ui_button_to "Use Waitlist Mode", enable_waitlist_mode_admin_trip_campsite_path(trip, campsite), method: :patch, variant: :primary

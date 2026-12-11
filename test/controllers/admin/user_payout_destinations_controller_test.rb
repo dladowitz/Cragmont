@@ -1,0 +1,169 @@
+require "test_helper"
+require_relative "../../support/paypal_payout_test_helper"
+
+class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+  include PaypalPayoutTestHelper
+
+  setup do
+    @member = users(:sam)
+    @member.update!(member: true)
+    @finance = User.create!(first_name: "Finley", last_name: "Finance", email: "finance@example.test", password: "password")
+    assign_role(@finance, :finance_admin)
+  end
+
+  test "finance can find users and edit their reimbursement accounts without editing users" do
+    destination = @member.create_payout_destination!(wallet: "paypal", identifier: "old-wallet@example.test", confirmed_at: 1.day.ago)
+    log_in_as(@finance)
+
+    get admin_users_url
+    assert_response :success
+    assert_select "a[href='#{admin_user_path(@member)}']", text: @member.full_name
+    assert_select "a", text: "New user", count: 0
+    refute_includes response.body, destination.identifier
+
+    get admin_user_url(@member)
+    assert_response :success
+    assert_select ".payout-destination-value", text: "PayPal · old-wallet@example.test"
+    assert_select "a[href='#{edit_admin_user_payout_destination_path(@member)}']", text: "Manage reimbursement account"
+    assert_select "a", text: "Edit user", count: 0
+
+    get edit_admin_user_payout_destination_url(@member)
+    assert_response :success
+    assert_select "input[type=text][value='old-wallet@example.test']"
+
+    campsite = campsites(:yosemite_a)
+    campsite.update!(registered_by: @member, registration_fee: "84.25")
+    with_paypal_env do
+      payment = CampsiteReimbursementPayment.new(campsite, @finance)
+      _, token = payment.review
+      attempt = payment.queue!(token)
+      assert_enqueued_emails 1 do
+        patch admin_user_payout_destination_url(@member), params: { payout_destination: {
+          wallet: "paypal", identifier: " new-wallet@example.test ", confirmed_at: Time.current, user_id: @finance.id
+        } }
+      end
+      assert_redirected_to admin_user_url(@member)
+      assert_equal "new-wallet@example.test", destination.reload.identifier
+      assert_in_delta Time.current.to_f, destination.confirmed_at.to_f, 5
+      assert_nil @finance.payout_destination
+      assert_equal "old-wallet@example.test", attempt.reload.destination_identifier
+      refute_includes enqueued_jobs.last.fetch(:args).to_json, destination.identifier
+
+      other_campsite = campsites(:yosemite_b)
+      other_campsite.update!(registered_by: @member, registration_fee: "90")
+      other_payment = CampsiteReimbursementPayment.new(other_campsite, @finance)
+      assert_equal destination, other_payment.review.first
+
+      destination.update!(identifier: "later-wallet@example.test")
+      deliver_enqueued_emails
+      notification = ActionMailer::Base.deliveries.last
+      assert_equal [ @member.email ], notification.to
+      assert_equal "Your Cragmont payout information was updated", notification.subject
+      text = notification.text_part.body.decoded
+      assert_includes text, "PayPal: new-wallet@example.test"
+      assert_includes text, edit_profile_payout_destination_path
+      refute_includes text, "later-wallet@example.test"
+      html = Nokogiri::HTML(notification.html_part.body.decoded)
+      assert_includes html.css(".email-header").text, "Cragmont"
+      assert_includes html.css(".email-body").text, "new-wallet@example.test"
+      refute_includes html.css(".email-body").text, "later-wallet@example.test"
+      assert_equal "Edit reimbursement account", html.at_css("a[href$='#{edit_profile_payout_destination_path}']").text
+    end
+  end
+
+  test "super admins can add an account and unchanged or invalid edits keep consent" do
+    log_in_as(users(:alex))
+    patch admin_user_payout_destination_url(@member), params: {
+      payout_destination: { wallet: "venmo", identifier: "@new-wallet" }
+    }
+    assert_redirected_to admin_user_url(@member)
+    destination = @member.reload.payout_destination
+    assert_equal "@new-wallet", destination.identifier
+    assert destination.confirmed_at
+    destination.update!(confirmed_at: 1.day.ago)
+    confirmed_at = destination.confirmed_at
+
+    assert_no_enqueued_emails do
+      patch admin_user_payout_destination_url(@member), params: {
+        payout_destination: { wallet: "venmo", identifier: " @new-wallet " }
+      }
+      assert_redirected_to admin_user_url(@member)
+      assert_equal confirmed_at, destination.reload.confirmed_at
+
+      patch admin_user_payout_destination_url(@member), params: {
+        payout_destination: { wallet: "venmo", identifier: "new-wallet" }
+      }
+      assert_response :unprocessable_entity
+      assert_select "#payout-identifier-error"
+      assert_equal [ "@new-wallet", confirmed_at ], [ destination.reload.identifier, destination.confirmed_at ]
+    end
+  end
+
+  test "finance can remove a saved account without changing a queued payout" do
+    @member.create_payout_destination!(wallet: "paypal", identifier: "old-wallet@example.test", confirmed_at: Time.current)
+    log_in_as(@finance)
+
+    get edit_admin_user_payout_destination_url(@member)
+    assert_response :success
+    assert_select "form.payout-destination-remove[action='#{admin_user_payout_destination_path(@member)}'][data-turbo-confirm]" do
+      assert_select "input[name=_method][value=delete]"
+      assert_select "input[type=submit][value='Remove reimbursement account']"
+    end
+
+    campsite = campsites(:yosemite_a)
+    campsite.update!(registered_by: @member, registration_fee: "84.25")
+    with_paypal_env do
+      payment = CampsiteReimbursementPayment.new(campsite, @finance)
+      _, token = payment.review
+      attempt = payment.queue!(token)
+
+      assert_enqueued_emails 1 do
+        2.times do
+          delete admin_user_payout_destination_url(@member)
+          assert_response :see_other
+          assert_redirected_to admin_user_url(@member)
+        end
+      end
+      assert_nil @member.reload.payout_destination
+      assert_equal "old-wallet@example.test", attempt.reload.destination_identifier
+    end
+
+    deliver_enqueued_emails
+    notification = ActionMailer::Base.deliveries.last
+    assert_equal [ @member.email ], notification.to
+    assert_equal "Your Cragmont reimbursement account was removed", notification.subject
+    html = Nokogiri::HTML(notification.html_part.body.decoded)
+    assert_includes html.css(".email-header").text, "Cragmont"
+    assert_equal "Manage reimbursement account", html.at_css("a[href$='#{edit_profile_payout_destination_path}']").text
+    assert_includes notification.text_part.body.decoded, edit_profile_payout_destination_path
+
+    get edit_admin_user_payout_destination_url(@member)
+    assert_response :success
+    assert_select "form.payout-destination-remove", count: 0
+  end
+
+  test "other admins and members cannot see or modify another reimbursement account" do
+    destination = users(:alex).create_payout_destination!(wallet: "venmo", identifier: "@private-wallet", confirmed_at: Time.current)
+    assign_role(@member, :trip_admin)
+    log_in_as(@member)
+
+    get admin_user_url(users(:alex))
+    assert_response :success
+    refute_includes response.body, destination.identifier
+    assert_select "a", text: "Manage reimbursement account", count: 0
+    get edit_admin_user_payout_destination_url(users(:alex), format: :json)
+    assert_response :forbidden
+    patch admin_user_payout_destination_url(users(:alex), format: :json), params: {
+      payout_destination: { wallet: "venmo", identifier: "@other-wallet" }
+    }
+    assert_response :forbidden
+    delete admin_user_payout_destination_url(users(:alex), format: :json)
+    assert_response :forbidden
+    assert_equal "@private-wallet", destination.reload.identifier
+
+    delete session_url
+    get edit_admin_user_payout_destination_url(users(:alex))
+    assert_redirected_to new_session_url
+  end
+end
