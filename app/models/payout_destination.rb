@@ -1,8 +1,14 @@
 class PayoutDestination < ApplicationRecord
   WALLETS = { "venmo" => "Venmo", "paypal" => "PayPal" }.freeze
-  VENMO_RECIPIENT_TYPES = { "USER_HANDLE" => "Handle", "EMAIL" => "Email address", "PHONE" => "US mobile number" }.freeze
-  VENMO_HANDLE = /\A@?[A-Za-z0-9_-]{1,63}\z/
+  RECIPIENT_TYPES = {
+    "venmo" => { "USER_HANDLE" => "Handle", "EMAIL" => "Email address", "PHONE" => "US mobile number" }.freeze,
+    "paypal" => { "EMAIL" => "Email address", "PHONE" => "Phone number", "PAYPAL_ID" => "PayPal account ID" }.freeze
+  }.freeze
+  VENMO_HANDLE = /\A[A-Za-z0-9_-]{1,63}\z/
   US_PHONE = /\A(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?[2-9]\d{2}[ .-]?\d{4}\z/
+  INTERNATIONAL_PHONE = /\A\+[1-9]\d{1,14}\z/
+  PAYPAL_ID = /\A[2-9A-HJ-NP-Z]{13}\z/
+  PAYOUT_DETAILS = %w[wallet identifier venmo_recipient_type paypal_recipient_type].freeze
 
   belongs_to :user
   encrypts :identifier, key_provider: PayoutIdentifierEncryption
@@ -10,54 +16,69 @@ class PayoutDestination < ApplicationRecord
 
   normalizes :identifier, with: ->(value) { value.strip }
   normalizes :venmo_recipient_type, with: ->(value) { value.presence unless value == "USER_HANDLE" }
+  normalizes :paypal_recipient_type, with: ->(value) { value.presence unless value == "EMAIL" }
   before_validation :normalize_destination
   validates :wallet, inclusion: { in: WALLETS.keys, message: "Choose Venmo or PayPal." }
   validates :confirmed_at, presence: true
-  validates :venmo_recipient_type, inclusion: { in: VENMO_RECIPIENT_TYPES.keys, message: "Choose how to send to Venmo." }, allow_nil: true
+  validates :venmo_recipient_type, inclusion: { in: RECIPIENT_TYPES.fetch("venmo").keys, message: "Choose how to send to Venmo." }, allow_nil: true
+  validates :paypal_recipient_type, inclusion: { in: RECIPIENT_TYPES.fetch("paypal").keys, message: "Choose how to send to PayPal." }, allow_nil: true
   validate :identifier_matches_recipient_type
 
-  def self.recipient_type(wallet, venmo_recipient_type)
-    wallet == "venmo" ? (venmo_recipient_type || "USER_HANDLE") : "EMAIL"
+  def self.recipient_type(wallet, venmo_recipient_type:, paypal_recipient_type:)
+    wallet == "venmo" ? (venmo_recipient_type || "USER_HANDLE") : (paypal_recipient_type || "EMAIL")
   end
 
-  def self.normalize_us_phone(value)
-    return unless US_PHONE.match?(value)
+  def self.normalize_phone(value, wallet:)
+    return "+1#{value.delete('^0-9').last(10)}" if US_PHONE.match?(value)
+    return unless wallet == "paypal" && /\A\+[\d .()-]+\z/.match?(value)
 
-    "+1#{value.delete('^0-9').last(10)}"
+    phone = value.delete(" .()-")
+    phone if INTERNATIONAL_PHONE.match?(phone)
   end
 
-  def self.mask(identifier, wallet, venmo_recipient_type = nil)
+  def self.mask(identifier, type)
     return if identifier.blank?
 
-    case recipient_type(wallet, venmo_recipient_type)
+    case type
     when "USER_HANDLE"
       handle = identifier.delete_prefix("@")
       "@•••#{handle.last([ handle.length - 1, 3 ].min)}"
     when "PHONE"
       "•••-•••-#{identifier.last(4)}"
+    when "PAYPAL_ID"
+      "•••#{identifier.last(4)}"
     else
       "#{identifier.first}•••@•••"
     end
   end
 
   def masked_identifier
-    self.class.mask(identifier, wallet, venmo_recipient_type)
+    self.class.mask(identifier, recipient_type)
   end
 
   def recipient_type
-    self.class.recipient_type(wallet, venmo_recipient_type)
+    self.class.recipient_type(wallet, venmo_recipient_type:, paypal_recipient_type:)
+  end
+
+  def identifier_for_payout
+    recipient_type == "USER_HANDLE" ? identifier.delete_prefix("@") : identifier
   end
 
   def payout_details_changed?
-    will_save_change_to_wallet? || will_save_change_to_identifier? ||
-      (wallet == "venmo" && will_save_change_to_venmo_recipient_type?)
+    changes_to_save.keys.intersect?(PAYOUT_DETAILS)
+  end
+
+  def saved_change_to_payout_details?
+    saved_changes.keys.intersect?(PAYOUT_DETAILS)
   end
 
   private
 
   def normalize_destination
     self.venmo_recipient_type = nil unless wallet == "venmo"
-    self.identifier = self.class.normalize_us_phone(identifier) || identifier if recipient_type == "PHONE"
+    self.paypal_recipient_type = nil unless wallet == "paypal"
+    self.identifier = self.class.normalize_phone(identifier, wallet:) || identifier if recipient_type == "PHONE"
+    self.identifier = identifier&.tr("a-z", "A-Z") if recipient_type == "PAYPAL_ID"
   end
 
   def identifier_matches_recipient_type
@@ -66,13 +87,17 @@ class PayoutDestination < ApplicationRecord
     case recipient_type
     when "USER_HANDLE"
       pattern = VENMO_HANDLE
-      message = "Enter a Venmo handle, like @ahonnold or ahonnold."
+      message = "Enter your Venmo handle without the @ symbol, like ahonnold."
     when "EMAIL"
       pattern = URI::MailTo::EMAIL_REGEXP
       message = wallet == "venmo" ? "Enter the email address for your Venmo account." : "Enter the email address for your PayPal account."
     when "PHONE"
-      pattern = US_PHONE
-      message = "Enter a US mobile number, like (415) 555-0123."
+      pattern = wallet == "venmo" ? US_PHONE : INTERNATIONAL_PHONE
+      message = wallet == "venmo" ? "Enter a US mobile number, like (415) 555-0123." :
+        "Enter a phone number from your PayPal account. Include the country code for numbers outside the US."
+    when "PAYPAL_ID"
+      pattern = PAYPAL_ID
+      message = "Enter the 13-character account ID from your PayPal account."
     else
       return
     end

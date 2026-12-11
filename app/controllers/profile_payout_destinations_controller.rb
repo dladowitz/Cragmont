@@ -21,7 +21,7 @@ class ProfilePayoutDestinationsController < ApplicationController
     if @destination.errors.any?
       render :edit, status: :unprocessable_entity
     else
-      notify_change if @destination.saved_change_to_identifier? || @destination.saved_change_to_wallet? || @destination.saved_change_to_venmo_recipient_type?
+      notify_change if @destination.saved_change_to_payout_details?
       redirect_to profile_path, notice: "Your payout destination was confirmed."
     end
   end
@@ -42,7 +42,7 @@ class ProfilePayoutDestinationsController < ApplicationController
   end
 
   def destination_params
-    params.require(:payout_destination).permit(:wallet, :identifier, :venmo_recipient_type, :consent)
+    params.require(:payout_destination).permit(:wallet, :identifier, :venmo_recipient_type, :paypal_recipient_type, :consent)
   end
 
   def notify_change

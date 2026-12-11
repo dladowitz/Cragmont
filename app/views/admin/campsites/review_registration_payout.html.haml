@@ -6,6 +6,8 @@
       %h2 Confirm reimbursement
       - if PaypalPayoutsClient.environment == "sandbox"
         %p.muted PayPal Sandbox. This sends a test payout.
+      - if (sandbox_warning = PaypalPayoutsClient.sandbox_warning(@destination.wallet, @destination.recipient_type))
+        %p#payout-sandbox-warning.payout-sandbox-warning.warning-status= sandbox_warning
   %dl.details-list.transaction-details-list
     %div
       %dt Trip
@@ -17,11 +19,10 @@
       %dt Recipient
       %dd= @campsite.registered_by.full_name
     %div
-      - if @destination.wallet == "venmo"
-        %dt= "Venmo · #{PayoutDestination::VENMO_RECIPIENT_TYPES.fetch(@destination.recipient_type)}"
-      - else
-        %dt PayPal
-      %dd.payout-destination-value= @destination.identifier
+      - wallet_name = PayoutDestination::WALLETS.fetch(@destination.wallet)
+      - type_label = PayoutDestination::RECIPIENT_TYPES.fetch(@destination.wallet).fetch(@destination.recipient_type)
+      %dt= "#{wallet_name} · #{type_label}"
+      %dd.payout-destination-value= @destination.identifier_for_payout
     %div
       %dt Reimbursement amount
       %dd= format_cents(@campsite.registration_fee_cents)

@@ -1,5 +1,4 @@
 - wallet_error = form.object.errors[:wallet].first
-- recipient_type_error = form.object.errors[:venmo_recipient_type].first
 - identifier_error = form.object.errors[:identifier].first
 %fieldset.radio-field.payout-wallet-options{aria: {invalid: ("true" if wallet_error), describedby: ("payout-wallet-error" if wallet_error)}}
   %legend
@@ -11,17 +10,23 @@
       = name
   - if wallet_error
     %p#payout-wallet-error.payout-field-error{role: "alert"}= wallet_error
-.field.payout-venmo-recipient-type
-  = required_label form, :venmo_recipient_type, "Venmo recipient type"
-  = form.select :venmo_recipient_type, PayoutDestination::VENMO_RECIPIENT_TYPES.invert, { selected: form.object.venmo_recipient_type || "USER_HANDLE" },
-    { required: true, aria: { invalid: ("true" if recipient_type_error), describedby: ("payout-venmo-type-error" if recipient_type_error) } }
-  - if recipient_type_error
-    %p#payout-venmo-type-error.payout-field-error{role: "alert"}= recipient_type_error
+- PayoutDestination::RECIPIENT_TYPES.each do |wallet, types|
+  - field = "#{wallet}_recipient_type"
+  - recipient_type_error = form.object.errors[field].first
+  - error_id = "payout-#{wallet}-type-error"
+  .field{class: "payout-#{wallet}-recipient-type"}
+    = required_label form, field, "#{PayoutDestination::WALLETS.fetch(wallet)} recipient type"
+    = form.select field, types.invert, { selected: form.object.public_send(field) || types.keys.first },
+      { required: true, aria: { invalid: ("true" if recipient_type_error), describedby: (error_id if recipient_type_error) } }
+    - if (sandbox_warning = PaypalPayoutsClient.sandbox_warning(wallet, "PHONE"))
+      %p.payout-sandbox-warning.warning-status{id: "payout-#{wallet}-sandbox-warning", role: "status"}= sandbox_warning
+    - if recipient_type_error
+      %p.payout-field-error{id: error_id, role: "alert"}= recipient_type_error
 .field
   = required_label form, :identifier, "Payout destination"
   #payout-identifier-hint.muted
-    %span.payout-venmo-hint Use the handle (with or without @), email address, or US mobile number associated with your Venmo account.
-    %span.payout-paypal-hint Enter the email address for your PayPal account.
+    %span.payout-venmo-hint Enter your Venmo handle without the @ symbol (for example, ahonnold), or use your Venmo email address or US mobile number.
+    %span.payout-paypal-hint Use your PayPal email address, phone number, or 13-character account ID. Include the country code for phone numbers outside the US.
   = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false,
     aria: {invalid: identifier_error.present?, describedby: ["payout-identifier-hint", ("payout-identifier-error" if identifier_error)]}
   - if identifier_error

@@ -1,6 +1,6 @@
 # Campsite reimbursements
 
-The person listed under **Registered by** can confirm a reimbursement account in Profile regardless of club membership. Venmo accepts a handle, account email address, or US mobile number. PayPal uses the account email address. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
+The person listed under **Registered by** can confirm a reimbursement account in Profile regardless of club membership. Venmo accepts a handle without the `@` symbol, an account email address, or a US mobile number. PayPal accepts an account email address, phone number, or account ID. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
 
 ## PayPal account and application setup
 
@@ -12,7 +12,7 @@ The person listed under **Registered by** can confirm a reimbursement account in
 
 Set `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, and `PAYPAL_WEBHOOK_ID` in the environment's secret configuration. Set `PAYPAL_ENVIRONMENT=sandbox` on staging and `PAYPAL_ENVIRONMENT=live` on production. Live endpoints work only in Rails production. Staging needs isolated data and sandbox credentials. Automated sends require `PAYPAL_PAYOUTS_ENABLED=true`. Leave it unset until ready to test.
 
-- Ensure Solid Queue is running, including the 15-minute reconciliation task. Use a Sandbox PayPal email to validate payouts, status updates, signed webhooks, failures and returns. The Sandbox API rejects the Venmo wallet. [PayPal sandbox error simulation](https://developer.paypal.com/api/payouts#test)
+- Ensure Solid Queue is running, including the 15-minute reconciliation task. Use a Sandbox PayPal email to validate payouts, status updates, signed webhooks, failures and returns. Cragmont allows Sandbox attempts for Venmo and PayPal phone destinations and shows a warning before sending. PayPal documents `PHONE` as unsupported in Sandbox under the payout item's `recipient_type`. [PayPal Payouts request reference](https://developer.paypal.com/api/payments.payouts-batch/v1/definitions/create_payout_request/#:~:text=The%20PayPal%20sandbox%20does%20not%20support%20the%20PHONE%20recipient%20type)
 - Apply the additive migration with automation disabled. Check that the counts and totals of legacy completed campsite records match the backfilled manual attempts. Keep the legacy columns for this release. The migration is intentionally irreversible because the tables hold financial history.
 - After PayPal approves live access, fund the PayPal balance from the club bank to cover the reimbursement and fees. Confirm the recipient consents and enable the production flag for one small, authorized reimbursement. Compare the transaction ID, amount, fee, recipient, and status with PayPal's activity report before routine sends. [PayPal funding and pricing](https://www.paypal.com/us/business/make-payments/mass-payments)
 - Keep the same production Rails secret key base while stored payout identifiers must remain readable. Plan a data re-encryption before rotating it.

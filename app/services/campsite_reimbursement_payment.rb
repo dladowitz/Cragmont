@@ -16,8 +16,6 @@ class CampsiteReimbursementPayment
 
     destination = recipient.payout_destination
     raise Unavailable, "The person listed under Registered by must confirm a payout destination in Profile." unless destination&.confirmed_at
-    raise Unavailable, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE unless PaypalPayoutsClient.wallet_supported?(destination.wallet)
-
     [ destination, verifier.generate(review_terms(destination), expires_in: 15.minutes) ]
   end
 
@@ -32,8 +30,8 @@ class CampsiteReimbursementPayment
       payout_key = SecureRandom.uuid
       ledger.attempts.create!(snapshot.merge(
         source: "paypal", method: destination.wallet, status: "queued",
-        destination_identifier: destination.identifier, destination_confirmed_at: destination.confirmed_at,
-        venmo_recipient_type: destination.venmo_recipient_type,
+        destination_identifier: destination.identifier_for_payout, destination_confirmed_at: destination.confirmed_at,
+        venmo_recipient_type: destination.venmo_recipient_type, paypal_recipient_type: destination.paypal_recipient_type,
         paypal_environment: PaypalPayoutsClient.environment, sender_batch_id: "batch-#{payout_key}",
         sender_item_id: "item-#{payout_key}", request_id: payout_key
       ))

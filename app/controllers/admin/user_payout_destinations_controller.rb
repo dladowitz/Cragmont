@@ -14,7 +14,7 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
     end
 
     if saved
-      if (@destination.saved_change_to_wallet? || @destination.saved_change_to_identifier? || @destination.saved_change_to_venmo_recipient_type?) && @user.email.present?
+      if @destination.saved_change_to_payout_details? && @user.email.present?
         PayoutMailer.reimbursement_account_updated(@user, @destination.wallet, @destination.ciphertext_for(:identifier)).deliver_later
       end
       redirect_to admin_user_path(@user), notice: "Reimbursement account saved.", status: :see_other
@@ -41,6 +41,6 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
   end
 
   def destination_params
-    params.require(:payout_destination).permit(:wallet, :identifier, :venmo_recipient_type)
+    params.require(:payout_destination).permit(:wallet, :identifier, :venmo_recipient_type, :paypal_recipient_type)
   end
 end

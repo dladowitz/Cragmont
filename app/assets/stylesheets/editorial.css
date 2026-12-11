@@ -1041,7 +1041,14 @@ table { max-width: 100%; }
 }
 .payout-wallet-options:not(:has(input[value="venmo"]:checked)) ~ .payout-venmo-recipient-type,
 .payout-wallet-options:not(:has(input[value="venmo"]:checked)) ~ .field .payout-venmo-hint,
-.payout-wallet-options:has(input[value="venmo"]:checked) ~ .field .payout-paypal-hint { display: none; }
+.payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .payout-paypal-recipient-type,
+.payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .field .payout-paypal-hint,
+.payout-paypal-recipient-type:not(:has(option[value="PHONE"]:checked)) .payout-sandbox-warning { display: none; }
+.payout-sandbox-warning {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--ui-radius);
+}
 .payout-destination-panel .field :is(input[type="text"], select)[aria-invalid="true"],
 .payout-wallet-options[aria-invalid="true"] label { border-color: var(--danger); }
 .payout-destination-panel .checkbox-field { align-items: flex-start; font-weight: 400; }
