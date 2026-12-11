@@ -40,7 +40,7 @@ class CampsiteReimbursementAttempt < ApplicationRecord
   end
 
   def masked_destination
-    PayoutDestination.mask(destination_identifier, method)
+    PayoutDestination.mask(destination_identifier, method, venmo_recipient_type)
   end
 
   def status_label

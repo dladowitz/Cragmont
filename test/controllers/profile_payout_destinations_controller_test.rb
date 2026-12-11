@@ -15,8 +15,13 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     get edit_profile_payout_destination_url
     assert_response :success
     assert_select "legend .required-marker", count: 1
-    assert_select "label .required-marker", count: 2
-    assert_select "#payout-identifier-hint", text: /Venmo requires a handle: @ahonnold\s*PayPal requires an email address: ahonnold@gmail\.com/
+    assert_select "label .required-marker", count: 3
+    assert_select "select[name='payout_destination[venmo_recipient_type]']" do
+      assert_select "option[value=USER_HANDLE][selected]", text: "Handle"
+      assert_select "option[value=EMAIL]", text: "Email address"
+      assert_select "option[value=PHONE]", text: "US mobile number"
+    end
+    assert_select "#payout-identifier-hint .payout-venmo-hint", text: /handle \(with or without @\), email address, or US mobile number/
     assert_select "#payout-identifier-hint + input[aria-describedby=payout-identifier-hint]"
 
     assert_enqueued_emails 1 do
@@ -62,7 +67,18 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_entity
       assert_select "input[type=text][aria-invalid=true][aria-describedby~=payout-identifier-error][value='new@example.com']"
       assert_select "input[type=checkbox][name='payout_destination[consent]'][checked]"
-      assert_select "#payout-identifier-error", text: "Enter a Venmo handle starting with @, like @ahonnold."
+      assert_select "#payout-identifier-error", text: "Enter a Venmo handle, like @ahonnold or ahonnold."
+      patch profile_payout_destination_url, params: {
+        payout_destination: { wallet: "venmo", venmo_recipient_type: "PHONE", identifier: "+44 7700 900123", consent: "1" }
+      }
+      assert_response :unprocessable_entity
+      assert_select "option[value=PHONE][selected]"
+      assert_select "#payout-identifier-error", text: "Enter a US mobile number, like (415) 555-0123."
+      patch profile_payout_destination_url, params: {
+        payout_destination: { wallet: "venmo", venmo_recipient_type: "PAYPAL_ID", identifier: "new@example.com", consent: "1" }
+      }
+      assert_response :unprocessable_entity
+      assert_select "#payout-venmo-type-error", text: "Choose how to send to Venmo."
       patch profile_payout_destination_url, params: { payout_destination: { wallet: "paypal", identifier: "just-a-name", consent: "1" } }
       assert_response :unprocessable_entity
       assert_select "#payout-identifier-error", text: "Enter the email address for your PayPal account."

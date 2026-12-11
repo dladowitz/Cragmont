@@ -1039,7 +1039,10 @@ table { max-width: 100%; }
   font-size: .9375rem;
   font-weight: 500;
 }
-.payout-destination-panel .field input[type="text"][aria-invalid="true"],
+.payout-wallet-options:not(:has(input[value="venmo"]:checked)) ~ .payout-venmo-recipient-type,
+.payout-wallet-options:not(:has(input[value="venmo"]:checked)) ~ .field .payout-venmo-hint,
+.payout-wallet-options:has(input[value="venmo"]:checked) ~ .field .payout-paypal-hint { display: none; }
+.payout-destination-panel .field :is(input[type="text"], select)[aria-invalid="true"],
 .payout-wallet-options[aria-invalid="true"] label { border-color: var(--danger); }
 .payout-destination-panel .checkbox-field { align-items: flex-start; font-weight: 400; }
 .payout-destination-panel .checkbox-field input[type="checkbox"] {

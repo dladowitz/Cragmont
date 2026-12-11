@@ -33,6 +33,7 @@ class CampsiteReimbursementPayment
       ledger.attempts.create!(snapshot.merge(
         source: "paypal", method: destination.wallet, status: "queued",
         destination_identifier: destination.identifier, destination_confirmed_at: destination.confirmed_at,
+        venmo_recipient_type: destination.venmo_recipient_type,
         paypal_environment: PaypalPayoutsClient.environment, sender_batch_id: "batch-#{payout_key}",
         sender_item_id: "item-#{payout_key}", request_id: payout_key
       ))

@@ -75,28 +75,29 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
   test "super admins can add an account and unchanged or invalid edits keep consent" do
     log_in_as(users(:alex))
     patch admin_user_payout_destination_url(@member), params: {
-      payout_destination: { wallet: "venmo", identifier: "@new-wallet" }
+      payout_destination: { wallet: "venmo", venmo_recipient_type: "EMAIL", identifier: "new-wallet@example.test" }
     }
     assert_redirected_to admin_user_url(@member)
     destination = @member.reload.payout_destination
-    assert_equal "@new-wallet", destination.identifier
+    assert_equal [ "EMAIL", "new-wallet@example.test" ], [ destination.venmo_recipient_type, destination.identifier ]
     assert destination.confirmed_at
     destination.update!(confirmed_at: 1.day.ago)
     confirmed_at = destination.confirmed_at
 
     assert_no_enqueued_emails do
       patch admin_user_payout_destination_url(@member), params: {
-        payout_destination: { wallet: "venmo", identifier: " @new-wallet " }
+        payout_destination: { wallet: "venmo", venmo_recipient_type: "EMAIL", identifier: " new-wallet@example.test " }
       }
       assert_redirected_to admin_user_url(@member)
       assert_equal confirmed_at, destination.reload.confirmed_at
 
       patch admin_user_payout_destination_url(@member), params: {
-        payout_destination: { wallet: "venmo", identifier: "new-wallet" }
+        payout_destination: { wallet: "venmo", venmo_recipient_type: "PHONE", identifier: "new-wallet@example.test" }
       }
       assert_response :unprocessable_entity
       assert_select "#payout-identifier-error"
-      assert_equal [ "@new-wallet", confirmed_at ], [ destination.reload.identifier, destination.confirmed_at ]
+      assert_equal [ "EMAIL", "new-wallet@example.test", confirmed_at ],
+        [ destination.reload.venmo_recipient_type, destination.identifier, destination.confirmed_at ]
     end
   end
 

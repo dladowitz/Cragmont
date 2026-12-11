@@ -109,7 +109,8 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       resize(width)
       controls = [
         *all(".payout-wallet-options label", count: 2),
-        find_field("Venmo @handle or PayPal email"),
+        find_field("Venmo recipient type"),
+        find_field("Payout destination"),
         find_field("I checked that this account is mine.", exact: false),
         find_button("Confirm destination"),
         find_link("Cancel"),
@@ -125,13 +126,14 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         arguments[0].getBoundingClientRect().top + parseFloat(getComputedStyle(arguments[0]).lineHeight) / 2
       JS
       rects.first(2).each { |option| assert_operator option.fetch("height"), :>=, 44 }
-      checkbox = rects.fetch(3)
+      checkbox = rects.fetch(4)
       assert_in_delta first_line_center, checkbox.fetch("top") + checkbox.fetch("height") / 2, 1
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
     end
 
     find_field("Venmo").send_keys(:arrow_down)
     assert_checked_field "PayPal"
+    assert_no_field "Venmo recipient type"
     find(".checkbox-field span", text: /I checked that this account is mine/).click
     assert_checked_field "I checked that this account is mine.", exact: false
   ensure
@@ -142,13 +144,13 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     log_in_as(users(:alex))
     visit edit_profile_payout_destination_path
     choose "Venmo"
-    fill_in "Venmo @handle or PayPal email", with: "cragmont-test"
+    fill_in "Payout destination", with: "cragmont test"
     find_field("I checked that this account is mine.", exact: false).send_keys(:space)
     click_button "Confirm destination"
 
-    assert_selector ".field #payout-identifier-error", text: "Enter a Venmo handle starting with @, like @ahonnold."
+    assert_selector ".field #payout-identifier-error", text: "Enter a Venmo handle, like @ahonnold or ahonnold."
     assert_no_selector ".payout-destination-panel .form-errors"
-    assert_field "Venmo @handle or PayPal email", with: "cragmont-test"
+    assert_field "Payout destination", with: "cragmont test"
     assert_checked_field "Venmo"
     assert_checked_field "I checked that this account is mine.", exact: false
     [ 360, 760, 1440 ].each do |width|
@@ -156,10 +158,12 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
     end
 
-    fill_in "Venmo @handle or PayPal email", with: "@cragmont-test"
+    select "US mobile number", from: "Venmo recipient type"
+    fill_in "Payout destination", with: "(415) 555-0123"
     click_button "Confirm destination"
     assert_current_path profile_path
-    assert_equal "@cragmont-test", users(:alex).payout_destination.identifier
+    destination = users(:alex).payout_destination
+    assert_equal [ "PHONE", "+14155550123" ], [ destination.venmo_recipient_type, destination.identifier ]
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
@@ -175,7 +179,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       visit edit_profile_payout_destination_path
       find(".payout-wallet-options label", exact_text: "PayPal").click
       assert_checked_field "PayPal"
-      fill_in "Venmo @handle or PayPal email", with: identifier
+      fill_in "Payout destination", with: identifier
       find_field("I checked that this account is mine.", exact: false).send_keys(:space)
       assert_checked_field "I checked that this account is mine.", exact: false
       click_button "Confirm destination"
