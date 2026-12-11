@@ -24,6 +24,7 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       refute_includes response.body, @destination.identifier
       get review_path
       assert_response :success
+      assert_select "#payout-sandbox-warning", count: 0
       assert_includes response.body, @destination.identifier
       assert_includes response.body, "$84.25"
       token = css_select("input[name='payout_review_token']").first["value"]
@@ -78,19 +79,29 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
     assert_select "dd", text: "TEST-PAYOUT-TRANSACTION"
   end
 
-  test "sandbox explains why Venmo is unavailable and blocks the send" do
-    @destination.update!(wallet: "venmo", identifier: "@cragmont-test")
+  {
+    "Venmo handle" => [ { wallet: "venmo", identifier: "cragmont-test" }, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE ],
+    "Venmo email" => [ { wallet: "venmo", venmo_recipient_type: "EMAIL", identifier: "venmo@example.com" }, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE ],
+    "Venmo phone" => [ { wallet: "venmo", venmo_recipient_type: "PHONE", identifier: "415-555-0123" }, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE ],
+    "PayPal phone" => [ { paypal_recipient_type: "PHONE", identifier: "415-555-0123" }, PaypalPayoutsClient::PHONE_SANDBOX_MESSAGE ]
+  }.each do |label, (attributes, warning)|
+    test "sandbox warns during #{label} review and lets finance queue a test" do
+      @destination.update!(attributes)
 
-    with_paypal_env do
-      get admin_campsite_reimbursements_url
-      assert_select "a", text: "Review & Send Reimbursement", count: 0
-      assert_includes response.body, PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
+      with_paypal_env do
+        get admin_campsite_reimbursements_url
+        assert_select "a", text: "Review & Send Reimbursement"
 
-      assert_no_enqueued_jobs do
-        post send_path, params: { payout_review_token: "unused" }
+        get review_path
+        assert_response :success
+        assert_select "#payout-sandbox-warning", text: warning
+        token = css_select("input[name='payout_review_token']").first["value"]
+
+        assert_enqueued_with(job: PaypalPayoutJob) { post send_path, params: { payout_review_token: token } }
+        assert_response :see_other
+        assert_equal "Sandbox test payout queued.", flash[:notice]
+        assert_equal "sandbox", @site.reload.reimbursement_attempt.paypal_environment
       end
-      assert_equal PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE, flash[:alert]
-      assert_nil @site.reload.reimbursement_attempt
     end
   end
 

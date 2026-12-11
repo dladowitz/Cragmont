@@ -61,15 +61,18 @@ class PaypalPayoutStatus
   end
 
   def receiver_matches?(details)
-    type = @attempt.venmo_recipient_type
-    return false if type && details["recipient_type"].present? && details["recipient_type"] != type
+    type = @attempt.recipient_type
+    if (@attempt.venmo_recipient_type || @attempt.paypal_recipient_type) && details["recipient_type"].present?
+      return false if details["recipient_type"] != type
+    end
 
     receiver = details["receiver"].to_s
     destination = @attempt.destination_identifier
     return false if destination.blank?
 
-    case PayoutDestination.recipient_type(@attempt.method, type)
-    when "PHONE" then PayoutDestination.normalize_us_phone(receiver) == destination
+    case type
+    when "PHONE"
+      PayoutDestination.normalize_phone(receiver, wallet: @attempt.method) == destination || receiver == destination.delete_prefix("+")
     when "USER_HANDLE" then receiver.delete_prefix("@").casecmp?(destination.delete_prefix("@"))
     else receiver.casecmp?(destination)
     end

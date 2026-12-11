@@ -40,7 +40,11 @@ class CampsiteReimbursementAttempt < ApplicationRecord
   end
 
   def masked_destination
-    PayoutDestination.mask(destination_identifier, method, venmo_recipient_type)
+    PayoutDestination.mask(destination_identifier, recipient_type)
+  end
+
+  def recipient_type
+    PayoutDestination.recipient_type(method, venmo_recipient_type:, paypal_recipient_type:)
   end
 
   def status_label
@@ -58,14 +62,11 @@ class CampsiteReimbursementAttempt < ApplicationRecord
       "Confirm the outcome in PayPal. Another payment is blocked while the outcome is uncertain."
     when "RECIPIENT_REMOVED"
       "The recipient deleted their Cragmont account before the payout was submitted."
-    when "SANDBOX_VENMO_UNAVAILABLE"
-      PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
+    when *PaypalPayoutsClient::SANDBOX_ERRORS.keys
+      PaypalPayoutsClient::SANDBOX_ERRORS.fetch(failure_code)
     when "VALIDATION_ERROR"
-      if method == "venmo" && paypal_environment == "sandbox"
-        PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
-      else
+      PaypalPayoutsClient.sandbox_warning(method, recipient_type, environment: paypal_environment) ||
         "PayPal rejected the #{method_label} payout."
-      end
     when /\A[A-Z0-9_]+\z/
       "PayPal reported #{failure_code}."
     end

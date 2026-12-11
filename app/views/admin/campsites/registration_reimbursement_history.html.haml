@@ -2,7 +2,7 @@
   = render "admin/shared/campsite_reimbursement_summary", campsite: @campsite, attempt: @attempts.first, can_reimburse: true
   - @attempts.each_with_index do |attempt, index|
     - previous_attempt = index.positive?
-    - destination = attempt.method == "paypal" ? attempt.destination_identifier.presence : attempt.masked_destination
+    - destination = attempt.destination_identifier.presence
     %section.campsite-reimbursement-attempt
       %h3= previous_attempt ? "Previous attempt · #{attempt.status_label} · #{format_cents(attempt.amount_cents)}" : "Payout details"
       %dl.details-list.transaction-details-list

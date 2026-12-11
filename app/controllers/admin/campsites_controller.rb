@@ -95,8 +95,9 @@ class Admin::CampsitesController < Admin::BaseController
 
   def send_registration_payout
     authorize @trip, :reimburse_campsites?
-    reimbursement_payment.queue!(params[:payout_review_token])
-    redirect_to registration_reimbursement_redirect_path, notice: "Payout queued. PayPal will confirm when the member is paid.", status: :see_other
+    attempt = reimbursement_payment.queue!(params[:payout_review_token])
+    notice = attempt.paypal_environment == "sandbox" ? "Sandbox test payout queued." : "Payout queued. PayPal will confirm when the member is paid."
+    redirect_to registration_reimbursement_redirect_path, notice: notice, status: :see_other
   rescue CampsiteReimbursementPayment::Unavailable => error
     redirect_to registration_reimbursement_redirect_path, alert: error.message, status: :see_other
   end

@@ -10,7 +10,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     @recipient = users(:alex)
     @finance = assign_role(users(:sam), :finance_admin)
     @site.update!(registration_fee: "84.25")
-    @recipient.create_payout_destination!(wallet: "venmo", identifier: "@faux-climber", confirmed_at: Time.current)
+    @recipient.create_payout_destination!(wallet: "venmo", identifier: "faux-climber", confirmed_at: Time.current)
     @batch_id = "PAYPALBATCH1"
     @item_id = "PAYPALITEM1"
   end
@@ -58,7 +58,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
       assert_equal attempt.request_id, request_id
       assert_equal attempt.sender_batch_id, body.dig("sender_batch_header", "sender_batch_id")
       assert_equal({
-        "recipient_type" => "USER_HANDLE", "recipient_wallet" => "Venmo", "receiver" => "@faux-climber",
+        "recipient_type" => "USER_HANDLE", "recipient_wallet" => "Venmo", "receiver" => "faux-climber",
         "amount" => { "currency" => "USD", "value" => "84.25" }, "sender_item_id" => attempt.sender_item_id,
         "purpose" => "NON_GOODS_OR_SERVICES", "note" => "Cragmont campsite reimbursement",
         "application_context" => { "social_feed_privacy" => "PRIVATE" }
@@ -70,10 +70,12 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     travel_back
   end
 
-  test "Venmo sends a legacy phone-shaped handle as saved" do
+  test "a new Venmo payout removes the prefix from a legacy phone-shaped handle" do
     with_live_venmo_env do
-      @recipient.payout_destination.update!(identifier: "4155550123")
+      @recipient.payout_destination.update_column(:identifier, "@4155550123")
       attempt = queue_payment
+      assert_equal "4155550123", attempt.destination_identifier
+      assert_equal "@4155550123", @recipient.payout_destination.reload.identifier
       handler = lambda do |req|
         case req.path
         when "/v1/oauth2/token" then oauth_response
@@ -98,16 +100,18 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     end
   end
 
-  {
-    "EMAIL" => [ "venmo-wallet@example.com", "venmo-wallet@example.com", "VENMO-WALLET@example.com", "v•••@•••" ],
-    "PHONE" => [ "(415) 555-0123", "+14155550123", "14155550123", "•••-•••-0123" ]
-  }.each do |recipient_type, (identifier, receiver, echoed_receiver, masked_receiver)|
-    test "Venmo sends and reconciles #{recipient_type} using the queued destination" do
+  [
+    [ "venmo", "EMAIL", "venmo-wallet@example.com", "venmo-wallet@example.com", "VENMO-WALLET@example.com", "v•••@•••" ],
+    [ "venmo", "PHONE", "(415) 555-0123", "+14155550123", "14155550123", "•••-•••-0123" ],
+    [ "paypal", "PHONE", "+44 7700 900123", "+447700900123", "447700900123", "•••-•••-0123" ],
+    [ "paypal", "PAYPAL_ID", "abcd2345efghj", "ABCD2345EFGHJ", "ABCD2345EFGHJ", "•••FGHJ" ]
+  ].each do |wallet, recipient_type, identifier, receiver, echoed_receiver, masked_receiver|
+    test "#{wallet} sends and reconciles #{recipient_type} using the queued destination" do
       with_live_venmo_env do
         destination = @recipient.payout_destination
-        destination.update!(venmo_recipient_type: recipient_type, identifier: identifier)
+        destination.update!(wallet: wallet, "#{wallet}_recipient_type" => recipient_type, identifier: identifier)
         attempt = queue_payment
-        destination.update!(venmo_recipient_type: "USER_HANDLE", identifier: "@updated-handle")
+        destination.update!(wallet: "venmo", venmo_recipient_type: "USER_HANDLE", identifier: "updated-handle")
         assert_equal masked_receiver, attempt.masked_destination
 
         handler = lambda do |req|
@@ -115,7 +119,8 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
           when "/v1/oauth2/token" then oauth_response
           when "/v1/payments/payouts"
             data = JSON.parse(req.body).fetch("items").sole
-            assert_equal [ recipient_type, "Venmo", receiver ], data.values_at("recipient_type", "recipient_wallet", "receiver")
+            assert_equal [ recipient_type, PayoutDestination::WALLETS.fetch(wallet), receiver ], data.values_at("recipient_type", "recipient_wallet", "receiver")
+            assert_equal wallet == "venmo", data.key?("application_context")
             [ 201, { batch_header: { payout_batch_id: @batch_id, batch_status: "PENDING" } } ]
           when "/v1/payments/payouts/#{@batch_id}"
             result = batch(attempt, item_status: "SUCCESS")
@@ -256,7 +261,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
       @recipient.destroy_account_with_history!
       assert_nil attempt.reload.recipient_id
       assert_equal "Alex Rivera", attempt.recipient_name
-      assert_equal "@faux-climber", attempt.destination_identifier
+      assert_equal "faux-climber", attempt.destination_identifier
       assert_nil PayoutDestination.find_by(user_id: @recipient.id)
       fake_paypal(->(_request) { flunk("Never initiate a queued payout for a removed recipient") }) do
         PaypalPayoutJob.perform_now(attempt.id)
@@ -265,18 +270,33 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     end
   end
 
-  test "an old queued sandbox Venmo attempt fails locally before submission" do
-    attempt = with_live_venmo_env { queue_payment }
-    attempt.update!(paypal_environment: "sandbox")
+  {
+    "Venmo" => [ { wallet: "venmo", identifier: "faux-climber" }, "USER_HANDLE", "faux-climber" ],
+    "PayPal" => [ { wallet: "paypal", paypal_recipient_type: "PHONE", identifier: "415-555-0123" }, "PHONE", "+14155550123" ]
+  }.each do |wallet_name, (attributes, recipient_type, receiver)|
+    test "sandbox submits a #{wallet_name} test payout and records the provider rejection" do
+      @recipient.payout_destination.update!(attributes)
 
-    with_paypal_env do
-      fake_paypal(->(_request) { flunk("Sandbox must not submit a Venmo payout") }) do
-        PaypalPayoutJob.perform_now(attempt.id)
+      with_paypal_env do
+        attempt = queue_payment
+        handler = lambda do |request|
+          case request.path
+          when "/v1/oauth2/token" then oauth_response
+          when "/v1/payments/payouts"
+            item = JSON.parse(request.body).fetch("items").sole
+            assert_equal [ recipient_type, wallet_name, receiver ], item.values_at("recipient_type", "recipient_wallet", "receiver")
+            [ 400, { name: "VALIDATION_ERROR", debug_id: "SANDBOXDEBUG" } ]
+          else flunk("Unexpected PayPal endpoint #{request.path}")
+          end
+        end
+        fake_paypal(handler) { PaypalPayoutJob.perform_now(attempt.id) }
+
+        assert_equal [ "failed", "VALIDATION_ERROR", "SANDBOXDEBUG" ],
+          [ attempt.reload.status, attempt.failure_code, attempt.provider_debug_id ]
+        assert attempt.submitted_at
+        refute @site.reload.registration_reimbursed?
       end
     end
-    assert_equal "failed", attempt.reload.status
-    assert_equal "SANDBOX_VENMO_UNAVAILABLE", attempt.failure_code
-    assert_nil attempt.submitted_at
   end
 
   test "live credentials mode is rejected outside production" do

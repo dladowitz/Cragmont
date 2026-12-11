@@ -40,14 +40,15 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       attempt = payment.queue!(token)
       assert_enqueued_emails 1 do
         patch admin_user_payout_destination_url(@member), params: { payout_destination: {
-          wallet: "paypal", identifier: " new-wallet@example.test ", confirmed_at: Time.current, user_id: @finance.id
+          wallet: "paypal", paypal_recipient_type: "PAYPAL_ID", identifier: " abcd2345efghj ", confirmed_at: Time.current, user_id: @finance.id
         } }
       end
       assert_redirected_to admin_user_url(@member)
-      assert_equal "new-wallet@example.test", destination.reload.identifier
+      assert_equal [ "PAYPAL_ID", "ABCD2345EFGHJ" ], [ destination.reload.recipient_type, destination.identifier ]
       assert_in_delta Time.current.to_f, destination.confirmed_at.to_f, 5
       assert_nil @finance.payout_destination
       assert_equal "old-wallet@example.test", attempt.reload.destination_identifier
+      assert_equal "EMAIL", attempt.recipient_type
       refute_includes enqueued_jobs.last.fetch(:args).to_json, destination.identifier
 
       other_campsite = campsites(:yosemite_b)
@@ -55,18 +56,18 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       other_payment = CampsiteReimbursementPayment.new(other_campsite, @finance)
       assert_equal destination, other_payment.review.first
 
-      destination.update!(identifier: "later-wallet@example.test")
+      destination.update!(paypal_recipient_type: "EMAIL", identifier: "later-wallet@example.test")
       deliver_enqueued_emails
       notification = ActionMailer::Base.deliveries.last
       assert_equal [ @member.email ], notification.to
       assert_equal "Your Cragmont payout information was updated", notification.subject
       text = notification.text_part.body.decoded
-      assert_includes text, "PayPal: new-wallet@example.test"
+      assert_includes text, "PayPal: ABCD2345EFGHJ"
       assert_includes text, edit_profile_payout_destination_path
       refute_includes text, "later-wallet@example.test"
       html = Nokogiri::HTML(notification.html_part.body.decoded)
       assert_includes html.css(".email-header").text, "Cragmont"
-      assert_includes html.css(".email-body").text, "new-wallet@example.test"
+      assert_includes html.css(".email-body").text, "ABCD2345EFGHJ"
       refute_includes html.css(".email-body").text, "later-wallet@example.test"
       assert_equal "Edit reimbursement account", html.at_css("a[href$='#{edit_profile_payout_destination_path}']").text
     end
@@ -92,10 +93,10 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       assert_equal confirmed_at, destination.reload.confirmed_at
 
       patch admin_user_payout_destination_url(@member), params: {
-        payout_destination: { wallet: "venmo", venmo_recipient_type: "PHONE", identifier: "new-wallet@example.test" }
+        payout_destination: { wallet: "venmo", venmo_recipient_type: "USER_HANDLE", identifier: "@new-wallet" }
       }
       assert_response :unprocessable_entity
-      assert_select "#payout-identifier-error"
+      assert_select "#payout-identifier-error", text: "Enter your Venmo handle without the @ symbol, like ahonnold."
       assert_equal [ "EMAIL", "new-wallet@example.test", confirmed_at ],
         [ destination.reload.venmo_recipient_type, destination.identifier, destination.confirmed_at ]
     end
@@ -145,7 +146,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
   end
 
   test "other admins and members cannot see or modify another reimbursement account" do
-    destination = users(:alex).create_payout_destination!(wallet: "venmo", identifier: "@private-wallet", confirmed_at: Time.current)
+    destination = users(:alex).create_payout_destination!(wallet: "venmo", identifier: "private-wallet", confirmed_at: Time.current)
     assign_role(@member, :trip_admin)
     log_in_as(@member)
 
@@ -156,12 +157,12 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
     get edit_admin_user_payout_destination_url(users(:alex), format: :json)
     assert_response :forbidden
     patch admin_user_payout_destination_url(users(:alex), format: :json), params: {
-      payout_destination: { wallet: "venmo", identifier: "@other-wallet" }
+      payout_destination: { wallet: "venmo", identifier: "other-wallet" }
     }
     assert_response :forbidden
     delete admin_user_payout_destination_url(users(:alex), format: :json)
     assert_response :forbidden
-    assert_equal "@private-wallet", destination.reload.identifier
+    assert_equal "private-wallet", destination.reload.identifier
 
     delete session_url
     get edit_admin_user_payout_destination_url(users(:alex))

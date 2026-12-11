@@ -6,10 +6,11 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     campsite = campsites(:yosemite_a)
     registrant = users(:alex)
     destination = registrant.create_payout_destination!(wallet: "venmo",
-      identifier: "@#{'long-handle' * 5}", confirmed_at: Time.current)
+      identifier: "long-handle" * 5, confirmed_at: Time.current)
     campsite.update!(registration_fee: "100", registered_by: registrant)
     campsite.create_campsite_reimbursement!.attempts.create!(source: "paypal", method: "venmo", status: "failed",
-      amount_cents: 10_000, paypal_environment: "sandbox", destination_identifier: "@cragmont-test",
+      amount_cents: 10_000, paypal_environment: "sandbox", venmo_recipient_type: "PHONE",
+      destination_identifier: "+14155550123",
       trip_name: campsite.trip.name, site_label: "Upper Pines site A12", failure_code: "VALIDATION_ERROR",
       provider_debug_id: "TESTPAYPALREFERENCE")
     log_in_as(users(:alex))
@@ -31,6 +32,8 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       assert_equal participant_heading.native.css_value("font-size"), heading.native.css_value("font-size")
       assert_equal participant_heading.native.css_value("color"), heading.native.css_value("color")
       assert_selector ".payout-destination-value", text: "Venmo · #{destination.identifier}"
+      reimbursement.assert_text "•••-•••-0123"
+      assert_no_text "+14155550123"
       assert_text PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE, count: 1
       [ 320, 760, 761, 1280, 1440 ].each do |width|
         resize(width)
@@ -66,6 +69,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       within "dialog[open]" do
         assert_text "VALIDATION_ERROR"
         assert_text "TESTPAYPALREFERENCE"
+        assert_selector "dd.payout-destination-value", exact_text: "+14155550123"
         click_button "Close"
       end
 
@@ -86,6 +90,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         assert_text "TEST-PAYOUT-TRANSACTION"
         assert_text "Previous attempt · Failed"
         assert_text "TESTPAYPALREFERENCE"
+        assert_selector "dd.payout-destination-value", exact_text: "+14155550123"
         [ 360, 760, 1440 ].each do |width|
           resize(width)
           assert_operator find(".signup-modal-content").evaluate_script("this.scrollWidth - this.clientWidth"), :<=, 0
@@ -100,7 +105,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
 
   test "the payout destination form stays in one column at every width" do
     member = users(:alex)
-    member.create_payout_destination!(wallet: "venmo", identifier: "@cragmont-test", confirmed_at: Time.current)
+    member.create_payout_destination!(wallet: "venmo", identifier: "cragmont-test", confirmed_at: Time.current)
     log_in_as(member)
     visit edit_profile_payout_destination_path
     assert_checked_field "Venmo"
@@ -134,23 +139,56 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     find_field("Venmo").send_keys(:arrow_down)
     assert_checked_field "PayPal"
     assert_no_field "Venmo recipient type"
+    assert_selector :select, "PayPal recipient type", selected: "Email address"
     find(".checkbox-field span", text: /I checked that this account is mine/).click
     assert_checked_field "I checked that this account is mine.", exact: false
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "a member can save the phone number on their PayPal account" do
+    log_in_as(users(:alex))
+    with_paypal_env do
+      visit edit_profile_payout_destination_path
+      choose "Venmo"
+      [ "Handle", "Email address", "US mobile number" ].each do |type|
+        select type, from: "Venmo recipient type"
+        assert_selector "#payout-venmo-sandbox-warning", text: PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
+      end
+      choose "PayPal"
+      select "PayPal account ID", from: "PayPal recipient type"
+      assert_no_selector ".payout-sandbox-warning"
+      select "Phone number", from: "PayPal recipient type"
+      assert_selector "#payout-paypal-sandbox-warning", text: PaypalPayoutsClient::PHONE_SANDBOX_MESSAGE
+      fill_in "Payout destination", with: "(415) 555-0123"
+      check "I checked that this account is mine.", exact: false
+      click_button "Confirm destination"
+
+      assert_current_path profile_path
+      destination = users(:alex).payout_destination
+      assert_equal [ "PHONE", "+14155550123" ], [ destination.recipient_type, destination.identifier ]
+      click_link "Manage reimbursement account"
+      assert_selector :select, "PayPal recipient type", selected: "Phone number"
+      assert_selector "#payout-paypal-sandbox-warning"
+    end
+    with_paypal_env(PAYPAL_ENVIRONMENT: "live") do
+      visit edit_profile_payout_destination_path
+      assert_no_selector ".payout-sandbox-warning", visible: :all
+    end
+  end
+
   test "a rejected Venmo handle shows an inline error and can be corrected" do
     log_in_as(users(:alex))
     visit edit_profile_payout_destination_path
     choose "Venmo"
-    fill_in "Payout destination", with: "cragmont test"
+    assert_text "Enter your Venmo handle without the @ symbol"
+    fill_in "Payout destination", with: "@cragmont-test"
     find_field("I checked that this account is mine.", exact: false).send_keys(:space)
     click_button "Confirm destination"
 
-    assert_selector ".field #payout-identifier-error", text: "Enter a Venmo handle, like @ahonnold or ahonnold."
+    assert_selector ".field #payout-identifier-error", text: "Enter your Venmo handle without the @ symbol, like ahonnold."
     assert_no_selector ".payout-destination-panel .form-errors"
-    assert_field "Payout destination", with: "cragmont test"
+    assert_field "Payout destination", with: "@cragmont-test"
     assert_checked_field "Venmo"
     assert_checked_field "I checked that this account is mine.", exact: false
     [ 360, 760, 1440 ].each do |width|

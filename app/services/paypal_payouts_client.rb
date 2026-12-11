@@ -3,7 +3,12 @@ require "json"
 
 class PaypalPayoutsClient
   ENDPOINTS = { "sandbox" => "api-m.sandbox.paypal.com", "live" => "api-m.paypal.com" }.freeze
-  VENMO_SANDBOX_MESSAGE = "PayPal Sandbox cannot send Venmo payouts. To test, have the recipient confirm a Sandbox PayPal email in Profile."
+  VENMO_SANDBOX_MESSAGE = "PayPal Sandbox may reject Venmo payouts. Use a Sandbox PayPal email or account ID for a supported test."
+  PHONE_SANDBOX_MESSAGE = "PayPal documents phone payouts as unsupported in Sandbox. Use a Sandbox PayPal email or account ID for a supported test."
+  SANDBOX_ERRORS = {
+    "SANDBOX_VENMO_UNAVAILABLE" => VENMO_SANDBOX_MESSAGE,
+    "SANDBOX_PHONE_UNAVAILABLE" => PHONE_SANDBOX_MESSAGE
+  }.freeze
   PROVIDER_ID = /\A[A-Za-z0-9_-]{1,64}\z/
   REFRESH_BUFFER = 30
   TOKEN_LOCK = Mutex.new
@@ -39,13 +44,16 @@ class PaypalPayoutsClient
       ENV["PAYPAL_PAYOUTS_ENABLED"] == "true" && ENV["PAYPAL_WEBHOOK_ID"].present?
   end
 
-  def self.wallet_supported?(wallet)
-    wallet == "paypal" || (wallet == "venmo" && environment == "live")
+  def self.sandbox_warning(wallet, recipient_type, environment: self.environment)
+    return unless environment == "sandbox"
+    return VENMO_SANDBOX_MESSAGE if wallet == "venmo"
+
+    PHONE_SANDBOX_MESSAGE if wallet == "paypal" && recipient_type == "PHONE"
   end
 
   def create_payout(attempt)
     item = {
-      recipient_type: PayoutDestination.recipient_type(attempt.method, attempt.venmo_recipient_type),
+      recipient_type: attempt.recipient_type,
       recipient_wallet: PayoutDestination::WALLETS.fetch(attempt.method),
       receiver: attempt.destination_identifier,
       amount: { currency: attempt.currency, value: format("%d.%02d", *attempt.amount_cents.divmod(100)) },
