@@ -15,6 +15,23 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "new camping trip end-date picker starts on the selected start date" do
+    visit new_admin_trip_path(trip_type: "camping")
+
+    start_date = Date.current.next_month.beginning_of_month
+    later_end_date = start_date.next_month
+    page.execute_script("arguments[0].value = arguments[1]", find_field("Start date"), start_date.iso8601)
+    assert_field "End date", with: ""
+
+    find_field("End date").click
+    assert_field "End date", with: start_date.iso8601
+    find_field("End date").send_keys(:escape, :tab)
+
+    page.execute_script("arguments[0].value = arguments[1]", find_field("End date"), later_end_date.iso8601)
+    find_field("End date").click
+    assert_field "End date", with: later_end_date.iso8601
+  end
+
   test "admin records and navigation reflow without horizontal scrolling on small screens" do
     help_request = HelpRequest.create!(user: users(:sam), reason: "trip_help", subject: "Arriving late for the Yosemite climbing weekend",
       name: "Sam Lee", email: "a-long-participant-address@example.com", message: "Where should I meet the group?")

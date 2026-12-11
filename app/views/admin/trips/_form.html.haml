@@ -128,7 +128,7 @@
         - unless trip.single_day_event?
           .field
             = required_label form, :end_date
-            = form.date_field :end_date, required: true, data: { controller: "date-picker", action: "click->date-picker#show focus->date-picker#show" }
+            = form.date_field :end_date, required: true, data: { controller: "date-picker", action: "click->date-picker#show focus->date-picker#show", date_picker_default_from_value: (form.field_name(:start_date) if trip.new_record?) }
         .field.admin-trip-status-field
           = required_label form, :status
           = form.select :status, Trip.statuses.keys.map { |status| [status.titleize, status] }, {}, required: true

@@ -13,7 +13,7 @@
           .signup-modal-content
             %div
               %h2 What kind of trip is this?
-              %p Pick the right topo and we'll open the matching setup page.
+              %p Choose a trip type to open its setup form.
             .trip-type-choice-actions
               = ui_link "Camping trip", new_admin_trip_path(trip_type: "camping"), variant: :primary
               = ui_link "Day trip", new_admin_trip_path(trip_type: "day_trip"), variant: :secondary
