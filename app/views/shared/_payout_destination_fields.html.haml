@@ -14,19 +14,22 @@
   - field = "#{wallet}_recipient_type"
   - recipient_type_error = form.object.errors[field].first
   - error_id = "payout-#{wallet}-type-error"
+  - current_type = form.object.public_send(field)
   .field{class: "payout-#{wallet}-recipient-type"}
     = required_label form, field, "#{PayoutDestination::WALLETS.fetch(wallet)} recipient type"
-    = form.select field, types.invert, { selected: form.object.public_send(field) || types.keys.first },
+    = form.select field, types.invert, { selected: (types.key?(current_type) ? current_type : types.keys.first) },
       { required: true, aria: { invalid: ("true" if recipient_type_error), describedby: (error_id if recipient_type_error) } }
     - if (sandbox_warning = PaypalPayoutsClient.sandbox_warning(wallet, "PHONE"))
       %p.payout-sandbox-warning.warning-status{id: "payout-#{wallet}-sandbox-warning", role: "status"}= sandbox_warning
     - if recipient_type_error
       %p.payout-field-error{id: error_id, role: "alert"}= recipient_type_error
+    - elsif form.object.persisted? && wallet == "paypal" && current_type == "PAYPAL_ID"
+      %p.muted Replace the saved PayPal account ID with an email address or phone number.
 .field
   = required_label form, :identifier, "Payout destination"
   #payout-identifier-hint.muted
     %span.payout-venmo-hint Enter your Venmo handle without the @ symbol (for example, ahonnold), or use your Venmo email address or US mobile number.
-    %span.payout-paypal-hint Use your PayPal email address, phone number, or 13-character account ID. Include the country code for phone numbers outside the US.
+    %span.payout-paypal-hint Use your PayPal email address or phone number. Include the country code for phone numbers outside the US.
   = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false,
     aria: {invalid: identifier_error.present?, describedby: ["payout-identifier-hint", ("payout-identifier-error" if identifier_error)]}
   - if identifier_error

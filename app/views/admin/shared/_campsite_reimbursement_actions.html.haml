@@ -24,11 +24,14 @@
   - can_review = false
   - if PaypalPayoutsClient.sending_enabled?
     - recipient = campsite.registered_by
-    - can_review = recipient&.payout_destination&.confirmed_at.present?
+    - destination = recipient&.payout_destination
+    - can_review = destination&.confirmed_at.present? && destination.recipient_type_supported?
     - if !recipient
       %p.muted Set Registered by to the person who paid for the campsite.
-    - elsif !can_review
+    - elsif !destination&.confirmed_at
       %p.muted The person listed under Registered by needs to confirm a payout destination in their profile.
+    - elsif !can_review
+      %p.muted= CampsiteReimbursementPayment::DESTINATION_UPDATE_MESSAGE
   .campsite-reimbursement-buttons
     - if can_review
       = ui_link("Review & Send Reimbursement", review_registration_payout_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters), variant: :secondary)

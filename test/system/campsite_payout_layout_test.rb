@@ -153,13 +153,13 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       choose "Venmo"
       [ "Handle", "Email address", "US mobile number" ].each do |type|
         select type, from: "Venmo recipient type"
-        assert_selector "#payout-venmo-sandbox-warning", text: PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE
+        assert_selector "#payout-venmo-sandbox-warning", exact_text: "Venmo payouts are not supported in Sandbox mode. Use a PayPal account instead"
       end
       choose "PayPal"
-      select "PayPal account ID", from: "PayPal recipient type"
+      assert_selector :select, "PayPal recipient type", options: [ "", "Email address", "Phone number" ], selected: "Email address"
       assert_no_selector ".payout-sandbox-warning"
       select "Phone number", from: "PayPal recipient type"
-      assert_selector "#payout-paypal-sandbox-warning", text: PaypalPayoutsClient::PHONE_SANDBOX_MESSAGE
+      assert_selector "#payout-paypal-sandbox-warning", exact_text: "Phone payouts are not supported in Sandbox mode. Use an email address instead"
       fill_in "Payout destination", with: "(415) 555-0123"
       check "I checked that this account is mine.", exact: false
       click_button "Confirm destination"
@@ -173,6 +173,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     end
     with_paypal_env(PAYPAL_ENVIRONMENT: "live") do
       visit edit_profile_payout_destination_path
+      assert_selector :select, "PayPal recipient type", options: [ "", "Email address", "Phone number" ]
       assert_no_selector ".payout-sandbox-warning", visible: :all
     end
   end

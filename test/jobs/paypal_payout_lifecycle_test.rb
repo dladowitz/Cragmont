@@ -103,8 +103,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
   [
     [ "venmo", "EMAIL", "venmo-wallet@example.com", "venmo-wallet@example.com", "VENMO-WALLET@example.com", "v•••@•••" ],
     [ "venmo", "PHONE", "(415) 555-0123", "+14155550123", "14155550123", "•••-•••-0123" ],
-    [ "paypal", "PHONE", "+44 7700 900123", "+447700900123", "447700900123", "•••-•••-0123" ],
-    [ "paypal", "PAYPAL_ID", "abcd2345efghj", "ABCD2345EFGHJ", "ABCD2345EFGHJ", "•••FGHJ" ]
+    [ "paypal", "PHONE", "+44 7700 900123", "+447700900123", "447700900123", "•••-•••-0123" ]
   ].each do |wallet, recipient_type, identifier, receiver, echoed_receiver, masked_receiver|
     test "#{wallet} sends and reconciles #{recipient_type} using the queued destination" do
       with_live_venmo_env do

@@ -3,8 +3,8 @@ require "json"
 
 class PaypalPayoutsClient
   ENDPOINTS = { "sandbox" => "api-m.sandbox.paypal.com", "live" => "api-m.paypal.com" }.freeze
-  VENMO_SANDBOX_MESSAGE = "PayPal Sandbox may reject Venmo payouts. Use a Sandbox PayPal email or account ID for a supported test."
-  PHONE_SANDBOX_MESSAGE = "PayPal documents phone payouts as unsupported in Sandbox. Use a Sandbox PayPal email or account ID for a supported test."
+  VENMO_SANDBOX_MESSAGE = "Venmo payouts are not supported in Sandbox mode. Use a PayPal account instead"
+  PHONE_SANDBOX_MESSAGE = "Phone payouts are not supported in Sandbox mode. Use an email address instead"
   SANDBOX_ERRORS = {
     "SANDBOX_VENMO_UNAVAILABLE" => VENMO_SANDBOX_MESSAGE,
     "SANDBOX_PHONE_UNAVAILABLE" => PHONE_SANDBOX_MESSAGE
