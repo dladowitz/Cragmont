@@ -70,6 +70,72 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     travel_back
   end
 
+  test "Venmo sends a legacy phone-shaped handle as saved" do
+    with_live_venmo_env do
+      @recipient.payout_destination.update!(identifier: "4155550123")
+      attempt = queue_payment
+      handler = lambda do |req|
+        case req.path
+        when "/v1/oauth2/token" then oauth_response
+        when "/v1/payments/payouts"
+          data = JSON.parse(req.body).fetch("items").sole
+          assert_equal [ "USER_HANDLE", "Venmo", "4155550123" ], data.values_at("recipient_type", "recipient_wallet", "receiver")
+          [ 201, { batch_header: { payout_batch_id: @batch_id, batch_status: "PENDING" } } ]
+        when "/v1/payments/payouts/#{@batch_id}"
+          result = batch(attempt, item_status: "SUCCESS")
+          result.fetch("items").sole.fetch("payout_item")["receiver"] = "@4155550123"
+          [ 200, result ]
+        else flunk("Unexpected PayPal endpoint #{req.path}")
+        end
+      end
+
+      fake_paypal(handler) do
+        PaypalPayoutJob.perform_now(attempt.id)
+        PaypalPayoutSyncJob.perform_now(attempt_id: attempt.id)
+      end
+
+      assert_equal "succeeded", attempt.reload.status
+    end
+  end
+
+  {
+    "EMAIL" => [ "venmo-wallet@example.com", "venmo-wallet@example.com", "VENMO-WALLET@example.com", "v•••@•••" ],
+    "PHONE" => [ "(415) 555-0123", "+14155550123", "14155550123", "•••-•••-0123" ]
+  }.each do |recipient_type, (identifier, receiver, echoed_receiver, masked_receiver)|
+    test "Venmo sends and reconciles #{recipient_type} using the queued destination" do
+      with_live_venmo_env do
+        destination = @recipient.payout_destination
+        destination.update!(venmo_recipient_type: recipient_type, identifier: identifier)
+        attempt = queue_payment
+        destination.update!(venmo_recipient_type: "USER_HANDLE", identifier: "@updated-handle")
+        assert_equal masked_receiver, attempt.masked_destination
+
+        handler = lambda do |req|
+          case req.path
+          when "/v1/oauth2/token" then oauth_response
+          when "/v1/payments/payouts"
+            data = JSON.parse(req.body).fetch("items").sole
+            assert_equal [ recipient_type, "Venmo", receiver ], data.values_at("recipient_type", "recipient_wallet", "receiver")
+            [ 201, { batch_header: { payout_batch_id: @batch_id, batch_status: "PENDING" } } ]
+          when "/v1/payments/payouts/#{@batch_id}"
+            result = batch(attempt, item_status: "SUCCESS")
+            details = result.fetch("items").sole.fetch("payout_item")
+            details.merge!("receiver" => echoed_receiver, "recipient_type" => recipient_type)
+            [ 200, result ]
+          else flunk("Unexpected PayPal endpoint #{req.path}")
+          end
+        end
+
+        fake_paypal(handler) do
+          PaypalPayoutJob.perform_now(attempt.id)
+          PaypalPayoutSyncJob.perform_now(attempt_id: attempt.id)
+        end
+
+        assert_equal "succeeded", attempt.reload.status
+      end
+    end
+  end
+
   test "PayPal email payload refreshes expired OAuth and insufficient funds enables manual recording" do
     with_paypal_env do
       @recipient.payout_destination.update!(wallet: "paypal", identifier: "payout-wallet@example.com")

@@ -17,7 +17,10 @@
       %dt Recipient
       %dd= @campsite.registered_by.full_name
     %div
-      %dt= PayoutDestination::WALLETS.fetch(@destination.wallet)
+      - if @destination.wallet == "venmo"
+        %dt= "Venmo · #{PayoutDestination::VENMO_RECIPIENT_TYPES.fetch(@destination.recipient_type)}"
+      - else
+        %dt PayPal
       %dd.payout-destination-value= @destination.identifier
     %div
       %dt Reimbursement amount

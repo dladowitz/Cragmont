@@ -45,7 +45,7 @@ class PaypalPayoutsClient
 
   def create_payout(attempt)
     item = {
-      recipient_type: attempt.method == "venmo" ? "USER_HANDLE" : "EMAIL",
+      recipient_type: PayoutDestination.recipient_type(attempt.method, attempt.venmo_recipient_type),
       recipient_wallet: PayoutDestination::WALLETS.fetch(attempt.method),
       receiver: attempt.destination_identifier,
       amount: { currency: attempt.currency, value: format("%d.%02d", *attempt.amount_cents.divmod(100)) },

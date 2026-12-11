@@ -1,4 +1,5 @@
 - wallet_error = form.object.errors[:wallet].first
+- recipient_type_error = form.object.errors[:venmo_recipient_type].first
 - identifier_error = form.object.errors[:identifier].first
 %fieldset.radio-field.payout-wallet-options{aria: {invalid: ("true" if wallet_error), describedby: ("payout-wallet-error" if wallet_error)}}
   %legend
@@ -10,12 +11,17 @@
       = name
   - if wallet_error
     %p#payout-wallet-error.payout-field-error{role: "alert"}= wallet_error
+.field.payout-venmo-recipient-type
+  = required_label form, :venmo_recipient_type, "Venmo recipient type"
+  = form.select :venmo_recipient_type, PayoutDestination::VENMO_RECIPIENT_TYPES.invert, { selected: form.object.venmo_recipient_type || "USER_HANDLE" },
+    { required: true, aria: { invalid: ("true" if recipient_type_error), describedby: ("payout-venmo-type-error" if recipient_type_error) } }
+  - if recipient_type_error
+    %p#payout-venmo-type-error.payout-field-error{role: "alert"}= recipient_type_error
 .field
-  = required_label form, :identifier, "Venmo @handle or PayPal email"
+  = required_label form, :identifier, "Payout destination"
   #payout-identifier-hint.muted
-    Venmo requires a handle: @ahonnold
-    %br
-    PayPal requires an email address: ahonnold@gmail.com
+    %span.payout-venmo-hint Use the handle (with or without @), email address, or US mobile number associated with your Venmo account.
+    %span.payout-paypal-hint Enter the email address for your PayPal account.
   = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false,
     aria: {invalid: identifier_error.present?, describedby: ["payout-identifier-hint", ("payout-identifier-error" if identifier_error)]}
   - if identifier_error
