@@ -152,6 +152,8 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
 
     get reimbursements_path
     assert_response :success
+    assert_select "table[aria-label='Denied reimbursement requests'] button", text: "Show Denial Reason", count: 2
+    assert_select "dialog .denial-reason", text: "Duplicate reservation", count: 2
     assert_equal %w[Pending Paid Denied], css_select(".reimbursement-request-group > h2").map(&:text)
     assert_equal %w[SECOND FIRST FOURTH THIRD SIXTH FIFTH], css_select("tbody td[data-label='Registration #']").map(&:text)
     assert_select "table[aria-label='Pending reimbursement requests'] tbody tr", count: 2

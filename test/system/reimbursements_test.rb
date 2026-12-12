@@ -8,7 +8,8 @@ class ReimbursementsTest < ApplicationSystemTestCase
     visit edit_admin_reimbursement_request_path(record, status: "all")
     click_button "Deny Reimbursement"
     within "dialog[open]" do
-      assert_selector "textarea[required]"
+      assert_text "The requester will see exactly what you write."
+      assert_selector "textarea[required][aria-describedby='denial-visibility']"
       click_button "Cancel"
     end
     assert_no_selector "dialog[open]"
@@ -30,6 +31,24 @@ class ReimbursementsTest < ApplicationSystemTestCase
       end
       assert_no_selector "dialog[open]"
     end
+  end
+
+  test "requesters see only their denial reason without admin details" do
+    attributes = { campground: campgrounds(:hidden_valley), arrival_date: "2026-07-01", checkout_date: "2026-07-03",
+      fees_paid: "45.25", status: "denied", denied_by: users(:alex), denied_at: Time.current }
+    users(:sam).reimbursement_requests.create!(attributes.merge(denial_reason: "Duplicate reservation"))
+    users(:alex).reimbursement_requests.create!(attributes.merge(denial_reason: "Another member's reason"))
+    log_in_as(users(:sam))
+    visit reimbursements_path
+    assert_no_text :all, "Another member's reason"
+    click_button "Show Denial Reason"
+    within "dialog[open]" do
+      assert_text "Duplicate reservation"
+      assert_no_text users(:alex).full_name
+      assert_no_text "Denied by"
+      click_button "Close"
+    end
+    assert_no_selector "dialog[open]"
   end
 
   test "incomplete confirmations explain the disabled payout on focus and hover" do

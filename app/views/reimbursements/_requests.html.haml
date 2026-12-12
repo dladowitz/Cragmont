@@ -13,6 +13,8 @@
           %th Registration #
           %th Fees paid
           %th Receipts
+          - if status == "denied"
+            %th Denial reason
       %tbody
         - submissions.each do |submission|
           %tr
@@ -29,3 +31,14 @@
             %td{data: { label: "Fees paid" }}= number_to_currency(submission.fees_paid)
             %td{data: { label: "Receipts" }}
               = render "reimbursements/receipts", submission: submission, receipt_path: method(:receipt_reimbursement_path)
+            - if submission.denied?
+              %td{data: { label: "Denial reason" }}
+                %div{data: { controller: "modal" }}
+                  - title_id = dom_id(submission, :denial_title)
+                  = ui_button "Show Denial Reason", type: "button", variant: :secondary, aria: { haspopup: "dialog" }, data: { action: "modal#open" }
+                  %dialog.confirmation-modal.denial-modal{aria: { labelledby: title_id }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+                    .confirmation-modal-content
+                      %h2{id: title_id} Denial Reason
+                      %p.denial-reason= submission.denial_reason.presence || "No reason was recorded for this request."
+                      = ui_actions(kind: :form) do
+                        = ui_button "Close", type: "button", variant: :secondary, data: { action: "modal#close" }

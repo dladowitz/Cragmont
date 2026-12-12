@@ -18,7 +18,7 @@ On a paid request, use **Edit Campsite Details** to correct the reservation or f
 
 You can use **Add to trip** before or after payment. The payment history follows the campsite onto the trip, so a completed payout stays paid. Deleting a campsite with no active signups returns its payment history to the original request. The paid request becomes editable again and can be added to another trip without sending a second payment.
 
-To deny an editable pending request, select **Deny Reimbursement** on **Confirm Campsite Details**, enter the reason, and choose **Confirm Denial**. This closes the request without saving any other edits. In the **Denied** or **All** list, select **Show Denial Reason** on the request row to read the reason.
+To deny an editable pending request, select **Deny Reimbursement** on **Confirm Campsite Details**, enter the reason, and choose **Confirm Denial**. **The requester will see the exact reason you enter.** Leave out names, private information, and internal notes. This closes the request without saving any other edits. In the **Denied** or **All** list, select **Show Denial Reason** on the request row to read the reason.
 
 ## PayPal account and application setup
 

@@ -15,9 +15,12 @@
               = render "admin/shared/errors", record: @submission
             = form_with url: deny_admin_reimbursement_request_path(@submission, @filters), method: :patch, class: "admin-form" do
               = hidden_field_tag :version, @version, id: nil
+              .denial-visibility-warning#denial-visibility
+                %strong The requester will see exactly what you write.
+                Write the reason for the requester. Leave out names, private information, and internal notes.
               .field
-                = label_tag :denial_reason, "Denial reason"
-                = text_area_tag :denial_reason, @submission.denial_reason, required: true, rows: 5
+                = required_label_tag :denial_reason, "Denial reason"
+                = text_area_tag :denial_reason, @submission.denial_reason, required: true, rows: 5, aria: { describedby: "denial-visibility" }
               = ui_actions(kind: :form) do
                 = ui_submit_tag "Confirm Denial", variant: :danger
                 = ui_button "Cancel", type: "button", variant: :secondary, data: { action: "modal#close" }
