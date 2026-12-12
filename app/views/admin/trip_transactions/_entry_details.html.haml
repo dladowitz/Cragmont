@@ -67,23 +67,23 @@
               %dd
                 - stripe_payment_url = stripe_dashboard_payment_url(payment.stripe_payment_intent_id)
                 - if payment.stripe_source? && stripe_payment_url.present?
-                  = link_to payment.source.titleize, stripe_payment_url, target: "_blank", rel: "noopener"
+                  = link_to payment.provider_label, stripe_payment_url, target: "_blank", rel: "noopener"
                 - else
-                  = payment.source.titleize
-          - if payment.stripe_source?
+                  = payment.provider_label
+          - if payment.online?
             %div
-              %dt Stripe processing fee
-              %dd= payment.stripe_processing_fee_cents.nil? ? "Not available yet" : format_cents(-payment.stripe_processing_fee_cents)
+              %dt= "#{payment.provider_label} processing fee"
+              %dd= payment.processing_fee_cents.nil? ? "Not available yet" : format_cents(-payment.processing_fee_cents)
             %div
               %dt Net amount
-              %dd= payment.stripe_net_amount_cents.nil? ? "Not available yet" : format_cents(payment.stripe_net_amount_cents)
+              %dd= payment.net_amount_cents.nil? ? "Not available yet" : format_cents(payment.net_amount_cents)
           - if show_refund_action
             %div.transaction-refund-action-row
               %dt
               %dd
                 %div{"data-controller" => "modal", "data-modal-disable-autofocus-value" => "true"}
-                  - refund_disabled = payment.remaining_refundable_amount_cents.zero? || !payment.stripe_source?
-                  - refund_title = payment.remaining_refundable_amount_cents.zero? ? "There is nothing left to refund." : ("Only Stripe transactions can be refunded here." unless payment.stripe_source?)
+                  - refund_disabled = payment.remaining_refundable_amount_cents.zero? || !payment.online?
+                  - refund_title = payment.remaining_refundable_amount_cents.zero? ? "There is nothing left to refund." : ("Only Stripe and PayPal transactions can be refunded here." unless payment.online?)
                   = ui_button("Issue Refund", variant: :danger_secondary, class: "admin-table-action-button", "data-action" => ("modal#open" unless refund_disabled), disabled: refund_disabled, title: refund_title, type: "button")
                   - unless refund_disabled
                     %dialog.signup-modal.refund-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
@@ -147,7 +147,7 @@
             %tbody
               - entry.refunds.each do |refund|
                 %tr{role: "row"}
-                  %td.admin-record-title{role: "cell"}= format_cents(refund.amount_cents)
+                  %td.admin-record-title{role: "cell"}= format_cents(refund.amount_cents) + (refund.succeeded? ? "" : " · #{refund.status.humanize}")
                   %td{role: "cell", "data-label" => "Refunded At"}= refund.refunded_at&.strftime("%-m/%-d/%y %l:%M %p") || "None"
                   %td{role: "cell", "data-label" => "Refunded By"}= refund.refunded_by&.full_name || "None"
                   %td{role: "cell", "data-label" => "Type"}= refund.refund_type_label

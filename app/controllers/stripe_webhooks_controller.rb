@@ -79,7 +79,7 @@ class StripeWebhooksController < ApplicationController
 
   def payment_for_session(session)
     payment_id = metadata_value(session, "campsite_signup_payment_id")
-    CampsiteSignupPayment.find_by(id: payment_id) || CampsiteSignupPayment.find_by(stripe_checkout_session_id: session.id)
+    CampsiteSignupPayment.stripe_source.find_by(id: payment_id) || CampsiteSignupPayment.stripe_source.find_by(stripe_checkout_session_id: session.id)
   end
 
   def trip_payment_request_for_session(session)

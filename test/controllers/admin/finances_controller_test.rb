@@ -52,6 +52,25 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Wow, that was a whipper. You do not have permission to access that page.", flash[:alert]
   end
 
+  test "only super admins can set processing fees independently" do
+    get admin_finances_path
+    assert_select "form[action=?] input[type=checkbox]", admin_processing_fees_path, count: 2
+    settings = SiteSetting.current
+    assert_not settings.charge_member_processing_fee?
+    assert_not settings.charge_non_member_processing_fee?
+    patch admin_processing_fees_path, params: { site_setting: { charge_member_processing_fee: "0", charge_non_member_processing_fee: "1" } }
+    assert_redirected_to admin_finances_path
+    assert settings.reload.charge_processing_fee_for?(users(:sam))
+    assert_not settings.charge_processing_fee_for?(users(:alex))
+    delete session_url
+    finance = create_user!("finance-fees@example.com")
+    assign_role(finance, "finance_admin")
+    log_in_as(finance)
+    patch admin_processing_fees_path, params: { site_setting: { charge_member_processing_fee: "1", charge_non_member_processing_fee: "0" } }
+    assert_not settings.reload.charge_member_processing_fee?
+    assert settings.charge_non_member_processing_fee?
+  end
+
   private
 
   def create_user!(email)

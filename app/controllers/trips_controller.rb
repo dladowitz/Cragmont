@@ -60,6 +60,7 @@ class TripsController < ApplicationController
       @waitlist_confirmation_campsite_ids = @waitlist_confirmation_campsites.map(&:id)
       @completion_signup = participant_details_signup || guest_details_signup
       return redirect_to_trip_login unless user_signed_in?
+      @charge_processing_fee = SiteSetting.current.charge_processing_fee_for?(@completion_signup&.user || current_user)
       @confirmed_participant = @current_signup&.confirmed?
       @show_payment_success_modal = payment_success_return?
       if @show_payment_success_modal
@@ -130,7 +131,8 @@ class TripsController < ApplicationController
   end
 
   def payment_success_return?
-    params[:stripe_checkout] == "success" && @current_signup&.confirmed?
+    @current_signup&.confirmed? && (params[:stripe_checkout] == "success" ||
+      (params[:checkout] == "success" && @current_signup.current_payment&.paid?))
   end
 
   def payment_success_missing_waiver_signups

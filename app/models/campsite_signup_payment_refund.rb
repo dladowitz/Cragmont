@@ -1,6 +1,6 @@
 class CampsiteSignupPaymentRefund < ApplicationRecord
   STATUSES = %w[pending succeeded failed].freeze
-  SOURCES = %w[stripe].freeze
+  SOURCES = %w[stripe paypal].freeze
   INITIATORS = %w[admin participant system].freeze
   REFUND_TYPES = %w[automatic admin_created trip_expense].freeze
 

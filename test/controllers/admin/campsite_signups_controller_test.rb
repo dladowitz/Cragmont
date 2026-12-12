@@ -947,6 +947,21 @@ class Admin::CampsiteSignupsControllerTest < ActionDispatch::IntegrationTest
     assert signup.current_payment.refunded?
   end
 
+  test "removing a guest cannot invalidate a pending party checkout" do
+    site = campsites(:yosemite_a)
+    primary = create_campsite_signup!(campsite: site, user: users(:sam))
+    guest = create_campsite_signup!(campsite: site, user: users(:alex), guest_of_signup: primary, guest_position: 1,
+      arrival_date: primary.arrival_date, checkout_date: primary.checkout_date)
+    payment = primary.payments.create!(source: "paypal", status: "pending", amount_cents: 6000, paypal_environment: "sandbox")
+
+    delete remove_from_campsite_admin_trip_campsite_signup_url(site.trip, guest)
+
+    assert_redirected_to admin_trip_url(site.trip)
+    assert_match(/PayPal/, flash[:alert])
+    assert guest.reload.confirmed?
+    assert payment.reload.pending?
+  end
+
   test "admin can refund paid guest share when removing guest" do
     trips(:yosemite).update!(first_two_nights_fee: "30", extra_night_fee: "0")
     primary_signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))

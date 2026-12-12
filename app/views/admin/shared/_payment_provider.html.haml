@@ -1,0 +1,65 @@
+- settings = SiteSetting.current
+- default = settings.payment_provider
+- modes = PaymentProvider::CARD_MODES
+- wallet_rate = "3.49% + $0.49"
+- advanced_rate = "2.89% + $0.29"
+- labels = PaymentProvider::LABELS
+- effective = PaymentProvider.for(participant, default: default)
+- options = labels
+- options = { "default" => "Use club default (#{labels.fetch(default)})" }.merge(options) if participant
+- selected = participant ? (participant.payment_provider || "default") : default
+- mode = PaymentProvider.card_mode(participant, settings)
+- venmo_enabled = PaymentProvider.paypal_settings(participant, settings).paypal_venmo_enabled?
+- wallet_enabled = PaymentProvider.wallet_enabled?(participant, settings)
+= ui_panel do
+  %h2= participant ? "Payment Provider" : "Payment Settings"
+  %p
+    New campsite payments will use
+    %strong= labels.fetch(effective)
+    = "unless a participant has an override on their admin profile." unless participant
+  - if effective == "paypal"
+    - methods = [modes[mode], ("PayPal wallet" if wallet_enabled), ("Venmo" if venmo_enabled)].compact
+    %p.muted= "Checkout: #{methods.join(' + ')}"
+    - if mode == "advanced" && !PaypalCheckoutClient.advanced_cards? && !participant && !policy(SiteSetting).update?
+      %p.warning-status Advanced Cards is disabled in this environment. Card checkout is unavailable.
+  - if PaymentProvider.paypal_enabled?
+    - if PaypalClient.environment == "sandbox"
+      %p.muted PayPal Sandbox is active. PayPal checkouts use test funds.
+  - else
+    %p.warning-status PayPal checkout is disabled or missing configuration. New payments use Stripe even when PayPal is selected.
+  - if participant || policy(SiteSetting).update?
+    = form_with url: (participant ? admin_user_payment_provider_path(participant) : admin_payment_provider_path), method: :patch, class: "admin-form", data: { controller: "payment-provider" } do
+      %fieldset.radio-field.payout-wallet-options.checkout-options.provider-options{aria: { describedby: "provider-fees" }}
+        %legend
+          = participant ? "Payment provider" : "Default payment provider"
+          = required_marker
+        %p.muted#provider-fees Published U.S. rates per domestic payment. Sandbox and account-specific fees may differ.
+        - options.each do |value, label|
+          %label
+            = radio_button_tag :payment_provider, value, value == selected, required: true, data: { action: "change->payment-provider#update" }
+            %span= label
+            - if (value == "default" ? default : value) == "stripe"
+              %strong 2.9% + $0.30
+      %fieldset.radio-field.payout-wallet-options.checkout-options.paypal-options{hidden: selected != "paypal", disabled: selected != "paypal", data: { payment_provider_target: "cards" }}
+        %legend
+          Card checkout
+          = required_marker
+        - modes.each do |value, label|
+          - unavailable = value == "advanced" && !PaypalCheckoutClient.advanced_cards?
+          %label
+            = radio_button_tag :paypal_card_mode, value, selected == "paypal" && value == mode && !unavailable, required: true, disabled: unavailable
+            %span= label
+            %strong= value == "advanced" ? advanced_rate : wallet_rate
+        - unless PaypalCheckoutClient.advanced_cards?
+          %p.warning-status Advanced Cards is disabled in this environment.
+        %label.wallet-option
+          = check_box_tag :paypal_wallet_enabled, "1", selected == "paypal" && wallet_enabled
+          %span Allow PayPal wallet
+          %strong= wallet_rate
+        %label
+          = check_box_tag :paypal_venmo_enabled, "1", selected == "paypal" && venmo_enabled
+          %span Allow Venmo
+          %strong= wallet_rate
+      %p.muted Existing checkouts, refunds and reimbursement accounts stay unchanged.
+      = ui_actions(kind: :form) do
+        = ui_submit_tag "Save payment settings", variant: :primary

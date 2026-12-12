@@ -171,7 +171,7 @@ class Admin::TripTransactionsControllerTest < ActionDispatch::IntegrationTest
       assert_select "dt", text: "Stripe processing fee"
       assert_select "dd", text: "-$1.17"
       assert_select "dt", text: "Net amount"
-      assert_select "dd", text: "$98.83"
+      assert_select "dd", text: "$88.83"
       assert_select "dt", text: "Amount Refunded"
       assert_select "dd", text: "$10.00"
       assert_select ".transaction-refund-action-row dt", text: ""

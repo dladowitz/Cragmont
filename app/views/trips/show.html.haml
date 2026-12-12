@@ -123,10 +123,9 @@
                 - if @trip.archived?
                   %p.muted.already-signed-up-note Archived trip. New participant signups are closed.
                 - elsif signed_up_for_this_campsite
-                  - if current_pending_signup
-                    %strong Payment pending for this campsite.
-                    - if @current_signup.current_payment&.checkout_url.present?
-                      = ui_link "Return to payment", @current_signup.current_payment.checkout_url, variant: :primary, target: "_blank", rel: "noopener"
+                  - payment = @current_signup.current_payment
+                  - if current_pending_signup || (payment&.paypal_source? && payment.pending?)
+                    = render "pending_signup_actions", signup: @current_signup, campsite: campsite, payment: payment
                   - else
                     %strong
                       You are #{@current_signup.status} for this campsite.
@@ -136,7 +135,7 @@
                       %div{"data-controller" => "modal"}
                         - remove_button_text = @current_signup.waitlisted? ? "Remove me from the waitlist" : "Remove me from this campsite"
                         - remove_title = @current_signup.waitlisted? ? "Remove yourself from the waitlist?" : "Remove yourself from this campsite?"
-                        - refund_amount_cents = @current_signup.refund_eligible? ? @current_signup.refundable_amount_cents : 0
+                        - refund_amount_cents = @current_signup.cancellation_refund_cents
                         = ui_button((remove_button_text), variant: :danger, "data-action" => "modal#open", :type => "button")
                         %dialog.signup-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
                           .signup-modal-content
@@ -147,9 +146,16 @@
                                 site #{campsite.site_number}
                               - unless @current_signup.waitlisted?
                                 .cancellation-policy-details
+                                  - if refund_amount_cents.positive?
+                                    %p.cancellation-outcome.success-status
+                                      %strong If you cancel now, you’ll receive a #{format_cents(refund_amount_cents)} refund.
+                                  - else
+                                    %p.cancellation-outcome.warning-status
+                                      %strong= no_cancellation_refund_message(payment)
                                   %p
-                                    %strong Cancelation policy:
-                                    Full refund if 7 or more days before start of trip
+                                    %strong Cancellation policy
+                                    %br
+                                    Cancel at least #{CampsiteSignup::REFUND_CUTOFF_DAYS} days before the trip starts for a refund.
                                   %dl.details-list
                                     %div
                                       %dt Trip starts
@@ -157,11 +163,8 @@
                                     %div
                                       %dt Days until trip
                                       %dd= @current_signup.days_until_trip_start
-                                    %div
-                                      %dt Refund amount
-                                      %dd= format_cents(refund_amount_cents)
                             = ui_actions(kind: :form) do
-                              = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", :type => "button")
+                              = ui_button("Keep my spot", variant: :secondary, "data-action" => "modal#close", :type => "button")
                               = ui_button_to remove_button_text, trip_campsite_campsite_signup_path(@trip, campsite), method: :delete, variant: :danger
                 - elsif signed_up_for_another_campsite
                   %p.muted.already-signed-up-note You are already signed up for another campsite on this trip.

@@ -64,6 +64,9 @@ Rails.application.routes.draw do
   end
   post "stripe/webhooks", to: "stripe_webhooks#create"
   post "paypal/webhooks", to: "paypal_webhooks#create"
+  get "paypal/checkout/return", to: "paypal_checkouts#show", as: :paypal_checkout_return
+  get "paypal/checkout/:token", to: "paypal_checkouts#choose", as: :paypal_checkout
+  post "paypal/checkout/:token/capture", to: "paypal_checkouts#capture", as: :paypal_checkout_capture
   get "payment_requests/:token", to: "trip_payment_requests#show", as: :trip_payment_request
 
   resources :trips, only: %i[index show] do
@@ -96,6 +99,8 @@ Rails.application.routes.draw do
     end
     root to: redirect("/admin/trips")
     get "content", to: "content#index", as: :content
+    patch "finances/payment_provider", to: "payment_providers#update_default", as: :payment_provider
+    patch "finances/processing_fees", to: "finances#update_processing_fees", as: :processing_fees
     get "finances", to: "finances#index", as: :finances
     resources :reimbursement_requests, path: "finances/reimbursement_requests", only: %i[index edit update] do
       resource :campsite, only: %i[new create], controller: "reimbursement_request_campsites"
@@ -121,6 +126,7 @@ Rails.application.routes.draw do
     end
     resources :help_notification_subscribers, only: %i[index create destroy]
     resources :users do
+      patch "payment_provider", to: "payment_providers#update_user", as: :payment_provider
       post :email_waiver_request, on: :member
       resource :payout_destination, only: %i[edit update destroy], controller: "user_payout_destinations"
     end

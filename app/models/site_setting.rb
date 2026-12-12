@@ -4,6 +4,10 @@ class SiteSetting < ApplicationRecord
 
   validates :liability_warning, :day_trip_safety_reminder, presence: true
 
+  def charge_processing_fee_for?(participant)
+    participant.member? ? charge_member_processing_fee? : charge_non_member_processing_fee?
+  end
+
   def self.current
     first_or_create!
   end

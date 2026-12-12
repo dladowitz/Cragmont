@@ -24,6 +24,8 @@
         = ui_link "Edit user", edit_admin_user_path(@user), variant: :secondary
       - if policy(@user).destroy?
         = render "delete_user_modal", user: @user
+- if policy(@user).manage_payment_provider?
+  = render "admin/shared/payment_provider", participant: @user
 - if policy(@user).manage_reimbursement_account?
   = ui_panel do
     .panel-header.profile-panel-header

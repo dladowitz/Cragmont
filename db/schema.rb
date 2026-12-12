@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_233000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -170,6 +170,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_210000) do
     t.string "initiated_by", default: "system", null: false
     t.bigint "refunded_by_id"
     t.string "refund_type", default: "automatic", null: false
+    t.string "paypal_refund_id"
+    t.uuid "paypal_request_id"
+    t.datetime "paypal_submitted_at"
+    t.index ["paypal_request_id"], name: "index_campsite_signup_payment_refunds_on_paypal_request_id", unique: true
+    t.index ["paypal_refund_id"], name: "index_campsite_signup_payment_refunds_on_paypal_refund_id", unique: true
     t.index ["campsite_signup_payment_id"], name: "idx_on_campsite_signup_payment_id_82d8e6042f"
     t.index ["initiated_by"], name: "index_campsite_signup_payment_refunds_on_initiated_by"
     t.index ["refund_type"], name: "index_campsite_signup_payment_refunds_on_refund_type"
@@ -202,12 +207,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_210000) do
     t.datetime "updated_at", null: false
     t.datetime "checkout_expires_at"
     t.integer "stripe_processing_fee_cents"
+    t.string "paypal_environment"
+    t.string "paypal_order_id"
+    t.string "paypal_capture_id"
+    t.uuid "paypal_request_id"
+    t.datetime "paypal_capture_started_at"
+    t.integer "paypal_processing_fee_cents"
+    t.string "paypal_card_mode"
+    t.boolean "paypal_wallet_enabled", default: false, null: false
+    t.boolean "paypal_venmo_enabled", default: false, null: false
+    t.index ["paypal_request_id"], name: "index_campsite_signup_payments_on_paypal_request_id", unique: true
+    t.index ["paypal_order_id"], name: "index_campsite_signup_payments_on_paypal_order_id", unique: true
+    t.index ["paypal_capture_id"], name: "index_campsite_signup_payments_on_paypal_capture_id", unique: true
     t.index ["campsite_signup_id"], name: "index_campsite_signup_payments_on_campsite_signup_id"
     t.index ["created_by_id"], name: "index_campsite_signup_payments_on_created_by_id"
     t.index ["source"], name: "index_campsite_signup_payments_on_source"
     t.index ["status"], name: "index_campsite_signup_payments_on_status"
     t.index ["stripe_checkout_session_id"], name: "index_campsite_signup_payments_on_stripe_session", unique: true, where: "(stripe_checkout_session_id IS NOT NULL)"
     t.index ["stripe_payment_intent_id"], name: "index_campsite_signup_payments_on_stripe_payment_intent_id"
+    t.check_constraint "paypal_card_mode::text = ANY (ARRAY['wallet'::character varying, 'guest'::character varying, 'advanced'::character varying]::text[])", name: "campsite_signup_payments_valid_paypal_card_mode"
   end
 
   create_table "campsite_signups", force: :cascade do |t|
@@ -407,6 +425,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_210000) do
     t.index ["name"], name: "index_partner_companies_on_name"
   end
 
+  create_table "payment_provider_changes", force: :cascade do |t|
+    t.bigint "actor_id", null: false
+    t.bigint "user_id"
+    t.string "previous_provider"
+    t.string "new_provider"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "previous_paypal_card_mode"
+    t.string "new_paypal_card_mode"
+    t.boolean "previous_paypal_wallet_enabled"
+    t.boolean "new_paypal_wallet_enabled"
+    t.boolean "previous_paypal_venmo_enabled"
+    t.boolean "new_paypal_venmo_enabled"
+  end
+
   create_table "payout_destinations", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "wallet", null: false
@@ -471,6 +504,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_210000) do
     t.text "day_trip_safety_reminder", default: "Climbing is dangerous. Everyone is responsible for checking their own knots, belay setup, anchors, gear, and decisions at the crag.", null: false
     t.text "liability_warning", default: "Cragmont is not a teaching organization. It's a social base camp. We create shared spaces to connect with other climbers. We hope you'll exchange knowledge and learn from one another. However, Cragmont does not test or vet members. It's up to you to decide what knowledge is correct and what might lead to danger. If you are new to climbing, the best way to help with these decisions is to take classes from professional guides.", null: false
     t.datetime "updated_at", null: false
+    t.string "payment_provider", default: "stripe", null: false
+    t.string "paypal_card_mode"
+    t.boolean "paypal_wallet_enabled", default: false, null: false
+    t.boolean "paypal_venmo_enabled", default: false, null: false
+    t.boolean "charge_member_processing_fee", default: false, null: false
+    t.boolean "charge_non_member_processing_fee", default: false, null: false
+    t.check_constraint "payment_provider::text = ANY (ARRAY['stripe'::character varying, 'paypal'::character varying]::text[])", name: "site_settings_valid_payment_provider"
+    t.check_constraint "paypal_card_mode::text = ANY (ARRAY['wallet'::character varying, 'guest'::character varying, 'advanced'::character varying]::text[])", name: "site_settings_valid_paypal_card_mode"
   end
 
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
@@ -780,8 +821,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_210000) do
     t.string "password_reset_token_digest"
     t.string "phone"
     t.datetime "updated_at", null: false
+    t.string "payment_provider"
+    t.string "paypal_card_mode"
+    t.boolean "paypal_wallet_enabled", default: false, null: false
+    t.boolean "paypal_venmo_enabled", default: false, null: false
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true, where: "((email IS NOT NULL) AND ((email)::text <> ''::text))"
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
+    t.check_constraint "payment_provider::text = ANY (ARRAY['stripe'::character varying, 'paypal'::character varying]::text[])", name: "users_valid_payment_provider"
+    t.check_constraint "paypal_card_mode::text = ANY (ARRAY['wallet'::character varying, 'guest'::character varying, 'advanced'::character varying]::text[])", name: "users_valid_paypal_card_mode"
   end
 
   create_table "waiver_minors", force: :cascade do |t|

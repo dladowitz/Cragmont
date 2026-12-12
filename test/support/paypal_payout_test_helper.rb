@@ -15,14 +15,14 @@ module PaypalPayoutTestHelper
   end
 
   def fake_paypal(handler)
-    original = PaypalPayoutsClient.instance_method(:transmit)
-    PaypalPayoutsClient.define_method(:transmit) do |request|
+    original = PaypalClient.instance_method(:transmit)
+    PaypalClient.define_method(:transmit) do |request|
       status, body = handler.call(request)
       Struct.new(:code, :body).new(status.to_s, body.is_a?(String) ? body : JSON.generate(body))
     end
     yield
   ensure
-    PaypalPayoutsClient.define_method(:transmit, original)
-    PaypalPayoutsClient.send(:private, :transmit)
+    PaypalClient.define_method(:transmit, original)
+    PaypalClient.send(:private, :transmit)
   end
 end

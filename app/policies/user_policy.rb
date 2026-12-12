@@ -23,6 +23,10 @@ class UserPolicy < ApplicationPolicy
     super_admin?
   end
 
+  def manage_payment_provider?
+    global_finance_admin?
+  end
+
   def manage_reimbursement_account?
     global_finance_admin?
   end

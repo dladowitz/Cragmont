@@ -5,11 +5,11 @@
       %h2 Trips
     - if policy(Trip).new?
       = ui_link "New trip", new_admin_trip_path, variant: :primary
-  %details.trip-filter-disclosure
+  %details.trip-filter-disclosure{data: { controller: "trip-filter" }}
     %summary
       %strong Filters:
-      %span= @selected_statuses.any? ? @selected_statuses.map(&:titleize).join(", ") : "No statuses selected"
-    = form_with url: admin_trips_path, method: :get, class: "trip-filter-form" do
+      %span{data: { trip_filter_target: "summary" }}= @selected_statuses.any? ? @selected_statuses.map(&:titleize).join(", ") : "No statuses selected"
+    = form_with url: admin_trips_path, method: :get, class: "trip-filter-form", data: { action: "change->trip-filter#update", turbo_frame: "trip-results", turbo_action: "replace" } do
       = hidden_field_tag :filters, "1"
       %fieldset.trip-status-filters
         %legend View trips (select all that apply)
@@ -17,8 +17,9 @@
           %label.trip-status-filter
             = check_box_tag "status[]", status, @selected_statuses.include?(status), id: "trip_status_#{status}"
             %span= status.titleize
-      = ui_submit_tag "Apply filters", variant: :primary
-  = render "table", trips: @trips
+      %noscript= ui_submit_tag "Apply filters", variant: :primary
+  = turbo_frame_tag "trip-results", target: "_top", aria: { live: "polite" } do
+    = render "table", trips: @trips
   %p.admin-api-note.muted
     = link_to "Agent API docs", "/.well-known/openapi.json"
     (This is for your robot, not you)

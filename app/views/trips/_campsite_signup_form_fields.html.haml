@@ -22,7 +22,9 @@
 - current_annual_waiver_available = current_user&.current_waiver_for_year(trip.start_date.year).present?
 - if complete_existing_signup && existing_signup&.guest? && existing_signup.guest_of_signup.present?
   - attendance_help_text = "Confirm (or change) the nights #{existing_signup.guest_of_signup.user.first_name} has selected for you."
-= form_with url: trip_campsite_campsite_signup_path(trip, campsite), method: :post, class: "waiver-form", data: { turbo: false, controller: "signature", signature_available_participant_capacity_value: campsite.available_participant_capacity, signature_uncounted_minor_age_limit_value: trip.uncounted_minor_age_limit, signature_show_capacity_warning_value: !waitlisted_signup, signature_direct_signup_intent_value: signup_intent, signature_waitlist_intent_value: "join_waitlist", signature_next_submit_text_value: "Next", signature_waitlist_submit_text_value: "Join waitlist", signature_first_two_nights_fee_cents_value: trip.first_two_nights_fee_cents, signature_extra_night_fee_cents_value: trip.extra_night_fee_cents, signature_minor_fee_cents_value: trip.minor_fee_cents, signature_minor_extra_night_fee_cents_value: trip.minor_extra_night_fee_cents, signature_existing_adult_guest_count_value: existing_adult_guest_count, signature_existing_adult_names_value: existing_adult_guest_names.to_json, signature_existing_counted_minor_count_value: existing_counted_minor_count, signature_existing_counted_minor_names_value: existing_counted_minor_names.to_json, signature_existing_minor_line_items_value: existing_minor_line_items.to_json, signature_primary_participant_name_value: primary_participant_name, signature_current_waiver_available_value: current_annual_waiver_available, signature_pay_submit_text_value: local_assigns.fetch(:payment_submit_text, modal_submit_text), signature_free_submit_text_value: local_assigns.fetch(:free_submit_text, modal_submit_text) } do
+= form_with url: trip_campsite_campsite_signup_path(trip, campsite), method: :post, class: "waiver-form", data: { turbo: false, controller: "signature", signature_processing_fee_basis_points_value: (@charge_processing_fee ? CampsiteSignupPricing::PROCESSING_FEE_BASIS_POINTS : 0),
+  signature_processing_fee_fixed_cents_value: (@charge_processing_fee ? CampsiteSignupPricing::PROCESSING_FEE_FIXED_CENTS : 0),
+  signature_available_participant_capacity_value: campsite.available_participant_capacity, signature_uncounted_minor_age_limit_value: trip.uncounted_minor_age_limit, signature_show_capacity_warning_value: !waitlisted_signup, signature_direct_signup_intent_value: signup_intent, signature_waitlist_intent_value: "join_waitlist", signature_next_submit_text_value: "Next", signature_waitlist_submit_text_value: "Join waitlist", signature_first_two_nights_fee_cents_value: trip.first_two_nights_fee_cents, signature_extra_night_fee_cents_value: trip.extra_night_fee_cents, signature_minor_fee_cents_value: trip.minor_fee_cents, signature_minor_extra_night_fee_cents_value: trip.minor_extra_night_fee_cents, signature_existing_adult_guest_count_value: existing_adult_guest_count, signature_existing_adult_names_value: existing_adult_guest_names.to_json, signature_existing_counted_minor_count_value: existing_counted_minor_count, signature_existing_counted_minor_names_value: existing_counted_minor_names.to_json, signature_existing_minor_line_items_value: existing_minor_line_items.to_json, signature_primary_participant_name_value: primary_participant_name, signature_current_waiver_available_value: current_annual_waiver_available, signature_pay_submit_text_value: local_assigns.fetch(:payment_submit_text, modal_submit_text), signature_free_submit_text_value: local_assigns.fetch(:free_submit_text, modal_submit_text) } do
   = hidden_field_tag "campsite_signup[intent]", signup_intent, data: { signature_target: "intent" }
   %section.signup-kind-step{"data-signature-target" => "signupStep"}
     - unless waitlisted_signup
@@ -121,7 +123,25 @@
           %fieldset.fee-section.payment-due-section
             %legend Payment Due
             .payment-line-items{"data-signature-target" => "paymentLineItems", :hidden => ""}
-            %p.payment-summary{"data-signature-target" => "paymentSummary"} Choose dates to see payment amount.
+            - if trip.camping_payment_configured?
+              .signup-processing-fee{data: { signature_target: "feeBreakdown" }}
+                .fee-rate{hidden: true, data: { signature_target: "subtotalRow" }}
+                  %span Subtotal
+                  %strong{data: { signature_target: "subtotal" }}
+                .fee-rate
+                  %span Processing fee
+                  - if @charge_processing_fee
+                    %strong{data: { signature_target: "processingFee" }}
+                  - else
+                    %strong.waived-fee Waived
+                - if @charge_processing_fee
+                  %small What we pay
+                - elsif current_user.member?
+                  %small Waived because you’re a Cragmont member.
+                - else
+                  %small Because Cragmont is a good belay partner
+            = hidden_field_tag :displayed_total_cents, nil, id: nil, data: { signature_target: "displayedTotal" }
+            %p.payment-summary{"data-signature-target" => "paymentSummary", "aria-live" => "polite"} Choose dates to see payment amount.
           %fieldset.fee-section.refund-policy-section
             %legend Refund Policy
             %p Full refund if canceled 7 or more days before trip start.

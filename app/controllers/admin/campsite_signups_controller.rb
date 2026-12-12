@@ -2,6 +2,10 @@ class Admin::CampsiteSignupsController < Admin::BaseController
   CAMPSITE_COORDINATOR_WAIVED_REASON = "campsite_coordinator_does_not_pay".freeze
   WAIVED_REASON_TYPES = %w[campsite_coordinator other].freeze
 
+  rescue_from CampsiteSignupPaymentLifecycle::CaptureInProgress do
+    redirect_to admin_trip_path(@trip), alert: "PayPal is processing this payment. Please wait before changing the signup.", status: :see_other
+  end
+
   before_action :set_trip
   before_action :ensure_trip_not_deleted
   before_action :authorize_trip_participant_management,
@@ -94,6 +98,8 @@ class Admin::CampsiteSignupsController < Admin::BaseController
 
     if signup.waitlisted?
       redirect_to admin_trip_path(trip), alert: "#{signup.user.full_name} is not confirmed for a campsite."
+    elsif signup.guest? && signup.primary_signup.payments.paypal_source.pending.exists?
+      redirect_to admin_trip_path(trip), alert: "Wait for the party’s PayPal checkout to finish before removing a guest."
     elsif remove_confirmed_signup(signup, issue_refund: issue_refund?)
       redirect_to admin_trip_path(trip), notice: "#{signup.user.full_name} was removed from #{campsite.campground.name} site #{campsite.site_number}."
     else
@@ -428,6 +434,7 @@ class Admin::CampsiteSignupsController < Admin::BaseController
 
   def move_confirmed_signup_to_waitlist(signup, issue_refund:)
     moved = false
+    CampsiteSignupPaymentLifecycle.stop_paypal_checkout!(signup)
     CampsiteSignupPaymentLifecycle.refund_payment_for!(signup: signup, reason: "moved_to_waitlist_by_admin", initiated_by: "admin", refunded_by: current_user) if issue_refund
 
     CampsiteSignup.transaction do
@@ -463,6 +470,7 @@ class Admin::CampsiteSignupsController < Admin::BaseController
   def remove_confirmed_signup(signup, issue_refund:)
     removed = false
     paid_signup = signup.primary_signup.payments.exists?
+    CampsiteSignupPaymentLifecycle.stop_paypal_checkout!(signup) if paid_signup
 
     CampsiteSignup.transaction do
       signup.lock!

@@ -1,0 +1,48 @@
+- content_for :title, "Campsite checkout"
+- content_for :body_class, "profile-edit-page"
+- content_for :head do
+  %meta{name: "turbo-visit-control", content: "reload"}
+  %meta{name: "referrer", content: "strict-origin"}
+= render "shared/public_header"
+%main.public-main
+  = ui_panel(class: "campsite-checkout") do
+    %h1 Campsite checkout
+    %p= @signup.trip.name
+    .campsite-checkout-total
+      %strong Total due
+      %strong= format_cents(@payment.amount_cents)
+    - mode = @payment.checkout_card_mode
+    - unavailable = mode == "advanced" && !PaypalCheckoutClient.advanced_cards?
+    - load_sdk = @payment.paypal_venmo_enabled? || (mode != "wallet" && !unavailable)
+    - token = @payment.paypal_order_id
+    .campsite-checkout-methods{data: { controller: ("paypal-card" if load_sdk), paypal_card_client_value: ENV["PAYPAL_CLIENT_ID"],
+      paypal_card_advanced_value: mode == "advanced",
+      paypal_card_sandbox_value: @payment.paypal_environment == "sandbox", paypal_card_order_value: token,
+      paypal_card_capture_value: paypal_checkout_capture_path(token), paypal_card_return_value: paypal_checkout_return_path(token: token) }}
+      - if mode == "wallet" || @payment.paypal_wallet_enabled?
+        = ui_link "Pay with PayPal", @paypal_url, variant: :primary, data: { turbo: false, paypal_card_target: "wallet" }
+      - if @payment.paypal_venmo_enabled?
+        %venmo-button{type: "pay", hidden: true, data: { paypal_card_target: "venmo", action: "click->paypal-card#payVenmo" }}
+      - if unavailable && !load_sdk
+        %p.warning-status= @payment.paypal_wallet_enabled? ? "Card checkout is unavailable. You can still pay with PayPal." : "Card checkout is unavailable. Please contact the club."
+      - elsif mode == "guest"
+        %div{hidden: true, data: { paypal_card_target: "card" }}
+          %p#card-label Pay with Debit or Credit Card
+          %paypal-basic-card-container
+            %paypal-basic-card-button{"aria-labelledby" => "card-label", data: { paypal_card_target: "button", action: "click->paypal-card#pay" }}
+      - elsif mode == "advanced" && !unavailable
+        %div.advanced-card{hidden: true, data: { paypal_card_target: "advanced" }}
+          %strong Pay with Debit or Credit Card
+          .advanced-card-fields
+            - { name: "Name on card", number: "Card number", expiry: "Expiration", cvv: "Security code" }.each do |type, label|
+              .advanced-card-field{class: "card-#{type}"}
+                %span
+                  = label
+                  = required_marker
+                .card-input{role: "group", "aria-label" => label, data: { paypal_card_target: "field", type: type }}
+            = ui_button("Pay #{format_cents(@payment.amount_cents)}", type: :button, data: { action: "paypal-card#submit", paypal_card_target: "submit" })
+      - if load_sdk
+        %p.muted{role: "status", data: { paypal_card_target: "status" }}
+        %noscript Enable JavaScript to see available payment options.
+    %p.muted PayPal securely processes your payment.
+    = link_to "Back to trip", trip_path(@signup.trip, anchor: "campsite-#{@signup.campsite_id}")

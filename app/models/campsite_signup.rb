@@ -166,6 +166,10 @@ class CampsiteSignup < ApplicationRecord
     days_until_trip_start(today: today) >= REFUND_CUTOFF_DAYS
   end
 
+  def cancellation_refund_cents
+    refund_eligible? ? refundable_amount_cents : 0
+  end
+
   def refundable_amount_cents
     payment = refundable_payment
     return 0 if payment.blank? || !payment.refundable?

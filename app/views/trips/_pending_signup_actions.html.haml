@@ -1,0 +1,23 @@
+- if payment&.paypal_capture_started_at || payment&.paypal_capture_id
+  %strong PayPal payment processing. Check back shortly.
+- else
+  %strong Payment pending for this campsite.
+  - if payment&.pending? && payment.online? && !signup.guest?
+    - path = trip_campsite_campsite_signup_path(@trip, campsite)
+    .pending-signup-actions{data: { controller: "modal" }}
+      - if payment.paypal_source?
+        = button_to "Return to payment", path, class: "button", form: { data: { turbo: false } }
+      - elsif payment.verified_checkout_url
+        = ui_link "Return to payment", payment.verified_checkout_url, variant: :primary, target: "_blank", rel: "noopener"
+      - if signup.pending_payment?
+        = ui_button "Cancel signup", variant: :danger_secondary, type: :button, data: { action: "modal#open" }
+        %dialog.signup-modal{aria: { labelledby: "cancel-signup-title" }, data: { action: "click->modal#closeOnBackdrop", modal_target: "dialog" }}
+          .signup-modal-content
+            %div
+              %h2#cancel-signup-title Cancel this signup?
+              %p This releases all spots held for your party. You can sign up again with different selections if space is available.
+              - if payment.previous_signup_status == "waitlisted"
+                %p You’ll also give up your place on the waitlist.
+            = ui_actions(kind: :form) do
+              = ui_button "Keep signup", variant: :secondary, type: :button, data: { action: "modal#close" }
+              = ui_button_to "Cancel signup", path, method: :delete, params: { pending_payment_id: payment.id }, variant: :danger

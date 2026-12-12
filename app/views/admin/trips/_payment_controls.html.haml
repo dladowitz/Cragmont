@@ -2,7 +2,7 @@
 - payment = payment_signup.current_payment
 - payment_label = payment&.status&.titleize
 - payment_amount = payment.present? && !signup.guest? ? format_cents(payment.amount_cents) : nil
-- payment_status_class = payment&.failed? ? "danger-status" : ("warning-status" if payment&.partially_refunded?)
+- payment_status_class = (payment&.failed? || payment&.refunded?) ? "danger-status" : ("warning-status" if payment&.partially_refunded?)
 - covered_by_primary = signup.guest?
 - read_only = local_assigns.fetch(:read_only, false)
 - missing_payment = !covered_by_primary && !signup.payment_paid_or_settled?
@@ -67,23 +67,23 @@
                 %dd
                   - stripe_payment_url = stripe_dashboard_payment_url(payment.stripe_payment_intent_id)
                   - if payment.stripe_source? && stripe_payment_url.present?
-                    = link_to payment.source.titleize, stripe_payment_url, target: "_blank", rel: "noopener"
+                    = link_to payment.provider_label, stripe_payment_url, target: "_blank", rel: "noopener"
                   - else
-                    = payment.source.titleize
-              - if payment.stripe_source?
+                    = payment.provider_label
+              - if payment.online?
                 %div
-                  %dt Stripe processing fee
-                  %dd= payment.stripe_processing_fee_cents.nil? ? "Not available yet" : format_cents(-payment.stripe_processing_fee_cents)
+                  %dt= "#{payment.provider_label} processing fee"
+                  %dd= payment.processing_fee_cents.nil? ? "Not available yet" : format_cents(-payment.processing_fee_cents)
                 %div
                   %dt Net amount
-                  %dd= payment.stripe_net_amount_cents.nil? ? "Not available yet" : format_cents(payment.stripe_net_amount_cents)
+                  %dd= payment.net_amount_cents.nil? ? "Not available yet" : format_cents(payment.net_amount_cents)
               - unless read_only
                 %div.transaction-refund-action-row
                   %dt
                   %dd
                     %div{"data-controller" => "modal", "data-modal-disable-autofocus-value" => "true"}
-                      - refund_disabled = payment.remaining_refundable_amount_cents.zero? || !payment.stripe_source?
-                      - refund_title = payment.remaining_refundable_amount_cents.zero? ? "There is nothing left to refund." : ("Only Stripe transactions can be refunded here." unless payment.stripe_source?)
+                      - refund_disabled = payment.remaining_refundable_amount_cents.zero? || !payment.online?
+                      - refund_title = payment.remaining_refundable_amount_cents.zero? ? "There is nothing left to refund." : ("Only Stripe and PayPal transactions can be refunded here." unless payment.online?)
                       = ui_button("Issue Refund", variant: :danger_secondary, class: "admin-table-action-button", "data-action" => ("modal#open" unless refund_disabled), disabled: refund_disabled, title: refund_title, type: "button")
                       - unless refund_disabled
                         %dialog.signup-modal.refund-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
@@ -148,7 +148,7 @@
                 %tbody
                   - refunds.each do |refund|
                     %tr{role: "row"}
-                      %td.admin-record-title{role: "cell"}= format_cents(refund.amount_cents)
+                      %td.admin-record-title{role: "cell"}= format_cents(refund.amount_cents) + (refund.succeeded? ? "" : " · #{refund.status.humanize}")
                       %td{role: "cell", "data-label" => "Refunded At"}= refund.refunded_at&.strftime("%-m/%-d/%y %l:%M %p") || "None"
                       %td{role: "cell", "data-label" => "Refunded By"}= refund.refunded_by&.full_name || "None"
                       %td{role: "cell", "data-label" => "Type"}= refund.refund_type_label
@@ -161,4 +161,5 @@
     - covered_by_text = payment&.paid? ? "By #{payment_signup.user.public_name}" : "Follows primary"
     %span.muted.admin-payment-covered-by= covered_by_text
   - if !read_only && !covered_by_primary && payment&.checkout_url.present? && payment.pending?
-    = link_to "Payment link", payment.checkout_url, class: "small-link", target: "_blank", rel: "noopener"
+    - payment_link = payment.paypal_source? ? paypal_checkout_path(payment.paypal_order_id) : payment.checkout_url
+    = link_to "Payment link", payment_link, class: "small-link", target: "_blank", rel: "noopener"

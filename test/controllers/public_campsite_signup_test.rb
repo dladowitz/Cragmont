@@ -1065,13 +1065,12 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "dialog.signup-modal" do
         assert_select "h2", "Remove yourself from this campsite?"
-        assert_select ".cancellation-policy-details", text: /Cancelation policy:\s*Full refund if 7 or more days before start of trip/
+        assert_select ".cancellation-policy-details", text: /Cancel at least 7 days before the trip starts/
         assert_select ".cancellation-policy-details dt", "Trip starts"
         assert_select ".cancellation-policy-details dd", "June 12, 2026"
         assert_select ".cancellation-policy-details dt", "Days until trip"
         assert_select ".cancellation-policy-details dd", "7"
-        assert_select ".cancellation-policy-details dt", "Refund amount"
-        assert_select ".cancellation-policy-details dd", "$40.00"
+        assert_select ".cancellation-outcome", text: "If you cancel now, you’ll receive a $40.00 refund."
       end
     end
   end
@@ -1240,6 +1239,23 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert signup.waiver_signed?
   end
 
+  test "Stripe uses the server fee and rejects a changed total before holding a spot" do
+    trips(:yosemite).update!(first_two_nights_fee: "30", extra_night_fee: "0")
+    SiteSetting.current.update!(charge_member_processing_fee: true)
+    log_in_as(users(:alex))
+    with_fake_stripe_checkout do
+      assert_no_difference "CampsiteSignup.count" do
+        post signup_url_for, params: waiver_signature_params.merge(displayed_total_cents: "3000")
+      end
+      assert_match(/Pricing changed/, flash[:alert])
+      post signup_url_for, params: waiver_signature_params.merge(displayed_total_cents: "3159")
+    end
+    payment = trips(:yosemite).campsite_signups.active.sole.current_payment
+    assert_equal 3159, payment.amount_cents
+    assert_equal 159, payment.pricing_snapshot["processing_fee_cents"]
+    assert_equal 3159, ApplicationHelper::PaymentFeeBreakdown.new(payment).table_rows.sum { |row| row[:total_cents] }
+  end
+
   test "paid signup creates pending payment and confirms from Stripe webhook" do
     trips(:yosemite).update!(first_two_nights_fee: "50", extra_night_fee: "10")
     log_in_as(users(:sam))
@@ -1273,6 +1289,64 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert signup.reload.confirmed?
     assert payment.reload.paid?
     assert_equal "pi_test_123", payment.stripe_payment_intent_id
+  end
+
+  test "canceling an unfinished Stripe signup closes checkout and releases the party for a new signup" do
+    site = campsites(:yosemite_a)
+    signup = create_campsite_signup!(campsite: site, user: users(:sam), status: "pending_payment")
+    guest = create_campsite_signup!(campsite: site, user: users(:alex), status: "pending_payment", guest_of_signup: signup)
+    payment = signup.payments.create!(source: "stripe", status: "pending", amount_cents: 6000,
+      stripe_checkout_session_id: "cs_test_open", checkout_url: "https://checkout.stripe.com/c/pay/test")
+    original = Stripe::Checkout::Session.method(:expire)
+    sessions = []
+    Stripe::Checkout::Session.define_singleton_method(:expire) do |id|
+      sessions << id
+      Stripe::Checkout::Session.construct_from(id: id, status: "expired")
+    end
+    log_in_as(users(:alex))
+    delete signup_url_for, params: { pending_payment_id: payment.id }
+    assert guest.reload.pending_payment?
+    log_in_as(users(:sam))
+    get trip_path(site.trip)
+    assert_select "a[href=?]", payment.checkout_url, text: "Return to payment"
+    assert_select "input[name=pending_payment_id][value=?]", payment.id.to_s
+    delete signup_url_for(campsites(:yosemite_b)), params: { pending_payment_id: payment.id }
+    assert_empty sessions
+    delete signup_url_for, params: { pending_payment_id: payment.id }
+    assert_equal [ "cs_test_open" ], sessions
+    assert payment.reload.expired?
+    assert_nil payment.checkout_url
+    assert signup.reload.canceled?
+    assert guest.reload.canceled?
+    assert_equal site.participant_capacity, site.reload.available_participant_capacity
+    site.trip.update!(first_two_nights_fee: "50", extra_night_fee: "10")
+    with_fake_stripe_checkout { post signup_url_for(campsites(:yosemite_b)), params: waiver_signature_params }
+    replacement = site.trip.campsite_signups.active.find_by!(user: users(:sam))
+    assert_equal campsites(:yosemite_b), replacement.campsite
+    delete signup_url_for(campsites(:yosemite_b)), params: { pending_payment_id: payment.id }
+    assert replacement.reload.pending_payment?
+    assert_equal [ "cs_test_open" ], sessions
+  ensure
+    Stripe::Checkout::Session.define_singleton_method(:expire, original) if original
+  end
+
+  test "a failed Stripe expiration or stale cancellation never removes a paid participant" do
+    signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam), status: "pending_payment")
+    payment = signup.payments.create!(source: "stripe", status: "pending", amount_cents: 6000, stripe_checkout_session_id: "cs_busy")
+    original = Stripe::Checkout::Session.method(:expire)
+    Stripe::Checkout::Session.define_singleton_method(:expire) { |_id| raise Stripe::APIConnectionError, "timeout" }
+    log_in_as(users(:sam))
+    delete signup_url_for, params: { pending_payment_id: payment.id }
+    assert_match(/Stripe/, flash[:alert])
+    assert signup.reload.pending_payment?
+    assert payment.reload.pending?
+    CampsiteSignupPaymentLifecycle.fulfill_checkout!(payment: payment, stripe_payment_intent_id: "pi_paid")
+    delete signup_url_for, params: { pending_payment_id: payment.id }
+    assert signup.reload.confirmed?
+    assert payment.reload.paid?
+    assert_empty payment.refunds
+  ensure
+    Stripe::Checkout::Session.define_singleton_method(:expire, original) if original
   end
 
   test "pending payment repeat signup refuses non Stripe checkout URL" do
@@ -1355,6 +1429,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       assert_redirected_to trip_url(trips(:yosemite))
       assert signup.reload.canceled?
       assert signup.current_payment.refunded?
+      assert_includes flash[:notice], "$10.00 refund was recorded"
     end
   end
 
@@ -1376,10 +1451,47 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       end
 
       refund = payment.refunds.reload.sole
+      assert_includes flash[:notice], "Your $10.00 refund has been issued."
       assert refund.participant_initiated_by?
       assert_equal "automatic", refund.refund_type
       assert_equal "cancellation_by_participant", refund.reason
       assert_equal "re_participant_cancel", refund.stripe_refund_id
+    end
+  end
+
+  test "a free signup never promises a refund" do
+    travel_to Date.new(2026, 6, 1) do
+      create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
+      log_in_as(users(:sam))
+      get trip_url(trips(:yosemite))
+      assert_select ".cancellation-outcome", text: /no payment was collected/
+      delete signup_url_for
+      assert_includes flash[:notice], "No refund is due"
+    end
+  end
+
+  test "a partial PayPal refund leaves only the remaining amount for cancellation" do
+    travel_to Date.new(2026, 6, 5) do
+      signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
+      payment = signup.payments.create!(source: "paypal", status: "partially_refunded", amount_cents: 3159,
+        refunded_amount_cents: 1000, paypal_capture_id: "CAP1", paid_at: Time.current)
+      log_in_as(users(:sam))
+      get trip_url(trips(:yosemite))
+      assert_select ".cancellation-outcome", text: "If you cancel now, you’ll receive a $21.59 refund."
+      delete signup_url_for
+      assert_includes flash[:notice], "Your $21.59 refund has been requested."
+      assert payment.refunds.sole.pending?
+    end
+  end
+
+  test "a failed refund tells the participant to contact the club" do
+    travel_to Date.new(2026, 6, 1) do
+      signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
+      signup.payments.create!(source: "stripe", status: "paid", amount_cents: 3159, paid_at: Time.current)
+      log_in_as(users(:sam))
+      delete signup_url_for
+      assert signup.reload.canceled?
+      assert_includes flash[:alert], "We couldn’t issue your $31.59 refund. Please contact the club."
     end
   end
 
@@ -1396,6 +1508,8 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       )
       log_in_as(users(:sam))
 
+      get trip_url(trips(:yosemite))
+      assert_select ".cancellation-outcome", text: /You won’t receive a refund/
       assert_no_difference "CampsiteSignup.count" do
         delete signup_url_for
       end
@@ -1403,6 +1517,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       assert_redirected_to trip_url(trips(:yosemite))
       assert signup.reload.canceled?
       assert payment.reload.paid?
+      assert_includes flash[:notice], "The refund deadline has passed."
       assert_equal 0, payment.refunded_amount_cents
     end
   end

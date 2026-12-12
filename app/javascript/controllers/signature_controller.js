@@ -17,6 +17,8 @@ export default class extends Controller {
     nextSubmitText: String,
     paySubmitText: String,
     primaryParticipantName: String,
+    processingFeeBasisPoints: Number,
+    processingFeeFixedCents: Number,
     currentWaiverAvailable: Boolean,
     showCapacityWarning: Boolean,
     uncountedMinorAgeLimit: Number,
@@ -42,6 +44,7 @@ export default class extends Controller {
     "minorToggle",
     "paymentLineItems",
     "paymentSummary",
+    "displayedTotal", "feeBreakdown", "subtotalRow", "subtotal", "processingFee",
     "signupStep",
     "signupStepSubmit",
     "submit",
@@ -477,7 +480,18 @@ export default class extends Controller {
   }
 
   updatePaymentSummary() {
-    const amountCents = this.paymentAmountCents()
+    const subtotal = this.paymentSubtotalCents()
+    const fee = this.processingFeeCents(subtotal)
+    const amountCents = subtotal === null ? null : subtotal + fee
+    if (this.hasDisplayedTotalTarget) this.displayedTotalTarget.value = amountCents ?? ""
+    if (this.hasFeeBreakdownTarget) {
+      this.feeBreakdownTarget.hidden = subtotal === 0
+      this.subtotalRowTarget.hidden = subtotal === null
+      this.subtotalTarget.textContent = subtotal === null ? "" : this.formatCurrency(subtotal)
+      if (this.hasProcessingFeeTarget) {
+        this.processingFeeTarget.textContent = subtotal === null ? "" : this.formatCurrency(fee)
+      }
+    }
     const paymentRequired = amountCents === null ? this.feeConfigured() : amountCents > 0
 
     this.renderPaymentLineItems()
@@ -501,7 +515,13 @@ export default class extends Controller {
     }
   }
 
-  paymentAmountCents() {
+  processingFeeCents(subtotal) {
+    if (!subtotal) return 0
+    const total = (subtotal + this.processingFeeFixedCentsValue) * 10000 / (10000 - this.processingFeeBasisPointsValue)
+    return Math.round(total) - subtotal
+  }
+
+  paymentSubtotalCents() {
     const nightCount = this.nightCount()
     if (nightCount === null) return null
 
@@ -699,7 +719,7 @@ export default class extends Controller {
   signupStepSubmitText() {
     if (this.hasCheckInStepTarget || this.waiverRequiredForCurrentSelection()) return this.nextSubmitTextValue
 
-    const amountCents = this.paymentAmountCents()
+    const amountCents = this.paymentSubtotalCents()
     const paymentRequired = amountCents === null ? this.feeConfigured() : amountCents > 0
 
     return paymentRequired ? this.paySubmitTextValue : this.freeSubmitTextValue

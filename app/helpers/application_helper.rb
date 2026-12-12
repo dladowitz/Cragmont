@@ -204,6 +204,20 @@ module ApplicationHelper
     nil
   end
 
+  def no_cancellation_refund_message(payment)
+    if payment&.refunded?
+      "This payment has already been fully refunded."
+    elsif payment&.refundable? && payment.remaining_refundable_amount_cents.zero?
+      "A refund is already pending for the remaining balance."
+    elsif payment&.refundable?
+      "You won’t receive a refund. The refund deadline has passed."
+    elsif payment&.waived?
+      "No refund is due because your campsite fee was waived."
+    else
+      "No refund is due because no payment was collected."
+    end
+  end
+
   def payment_fee_breakdown(payment)
     PaymentFeeBreakdown.new(payment).line_items
   end
@@ -267,7 +281,10 @@ module ApplicationHelper
     end
 
     def line_items
-      adult_line_items + minor_line_items
+      items = adult_line_items + minor_line_items
+      fee = snapshot["processing_fee_cents"].to_i
+      items << { label: "Processing fee", details: [ { label: "Processing fee", amount_cents: fee } ] } if fee.positive?
+      items
     end
 
     def table_rows

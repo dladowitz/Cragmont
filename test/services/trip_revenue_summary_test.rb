@@ -78,7 +78,7 @@ class TripRevenueSummaryTest < ActiveSupport::TestCase
     assert_equal [ "Sam Lee", "Avery Rope" ], summary.stripe_processing_fee_lines.map(&:participant_name)
     assert_equal [ 10_000, 5_000 ], summary.stripe_processing_fee_lines.map(&:amount_cents)
     assert_equal [ 117, 175 ], summary.stripe_processing_fee_lines.map(&:fee_cents)
-    assert_equal [ 9_883, 4_825 ], summary.stripe_processing_fee_lines.map(&:net_cents)
+    assert_equal [ 6_883, 4_825 ], summary.stripe_processing_fee_lines.map(&:net_cents)
     assert_equal 292, summary.stripe_processing_fee_cents
     assert_equal 18_675, summary.total_expense_cents
     assert_equal 533, summary.final_total_cents

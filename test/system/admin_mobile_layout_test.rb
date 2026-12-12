@@ -145,14 +145,20 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     find_field("Draft").send_keys(:space)
     find_field("Archived").send_keys(:space)
     assert_checked_field "Archived"
-    click_button "Apply filters"
-    assert_selector ".trip-filter-disclosure:not([open]) > summary", text: "Published, Archived"
+    assert_no_button "Apply filters"
+    assert_current_path(/status(?:%5B%5D|\[\])=archived/i)
+    assert_selector ".trip-filter-disclosure[open] > summary", text: "Published, Archived"
     assert_no_selector ".admin-record-table", text: trips(:jtree).name
-    find(".trip-filter-disclosure > summary").send_keys(:return)
     assert_checked_field "Published"
     assert_checked_field "Archived"
     assert_unchecked_field "Draft"
     save_screenshot(Rails.root.join("tmp/screenshots/admin-mobile-filters.png"))
+    uncheck "Published"
+    uncheck "Archived"
+    assert_selector "#trip-results", text: "No trips found."
+    assert_selector ".trip-filter-disclosure[open] > summary", text: "No statuses selected"
+    check "Published"
+    assert_link trips(:yosemite).name, href: admin_trip_path(trips(:yosemite))
 
     visit admin_campsite_reimbursements_path
     assert_selector :select, "View Reimbursements", selected: "Unreimbursed"
