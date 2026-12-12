@@ -77,6 +77,10 @@ class ReimbursementRequest < ApplicationRecord
     campsite_id.nil? && (pending? || paid?) && !reimbursement_attempt&.active?
   end
 
+  def denied_on
+    denied_at&.in_time_zone(TripCalendar::TIME_ZONE)&.to_date
+  end
+
   def deniable?
     pending? && reviewable?
   end

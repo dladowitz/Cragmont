@@ -56,7 +56,7 @@
                               %dd= submission.denied_by&.full_name || "Not recorded"
                             %div
                               %dt Denied on
-                              %dd= submission.denied_at&.in_time_zone(TripCalendar::TIME_ZONE)&.to_date&.to_fs(:long) || "Not recorded"
+                              %dd= submission.denied_on&.to_fs(:long) || "Not recorded"
                           %p.denial-reason= submission.denial_reason.presence || "No reason was recorded for this request."
                           = ui_actions(kind: :form) do
                             = ui_button "Close", type: "button", variant: :secondary, data: { action: "modal#close" }

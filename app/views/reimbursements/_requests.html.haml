@@ -39,6 +39,10 @@
                   %dialog.confirmation-modal.denial-modal{aria: { labelledby: title_id }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
                     .confirmation-modal-content
                       %h2{id: title_id} Denial Reason
+                      %dl.confirmation-admins
+                        %div
+                          %dt Denied on
+                          %dd= submission.denied_on&.to_fs(:long) || "Not recorded"
                       %p.denial-reason= submission.denial_reason.presence || "No reason was recorded for this request."
                       = ui_actions(kind: :form) do
                         = ui_button "Close", type: "button", variant: :secondary, data: { action: "modal#close" }

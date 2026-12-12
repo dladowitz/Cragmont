@@ -35,7 +35,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
 
   test "requesters see only their denial reason without admin details" do
     attributes = { campground: campgrounds(:hidden_valley), arrival_date: "2026-07-01", checkout_date: "2026-07-03",
-      fees_paid: "45.25", status: "denied", denied_by: users(:alex), denied_at: Time.current }
+      fees_paid: "45.25", status: "denied", denied_by: users(:alex), denied_at: Time.utc(2026, 12, 12, 2) }
     users(:sam).reimbursement_requests.create!(attributes.merge(denial_reason: "Duplicate reservation"))
     users(:alex).reimbursement_requests.create!(attributes.merge(denial_reason: "Another member's reason"))
     log_in_as(users(:sam))
@@ -44,6 +44,8 @@ class ReimbursementsTest < ApplicationSystemTestCase
     click_button "Show Denial Reason"
     within "dialog[open]" do
       assert_text "Duplicate reservation"
+      assert_text "Denied on"
+      assert_text "December 11, 2026"
       assert_no_text users(:alex).full_name
       assert_no_text "Denied by"
       click_button "Close"
