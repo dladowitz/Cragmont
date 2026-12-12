@@ -6,8 +6,10 @@ class ProfilePayoutDestinationsController < ApplicationController
   end
 
   def update
+    previous = nil
     current_user.with_lock do
       edit
+      previous = @destination.notification_settings if @destination.persisted?
       attributes = destination_params
       @destination.assign_attributes(attributes.except(:consent))
       @destination.consent = attributes[:consent] == "1"
@@ -21,14 +23,14 @@ class ProfilePayoutDestinationsController < ApplicationController
     if @destination.errors.any?
       render :edit, status: :unprocessable_entity
     else
-      notify_change if @destination.saved_change_to_payout_details?
+      notify_change(previous, @destination.notification_settings) if @destination.saved_change_to_payout_details?
       redirect_to reimbursements_path, notice: "Your payout destination was confirmed."
     end
   end
 
   def destroy
     removed = current_user.with_lock { current_user.payout_destination&.destroy! }
-    notify_change if removed
+    notify_change(removed.notification_settings, nil) if removed
     redirect_to reimbursements_path, notice: "Your payout destination was removed.", status: :see_other
   end
 
@@ -45,7 +47,7 @@ class ProfilePayoutDestinationsController < ApplicationController
     params.require(:payout_destination).permit(:wallet, :identifier, :venmo_recipient_type, :paypal_recipient_type, :consent)
   end
 
-  def notify_change
-    PayoutMailer.destination_changed(current_user).deliver_later if current_user.email.present?
+  def notify_change(previous, current)
+    PayoutMailer.destination_changed(current_user, previous, current).deliver_later if current_user.email.present?
   end
 end

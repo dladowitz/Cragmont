@@ -1,5 +1,15 @@
 Hi <%= @user.first_name %>,
 
-The payout destination on your Cragmont account was updated or removed. You can review the current setting at <%= reimbursements_url %>.
+<% if @admin %>
+A Cragmont admin <%= @change %> your reimbursement account.
+<% else %>
+Your Cragmont reimbursement account was <%= @change %>.
+<% end %>
+<% if @previous || @current %>
+Before: <%= @previous || "No reimbursement account" %>
+After: <%= @current || "No reimbursement account" %>
+<% end %>
 
-If you did not make this change, contact the club before it sends a reimbursement.
+Review your reimbursement account at <%= @admin ? edit_profile_payout_destination_url : reimbursements_url %>.
+
+If you don’t recognize this change, contact the club before it sends a reimbursement.

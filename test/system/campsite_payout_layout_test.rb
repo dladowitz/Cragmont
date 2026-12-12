@@ -170,7 +170,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         *all(".payout-wallet-options label", count: 2),
         find_field("Venmo recipient type"),
         find_field("Payout destination"),
-        find_field("I checked that this account is mine.", exact: false),
+        find_field("I confirm this is the correct account.", exact: false),
         find_button("Confirm destination"),
         find_link("Cancel"),
         find_button("Remove payout destination")
@@ -180,7 +180,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         assert_in_delta above.fetch("left"), below.fetch("left"), 1, "Controls align at #{width}px"
         assert_operator above.fetch("bottom"), :<=, below.fetch("top"), "Controls stack at #{width}px"
       end
-      consent_text = find(".checkbox-field span", text: /I checked that this account is mine/)
+      consent_text = find(".checkbox-field span", text: /I confirm this is the correct account/)
       first_line_center = page.evaluate_script(<<~JS, consent_text)
         arguments[0].getBoundingClientRect().top + parseFloat(getComputedStyle(arguments[0]).lineHeight) / 2
       JS
@@ -194,8 +194,8 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     assert_checked_field "PayPal"
     assert_no_field "Venmo recipient type"
     assert_selector :select, "PayPal recipient type", selected: "Email address"
-    find(".checkbox-field span", text: /I checked that this account is mine/).click
-    assert_checked_field "I checked that this account is mine.", exact: false
+    find(".checkbox-field span", text: /I confirm this is the correct account/).click
+    assert_checked_field "I confirm this is the correct account.", exact: false
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
@@ -205,17 +205,24 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     with_paypal_env do
       visit edit_profile_payout_destination_path
       choose "Venmo"
-      [ "Handle", "Email address", "US mobile number" ].each do |type|
+      venmo_types = { "Handle" => "ahonnold", "Email address" => "ahonnold@gmail.com", "US mobile number" => "4086661111" }
+      assert_selector :select, "Venmo recipient type", options: venmo_types.keys, selected: "Handle"
+      venmo_types.each do |type, example|
         select type, from: "Venmo recipient type"
+        assert_field "Payout destination", placeholder: example, with: ""
         assert_selector "#payout-venmo-sandbox-warning", exact_text: "Venmo payouts are not supported in Sandbox mode. Use a PayPal account instead"
       end
+      select "Handle", from: "Venmo recipient type"
+      assert_field "Payout destination", placeholder: "ahonnold", with: ""
       choose "PayPal"
-      assert_selector :select, "PayPal recipient type", options: [ "", "Email address", "Phone number" ], selected: "Email address"
+      assert_field "Payout destination", placeholder: "ahonnold@gmail.com", with: ""
+      assert_selector :select, "PayPal recipient type", options: [ "Email address", "Phone number" ], selected: "Email address"
       assert_no_selector ".payout-sandbox-warning"
       select "Phone number", from: "PayPal recipient type"
+      assert_field "Payout destination", placeholder: "4086661111", with: ""
       assert_selector "#payout-paypal-sandbox-warning", exact_text: "Phone payouts are not supported in Sandbox mode. Use an email address instead"
       fill_in "Payout destination", with: "(415) 555-0123"
-      check "I checked that this account is mine.", exact: false
+      check "I confirm this is the correct account.", exact: false
       click_button "Confirm destination"
 
       assert_current_path reimbursements_path
@@ -227,7 +234,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     end
     with_paypal_env(PAYPAL_ENVIRONMENT: "live") do
       visit edit_profile_payout_destination_path
-      assert_selector :select, "PayPal recipient type", options: [ "", "Email address", "Phone number" ]
+      assert_selector :select, "PayPal recipient type", options: [ "Email address", "Phone number" ]
       assert_no_selector ".payout-sandbox-warning", visible: :all
     end
   end
@@ -238,14 +245,14 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     choose "Venmo"
     assert_text "Enter your Venmo handle without the @ symbol"
     fill_in "Payout destination", with: "@cragmont-test"
-    find_field("I checked that this account is mine.", exact: false).send_keys(:space)
+    find_field("I confirm this is the correct account.", exact: false).send_keys(:space)
     click_button "Confirm destination"
 
     assert_selector ".field #payout-identifier-error", text: "Enter your Venmo handle without the @ symbol, like ahonnold."
     assert_no_selector ".payout-destination-panel .form-errors"
     assert_field "Payout destination", with: "@cragmont-test"
     assert_checked_field "Venmo"
-    assert_checked_field "I checked that this account is mine.", exact: false
+    assert_checked_field "I confirm this is the correct account.", exact: false
     [ 360, 760, 1440 ].each do |width|
       resize(width)
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
@@ -273,8 +280,8 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       find(".payout-wallet-options label", exact_text: "PayPal").click
       assert_checked_field "PayPal"
       fill_in "Payout destination", with: identifier
-      find_field("I checked that this account is mine.", exact: false).send_keys(:space)
-      assert_checked_field "I checked that this account is mine.", exact: false
+      find_field("I confirm this is the correct account.", exact: false).send_keys(:space)
+      assert_checked_field "I confirm this is the correct account.", exact: false
       click_button "Confirm destination"
       assert_current_path reimbursements_path
       assert_selector "h2", exact_text: "Reimbursement Account"

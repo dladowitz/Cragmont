@@ -7,13 +7,7 @@
       %div
         %h1 Reimbursements
       = ui_link "Request Campsite Reimbursement", new_reimbursement_path, variant: :primary
-    = render "account_warning"
-    - if @requests_by_status.empty?
-      %p.muted You haven’t submitted any reimbursement requests yet.
-    - else
-      = render "requests"
-  = ui_panel do
-    .panel-header.profile-panel-header
+    .panel-header.profile-panel-header.reimbursement-account
       %div
         %h2 Reimbursement Account
         %p.muted Allows Cragmont to send you reimbursement payments for things like campsite registration fees.
@@ -22,4 +16,11 @@
         - else
           %p.muted Choose where Cragmont should send your campsite reimbursements.
       = ui_link "Manage reimbursement account", edit_profile_payout_destination_path, variant: :secondary
+    = render "account_warning"
+  = ui_panel do
+    = render "status_filter", selected: @status
+    - if @requests_by_status.empty?
+      %p.muted= @status == "all" ? "You haven’t submitted any reimbursement requests yet." : "No #{@status} reimbursement requests."
+    - else
+      = render "requests"
 %p.background-image-caption Castle Valley, UT. Castleton Tower.

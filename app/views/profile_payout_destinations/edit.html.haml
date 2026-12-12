@@ -4,7 +4,8 @@
   = ui_panel(class: "payout-destination-panel") do
     .panel-header
       %h1 Reimbursement Account
-    = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form" do |form|
+    = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form",
+      data: { controller: "payout-destination", action: "change->payout-destination#updatePlaceholder" } do |form|
       - consent_error = @destination.errors[:consent].first
       = render "shared/payout_destination_fields", form: form
       .field
@@ -12,7 +13,7 @@
           = form.check_box :consent, required: true,
             aria: {invalid: consent_error.present?, describedby: ("payout-consent-error" if consent_error)}
           %span
-            I checked that this account is mine. I agree to receive Cragmont reimbursements here and to receive related emails or text messages from PayPal or Venmo.
+            I confirm this is the correct account. Payments sent to an incorrect account cannot be reversed.
             = required_marker
         - if consent_error
           %p#payout-consent-error.payout-field-error{role: "alert"}= consent_error

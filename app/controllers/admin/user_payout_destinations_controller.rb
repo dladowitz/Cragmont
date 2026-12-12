@@ -6,8 +6,10 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
   end
 
   def update
+    previous = nil
     saved = @user.with_lock do
       load_destination
+      previous = @destination.notification_settings if @destination.persisted?
       @destination.assign_attributes(destination_params)
       @destination.confirmed_at = Time.current if @destination.payout_details_changed?
       @destination.save
@@ -15,7 +17,7 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
 
     if saved
       if @destination.saved_change_to_payout_details? && @user.email.present?
-        PayoutMailer.reimbursement_account_updated(@user, @destination.wallet, @destination.ciphertext_for(:identifier)).deliver_later
+        PayoutMailer.destination_changed(@user, previous, @destination.notification_settings, admin: true).deliver_later
       end
       redirect_to admin_user_path(@user), notice: "Reimbursement account saved.", status: :see_other
     else
@@ -25,7 +27,9 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
 
   def destroy
     removed = @user.with_lock { @user.payout_destination&.destroy! }
-    PayoutMailer.reimbursement_account_removed(@user).deliver_later if removed && @user.email.present?
+    if removed && @user.email.present?
+      PayoutMailer.destination_changed(@user, removed.notification_settings, nil, admin: true).deliver_later
+    end
     redirect_to admin_user_path(@user), notice: "Reimbursement account removed.", status: :see_other
   end
 

@@ -235,7 +235,7 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .panel .user-directory-status { margin: 0; }
 .delete-user-modal { max-width: 30rem; overflow-wrap: anywhere; }
 .delete-user-modal .form-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.reimbursement-request-group { margin-top: 24px; }
+.reimbursement-account, .reimbursement-request-group + .reimbursement-request-group { margin-top: 24px; }
 .reimbursement-request-group > h2 { margin: 0 0 12px; }
 .profile-panel-header { align-items: flex-start; margin-bottom: 0; }
 .profile-panel-header > div:first-child { display: grid; gap: 8px; min-width: 0; }
@@ -529,6 +529,7 @@ table { max-width: 100%; }
 .trip-status-filter { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .campsite-reimbursement-filter-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .campsite-reimbursement-filter-form > .form-field { flex: 0 1 280px; min-width: 0; margin: 0; }
+.request-status-links { display: none; }
 
 @media (max-width: 1280px) {
   .admin-body table.admin-trips-table {
@@ -605,6 +606,31 @@ table { max-width: 100%; }
 }
 
 @media (max-width: 980px) {
+  .request-status-form { display: none; }
+  .request-status-links {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 18px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--ui-radius) + 4px);
+    background: var(--bg);
+  }
+  .request-status-links a {
+    display: grid;
+    place-items: center;
+    flex: 1 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: var(--ui-radius);
+    color: var(--accent-dark);
+    font-size: .9375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .request-status-links a[aria-current] { background: var(--accent); color: var(--panel); }
+  .request-status-links a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 1px; }
   .admin-header { flex-direction: row; align-items: center; min-height: 76px; gap: 10px; }
   .admin-brand { gap: 12px; justify-content: flex-start; min-width: 0; }
   .admin-nav-shell { position: relative; margin-left: auto; }
@@ -892,6 +918,10 @@ table { max-width: 100%; }
 .participant-email-section-header { flex-wrap: wrap; }
 .participant-emails-panel .button,
 .participant-email-copy-button { white-space: nowrap; }
+
+@media (max-width: 340px) {
+  .request-status-links { display: grid; grid-template-columns: repeat(2, 1fr); }
+}
 
 @media (max-width: 360px) {
   .details-list > div,

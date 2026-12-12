@@ -155,11 +155,19 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "table[aria-label='Denied reimbursement requests'] button", text: "Show Denial Reason", count: 2
     assert_select "dialog .denial-reason", text: "Duplicate reservation", count: 2
     assert_select "dialog dd", text: "Not recorded", count: 2
-    assert_equal %w[Pending Paid Denied], css_select(".reimbursement-request-group > h2").map(&:text)
+    headings = css_select(".reimbursement-account h2, .reimbursement-request-group > h2")
+    assert_equal [ "Reimbursement Account", "Pending", "Paid", "Denied" ], headings.map(&:text)
     assert_equal %w[SECOND FIRST FOURTH THIRD SIXTH FIFTH], css_select("tbody td[data-label='Registration #']").map(&:text)
     assert_select "table[aria-label='Pending reimbursement requests'] tbody tr", count: 2
     assert_select "table[aria-label='Paid reimbursement requests'] tbody tr", count: 2
     assert_select "table[aria-label='Denied reimbursement requests'] tbody tr", count: 2
+    assert_select "select#status option[selected][value=all]"
+
+    %w[pending paid denied].each do |status|
+      get reimbursements_path(status: status)
+      assert_equal [ status.humanize ], css_select(".reimbursement-request-group > h2").map(&:text)
+      assert_select "tbody tr", count: 2
+    end
   end
 
   test "history and receipt access are limited to the requester" do
@@ -172,7 +180,7 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
     submit_request(registration_number: "EARLIER")
     submit_request(registration_number: "LATEST", receipt_uploads: [ receipt, receipt ])
     latest = users(:sam).reimbursement_requests.find_by!(registration_number: "LATEST")
-    get reimbursements_path, params: { user_id: users(:alex).id }
+    get reimbursements_path, params: { user_id: users(:alex).id, status: "pending" }
     assert_response :success
     assert_equal %w[LATEST EARLIER], css_select("tbody td[data-label='Registration #']").map(&:text)
     assert_select "tbody a", count: 2

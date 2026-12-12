@@ -3,7 +3,10 @@ class ReimbursementsController < ApplicationController
 
   def index
     @destination = current_user.payout_destination
-    @requests_by_status = current_user.reimbursement_requests.includes(:campground, :receipts_attachments)
+    @status = params[:status].presence_in(ReimbursementRequest::STATUSES) || "all"
+    submissions = current_user.reimbursement_requests
+    submissions = submissions.where(status: @status) unless @status == "all"
+    @requests_by_status = submissions.includes(:campground, :receipts_attachments)
       .order(created_at: :desc, id: :desc).group_by(&:status)
   end
 

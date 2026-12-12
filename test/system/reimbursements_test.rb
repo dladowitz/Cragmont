@@ -1,6 +1,60 @@
 require "application_system_test_case"
 
 class ReimbursementsTest < ApplicationSystemTestCase
+  test "the reimbursement account appears above the request history at every width" do
+    user = users(:sam)
+    user.create_payout_destination!(wallet: "paypal", identifier: "wallet@example.com", confirmed_at: Time.current)
+    user.reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
+      arrival_date: "2026-07-01", checkout_date: "2026-07-03", fees_paid: "45.25")
+    log_in_as(user)
+    visit reimbursements_path
+    [ 360, 760, 1440 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+      account = find(".reimbursement-account", text: "wallet@example.com").native.rect
+      assert_operator account.y + account.height, :<=, find(".reimbursement-request-group").native.rect.y
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      if width == 360
+        within(".request-status-links") { click_link "Paid" }
+        assert_current_path reimbursements_path(status: "paid")
+        assert_text "No paid reimbursement requests."
+        assert_text "wallet@example.com"
+        within(".request-status-links") { click_link "All" }
+        assert_current_path reimbursements_path(status: "all")
+      end
+    end
+    select "Pending", from: "Status"
+    assert_current_path reimbursements_path(status: "pending")
+    assert_selector ".reimbursement-request-group h2", text: "Pending"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "finance can filter requests directly on mobile and keep the status on desktop" do
+    log_in_as(users(:alex))
+    visit admin_reimbursement_requests_path
+    browser = page.driver.browser
+    [ 320, 360, 375, 393, 760 ].each do |width|
+      browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 844, deviceScaleFactor: 1, mobile: true)
+      assert_no_select "Status"
+      within ".request-status-links" do
+        assert_selector "a[aria-current=page]", text: "Pending"
+        all("a", count: 4).each do |link|
+          assert_operator link.native.rect.height, :>=, 44
+          assert_operator link.native.rect.width, :>=, 44
+        end
+      end
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    end
+    find(".request-status-links a", text: "Paid").send_keys(:enter)
+    assert_current_path admin_reimbursement_requests_path(status: "paid")
+    assert_selector ".request-status-links a[aria-current=page]", text: "Paid"
+    browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    assert_no_selector ".request-status-links"
+    assert_select "Status", selected: "Paid"
+  ensure
+    browser&.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "finance can cancel or deny a request and read the reason on its row" do
     record = users(:sam).reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
       arrival_date: "2026-07-01", checkout_date: "2026-07-03", fees_paid: "45.25")
@@ -166,9 +220,9 @@ class ReimbursementsTest < ApplicationSystemTestCase
     click_link "Reimbursement Requests"
     [ 1440, 360 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
-      select "Denied", from: "Status"
+      width == 360 ? click_link("Denied") : select("Denied", from: "Status")
       assert_text "No denied reimbursement requests."
-      select "All", from: "Status"
+      width == 360 ? click_link("All") : select("All", from: "Status")
       assert_text "Sam Lee"
       assert_selector "td[data-label='Campsite #']", text: "B12"
       assert_text(width == 360 ? "$49.50" : "$45.25")
@@ -192,7 +246,11 @@ class ReimbursementsTest < ApplicationSystemTestCase
       assert_empty record.reload.field_confirmations
       click_button "Save"
       assert_text "2 of 7 confirmed"
-      assert_equal "all", find_field("Status").value
+      if width == 360
+        assert_selector ".request-status-links a[aria-current=page]", text: "All"
+      else
+        assert_equal "all", find_field("Status").value
+      end
       click_link "Confirm Campsite Details"
       assert_checked_field "confirm_fees_paid"
       assert_checked_field "confirm_user"

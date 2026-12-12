@@ -17,8 +17,10 @@
   - current_type = form.object.public_send(field)
   .field{class: "payout-#{wallet}-recipient-type"}
     = required_label form, field, "#{PayoutDestination::WALLETS.fetch(wallet)} recipient type"
-    = form.select field, types.invert, { selected: (types.key?(current_type) ? current_type : types.keys.first) },
-      { required: true, aria: { invalid: ("true" if recipient_type_error), describedby: (error_id if recipient_type_error) } }
+    -# form.select inserts a blank option on required dropdowns.
+    - selected = types.key?(current_type) ? current_type : types.keys.first
+    = select_tag form.field_name(field), options_for_select(types.invert, selected), id: form.field_id(field), required: true,
+      aria: { invalid: ("true" if recipient_type_error), describedby: (error_id if recipient_type_error) }
     - if (sandbox_warning = PaypalPayoutsClient.sandbox_warning(wallet, "PHONE"))
       %p.payout-sandbox-warning.warning-status{id: "payout-#{wallet}-sandbox-warning", role: "status"}= sandbox_warning
     - if recipient_type_error

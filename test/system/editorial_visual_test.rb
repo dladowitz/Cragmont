@@ -675,9 +675,18 @@ class EditorialVisualTest < ApplicationSystemTestCase
     page.execute_script("arguments[0].form.requestSubmit(arguments[0])", login)
     assert_selector ".flash.notice", text: "You are logged in."
 
-    page.driver.browser.manage.window.resize_to(390, 844)
-    assert_operator find(".flash-messages").native.rect.y, :>=, find(".public-header").native.rect.height
-    page.execute_script("document.querySelector('#public-nav-toggle').checked = true; document.querySelector('.account-nav').open = true")
+    find(".account-nav summary").click
+    assert_menu_link_unobstructed find(".account-nav a", text: "Profile")
+    find(".account-nav summary").send_keys(:escape)
+
+    page.driver.browser.manage.window.resize_to(760, 844)
+    find(".public-nav-toggle").click
+    [ 760, 360 ].each do |width|
+      page.driver.browser.manage.window.resize_to(width, 844)
+      assert_operator find(".flash-messages").native.rect.y, :>=, find(".public-header").native.rect.height
+      assert_menu_link_unobstructed find(".public-nav-group summary", text: "Trips")
+    end
+    find(".account-nav summary").click
     assert_selector ".account-nav[open] a[href='#{profile_path}']", text: "Profile"
     assert_button "Log out"
 
@@ -696,6 +705,16 @@ class EditorialVisualTest < ApplicationSystemTestCase
   end
 
   private
+
+  def assert_menu_link_unobstructed(item)
+    assert_selector ".flash.notice", wait: 0
+    assert page.evaluate_script(<<~JS, item)
+      ((item) => {
+        const rect = item.getBoundingClientRect();
+        return item.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      })(arguments[0])
+    JS
+  end
 
   def assert_logo_lines_separated
     top = find(".site-name span")

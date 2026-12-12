@@ -60,6 +60,33 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Review your reimbursement account", html.at_css("a[href$='#{reimbursements_path}']").text
   end
 
+  test "queued emails compare the settings at each change without storing plaintext identifiers" do
+    log_in_as(users(:alex))
+    patch profile_payout_destination_url, params: {
+      payout_destination: { wallet: "venmo", identifier: "Alex-private", consent: "1" }
+    }
+    patch profile_payout_destination_url, params: {
+      payout_destination: { wallet: "paypal", identifier: "new@example.com", consent: "1" }
+    }
+    delete profile_payout_destination_url
+    queued_arguments = enqueued_jobs.pluck(:args).to_json
+    refute_includes queued_arguments, "Alex-private"
+    refute_includes queued_arguments, "new@example.com"
+
+    deliver_enqueued_emails
+    none = "No reimbursement account"
+    venmo = "Venmo: Alex-private (Handle)"
+    paypal = "PayPal: new@example.com (Email address)"
+    assert_equal 3, ActionMailer::Base.deliveries.size
+    [ [ none, venmo ], [ venmo, paypal ], [ paypal, none ] ].each_with_index do |(before, after), index|
+      email = ActionMailer::Base.deliveries[index]
+      assert_equal [ users(:alex).email ], email.to
+      assert_includes email.text_part.body.decoded, "Before: #{before}\nAfter: #{after}"
+      body = Nokogiri::HTML(email.html_part.body.decoded).at_css(".email-body").text.squish
+      assert_includes body, "Before #{before} After #{after}"
+    end
+  end
+
   test "wrong identifier and missing consent leave the current verified destination intact" do
     log_in_as(users(:alex))
     destination = users(:alex).create_payout_destination!(wallet: "paypal", identifier: "wallet@example.com", confirmed_at: 1.day.ago)

@@ -1,12 +1,10 @@
 class Admin::ReimbursementRequestsController < Admin::BaseController
   PER_PAGE = 50
-  FILTERS = (ReimbursementRequest::STATUSES + [ "all" ]).freeze
 
   before_action { authorize ReimbursementRequest, :index? }
 
   def index
-    @filters = FILTERS
-    @status = params[:status].presence_in(FILTERS) || "pending"
+    @status = params[:status].presence_in(ReimbursementRequest::STATUS_FILTERS) || "pending"
     requests = ReimbursementRequest.all
     requests = requests.where(status: @status) unless @status == "all"
 

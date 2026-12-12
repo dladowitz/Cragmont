@@ -1,0 +1,10 @@
+- options = ReimbursementRequest::STATUS_FILTERS.map { |status| [status.humanize, status] }
+%nav.request-status-links{aria: {label: "Reimbursement status"}}
+  - options.each do |label, status|
+    = link_to label, url_for(action: :index, status: status), aria: {current: ("page" if status == selected)}
+
+= form_with url: { action: :index }, method: :get, class: "campsite-reimbursement-filter-form request-status-form", data: { turbo: false } do
+  .form-field
+    = label_tag :status, "Status"
+    = select_tag :status, options_for_select(options, selected), onchange: "this.form.requestSubmit()"
+  %noscript= ui_submit_tag "Apply", variant: :secondary

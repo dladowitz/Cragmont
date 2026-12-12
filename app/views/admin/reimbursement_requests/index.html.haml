@@ -7,11 +7,7 @@
       %p.muted= pluralize(@total_requests, "request")
     = ui_link "Back to Finances", admin_finances_path, variant: :secondary
 
-  = form_with url: admin_reimbursement_requests_path, method: :get, class: "campsite-reimbursement-filter-form", data: { turbo: false } do
-    .form-field
-      = label_tag :status, "Status"
-      = select_tag :status, options_for_select(@filters.map { |status| [status.humanize, status] }, @status), onchange: "this.form.requestSubmit()"
-    %noscript= ui_submit_tag "Apply", variant: :secondary
+  = render "reimbursements/status_filter", selected: @status
 
   - if @requests.any?
     .table-wrapper
