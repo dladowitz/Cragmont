@@ -246,7 +246,7 @@ class CampsiteTest < ActiveSupport::TestCase
     canceled_signup = create_campsite_signup!(campsite: campsite, user: users(:alex), status: "canceled")
 
     assert_not campsite.destroy
-    assert_includes campsite.errors[:base], "Cannot delete campsite with participants signed up"
+    assert_includes campsite.errors[:base], "Cannot delete campsite with participants signed up. Remove them or move to the waitlist first"
     assert_equal campsite, canceled_signup.reload.campsite
 
     active_signup.destroy!

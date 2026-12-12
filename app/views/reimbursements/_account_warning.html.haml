@@ -1,0 +1,6 @@
+- unless current_user.payout_destination
+  %p.reimbursement-account-warning.warning-status{role: "status"}
+    %strong You haven’t set up a reimbursement account yet.
+    You can still submit a request.
+    = link_to "Set up a reimbursement account", edit_profile_payout_destination_path
+    to receive payments through PayPal or Venmo.

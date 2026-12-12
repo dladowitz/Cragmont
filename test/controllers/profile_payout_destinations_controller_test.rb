@@ -3,7 +3,7 @@ require "test_helper"
 class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  test "only the account owner can manage a confirmed destination and see it on their profile" do
+  test "only the account owner can manage a confirmed destination and see it on Reimbursements" do
     get profile_url
     assert_redirected_to new_session_url
     get edit_profile_payout_destination_url
@@ -34,7 +34,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
         payout_destination: { wallet: "venmo", identifier: " Alex-private ", consent: "1", user_id: users(:sam).id }
       }
     end
-    assert_redirected_to profile_url
+    assert_redirected_to reimbursements_url
     destination = users(:alex).payout_destination.reload
     assert_equal "Alex-private", destination.identifier
     assert destination.confirmed_at
@@ -45,17 +45,19 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".payout-destination-value", text: "Venmo · Alex-private"
 
     get edit_profile_payout_destination_url
+    assert_select "a[href='#{reimbursements_path}']", text: "Cancel"
     assert_select "input[value='Alex-private']"
     assert_select "input[type=checkbox][name='payout_destination[consent]'][checked]", count: 0
     assert_enqueued_emails(1) { delete profile_payout_destination_url }
+    assert_redirected_to reimbursements_url
     assert_nil users(:alex).reload.payout_destination
 
     deliver_enqueued_emails
     notification = ActionMailer::Base.deliveries.last
-    assert_includes notification.text_part.body.decoded, profile_path
+    assert_includes notification.text_part.body.decoded, reimbursements_path
     html = Nokogiri::HTML(notification.html_part.body.decoded)
     assert_includes html.at_css(".email-header").text, "Cragmont"
-    assert_equal "Review your reimbursement account", html.at_css("a[href$='#{profile_path}']").text
+    assert_equal "Review your reimbursement account", html.at_css("a[href$='#{reimbursements_path}']").text
   end
 
   test "wrong identifier and missing consent leave the current verified destination intact" do

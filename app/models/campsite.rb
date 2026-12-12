@@ -4,7 +4,8 @@ class Campsite < ApplicationRecord
   belongs_to :registered_by, class_name: "User", optional: true, inverse_of: :registered_campsites
   belongs_to :registration_reimbursed_by, class_name: "User", optional: true
   belongs_to :registration_reimbursement_recorded_by, class_name: "User", optional: true
-  has_one :campsite_reimbursement, dependent: :restrict_with_error
+  has_one :reimbursement_request
+  has_one :campsite_reimbursement
   has_one :group_campfire_trip,
     class_name: "Trip",
     foreign_key: :group_campfire_campsite_id,
@@ -19,7 +20,7 @@ class Campsite < ApplicationRecord
 
   REIMBURSEMENT_METHODS = CampsiteReimbursementAttempt::METHODS
 
-  before_destroy :ensure_no_active_signups
+  before_destroy :preserve_reimbursement_history
   before_destroy :detach_canceled_signups
 
   validates :site_number, :arrival_date, :checkout_date, presence: true
@@ -50,6 +51,12 @@ class Campsite < ApplicationRecord
 
   def registration_reimbursed?
     reimbursement_completed_at.present?
+  end
+
+  def overlapping_reservation?
+    trip.campsites.where.not(id: id).where(campground_id: campground_id)
+      .where("LOWER(TRIM(site_number)) = ?", site_number.to_s.strip.downcase)
+      .where("arrival_date < ? AND checkout_date > ?", checkout_date, arrival_date).exists?
   end
 
   def reimbursement_attempt
@@ -174,13 +181,29 @@ class Campsite < ApplicationRecord
     campsite_signups.active.exists?
   end
 
+  def deletion_blocked_message
+    if delete_blocked_by_participants?
+      "Cannot delete campsite with participants signed up. Remove them or move to the waitlist first"
+    elsif (campsite_reimbursement && !reimbursement_request) || registration_reimbursed_at.present?
+      "This campsite has reimbursement history that cannot be transferred to a request."
+    end
+  end
+
   private
 
-  def ensure_no_active_signups
-    return unless delete_blocked_by_participants?
+  def preserve_reimbursement_history
+    if (message = deletion_blocked_message)
+      errors.add(:base, message)
+      throw :abort
+    end
 
-    errors.add(:base, "Cannot delete campsite with participants signed up")
-    throw :abort
+    return unless campsite_reimbursement
+
+    # Serialize with payout updates while moving the ledger back to the original request.
+    campsite_reimbursement.attempts.lock.first
+    reimbursement_request.lock!
+    campsite_reimbursement.update!(campsite: nil, reimbursement_request: reimbursement_request)
+    # The campsite foreign key on the request is cleared by ON DELETE SET NULL.
   end
 
   def detach_canceled_signups

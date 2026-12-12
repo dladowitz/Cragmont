@@ -235,6 +235,8 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .panel .user-directory-status { margin: 0; }
 .delete-user-modal { max-width: 30rem; overflow-wrap: anywhere; }
 .delete-user-modal .form-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reimbursement-request-group { margin-top: 24px; }
+.reimbursement-request-group > h2 { margin: 0 0 12px; }
 .profile-panel-header { align-items: flex-start; margin-bottom: 0; }
 .profile-panel-header > div:first-child { display: grid; gap: 8px; min-width: 0; }
 .profile-panel-header > div:first-child > :is(h1, h2, p) { margin: 0; }
@@ -1044,6 +1046,128 @@ table { max-width: 100%; }
 .payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .payout-paypal-recipient-type,
 .payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .field .payout-paypal-hint,
 .payout-paypal-recipient-type:not(:has(option[value="PHONE"]:checked)) .payout-sandbox-warning { display: none; }
+.signup-modal-content.receipt-review {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  max-height: calc(100dvh - 36px);
+  gap: 12px;
+  padding: 16px;
+  text-align: left;
+}
+.receipt-review > .panel-header {
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+}
+.receipt-review .panel-header h2 { font-size: 1.5rem; }
+.receipt-review-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  max-height: 40dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.admin-record-table th.confirmation-heading {
+  width: 15rem;
+  text-align: center;
+}
+.confirmation-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  text-align: center;
+  white-space: normal;
+}
+.confirmation-actions .confirmation-stack .admin-table-action-button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.3;
+}
+.confirmation-stack > [data-controller="modal"] { margin-left: 0; min-width: 0; text-align: left; }
+.confirmation-stack > .disabled-tooltip { margin-left: 0; }
+.confirmation-stack > .disabled-tooltip::after {
+  top: auto;
+  bottom: calc(100% + 8px);
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.confirmation-stack small { color: var(--muted); }
+@media (max-width: 980px) {
+  .confirmation-actions .confirmation-stack .admin-table-action-button { min-height: 44px; }
+}
+.confirmation-modal.denial-modal { max-width: 34rem; }
+.denial-modal .denial-reason { white-space: pre-wrap; overflow-wrap: anywhere; }
+.confirmation-page > .panel-header {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.confirmation-page > .panel-header > h2 { margin: 0; }
+.confirmation-page > p { margin: 0 0 20px; }
+.confirmation-admins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.confirmation-admins dt { color: var(--muted); font-size: .875rem; }
+.confirmation-admins dd { margin: 2px 0 0; font-weight: 600; }
+.confirmation-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 38%);
+  align-items: start;
+  gap: 24px;
+}
+.confirmation-evidence {
+  position: sticky;
+  top: 8px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 16px;
+  max-height: calc(100dvh - 24px);
+}
+.confirmation-receipts {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--panel);
+  z-index: 1;
+}
+.confirmation-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+.confirmation-tabs .button { white-space: nowrap; flex: none; }
+.confirmation-tabs .button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+.confirmation-preview { overflow: auto; border: 1px solid var(--line); border-radius: var(--ui-radius); }
+.confirmation-preview img { width: 100%; height: auto; }
+.confirmation-preview img[hidden] { display: none; }
+.confirmation-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: center; }
+.confirmation-row input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; margin: 0; }
+.confirmation-row .field, .confirmation-row .field > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .confirmation-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .confirmation-evidence { position: static; max-height: none; }
+  .confirmation-receipts { max-height: 40dvh; padding-block: 6px; }
+}
+.receipt-review-details .muted { display: block; font-size: .875rem; font-weight: 600; }
+.receipt-review-details strong { display: block; font-size: 1rem; font-weight: 600; }
+.receipt-review-image { overflow: auto; overscroll-behavior: contain; }
+.receipt-review-image img { display: block; margin: auto; max-height: none; }
+@media (max-width: 760px) {
+  .receipt-review-details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+
+.reimbursement-account-warning,
 .payout-sandbox-warning {
   margin: 0;
   padding: 8px 12px;

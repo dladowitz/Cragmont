@@ -1,0 +1,31 @@
+- ReimbursementRequest::STATUSES.each do |status|
+  - submissions = @requests_by_status[status]
+  - next if submissions.blank?
+  %section.reimbursement-request-group
+    %h2= status.humanize
+    %table.public-card-table{aria: { label: "#{status.humanize} reimbursement requests" }}
+      %thead
+        %tr
+          %th Submitted
+          %th Campground
+          %th Arrival
+          %th Checkout
+          %th Registration #
+          %th Fees paid
+          %th Receipts
+      %tbody
+        - submissions.each do |submission|
+          %tr
+            %td{data: { label: "Submitted" }}= submission.created_at.to_date.to_fs(:long)
+            %td{data: { label: "Campground" }}
+              %div
+                %strong= submission.campground.name
+                .muted= submission.campground.location
+                - if submission.campsite_number.present?
+                  %div= "Campsite ##{submission.campsite_number}"
+            %td{data: { label: "Arrival" }}= submission.arrival_date.to_fs(:long)
+            %td{data: { label: "Checkout" }}= submission.checkout_date.to_fs(:long)
+            %td{data: { label: "Registration #" }}= submission.registration_number.presence || "—"
+            %td{data: { label: "Fees paid" }}= number_to_currency(submission.fees_paid)
+            %td{data: { label: "Receipts" }}
+              = render "reimbursements/receipts", submission: submission, receipt_path: method(:receipt_reimbursement_path)

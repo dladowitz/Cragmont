@@ -15,6 +15,94 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
     log_in_as(@finance)
   end
 
+  test "finance can review and pay a confirmed request without a trip exactly once" do
+    submission = @recipient.reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
+      arrival_date: @site.arrival_date, checkout_date: @site.checkout_date, fees_paid: "60.25")
+    filters = { status: "all", page: "1" }
+    list = admin_reimbursement_requests_path(filters)
+    review = review_payout_admin_reimbursement_request_path(submission, filters)
+    send_request = send_payout_admin_reimbursement_request_path(submission, filters)
+    with_paypal_env do
+      get list
+      assert_select "button[disabled]", text: "Review & Send Reimbursement"
+      get review
+      assert_redirected_to list
+      submission.update!(field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @finance.id })
+      get list
+      assert_select "a[href=?]", review, text: "Review & Send Reimbursement"
+      get review
+      assert_response :success
+      assert_select "dt", text: "Reservation"
+      assert_select "dd", text: @recipient.full_name
+      assert_select "input[type=submit][value='Send $60.25']"
+      assert_select "form[action=?]", send_request
+      token = css_select("input[name=payout_review_token]").first["value"]
+      assert_no_difference "Campsite.count" do
+        assert_enqueued_with(job: PaypalPayoutJob) do
+          post send_request, params: { payout_review_token: token, amount_cents: 1 }
+        end
+        assert_redirected_to list
+        assert_no_difference "CampsiteReimbursementAttempt.count" do
+          post send_request, params: { payout_review_token: token }
+        end
+      end
+      attempt = submission.reload.reimbursement_attempt
+      assert_equal [ 6025, @recipient.id, "queued" ], [ attempt.amount_cents, attempt.recipient_id, attempt.status ]
+      refute submission.reviewable?
+      patch deny_admin_reimbursement_request_path(submission), params: { version: submission.review_version, denial_reason: "Duplicate" }
+      assert submission.reload.pending?
+      assert submission.available_for_trip?
+      attempt.update!(status: "succeeded", completed_at: Time.current)
+      assert submission.reload.paid?
+      assert submission.available_for_trip?
+      get list
+      assert_select "button", text: "Reimbursement Details"
+      get payout_history_admin_reimbursement_request_path(submission),
+        headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(submission, :reimbursement_attempts) }
+      assert_select "dd", text: "$60.25"
+      attempt.update!(status: "returned")
+      assert submission.reload.pending?
+    end
+  end
+
+  test "requests list opens the existing payout review and preserves list filters" do
+    request = @recipient.reimbursement_requests.create!(campground: campgrounds(:hidden_valley), campsite: @site,
+      arrival_date: @site.arrival_date, checkout_date: @site.checkout_date, fees_paid: "84.25")
+    filters = { status: "all", page: "1" }
+    list = admin_reimbursement_requests_path(filters)
+    origin = filters.merge(return_to: "reimbursement_requests")
+    with_paypal_env do
+      get list
+      assert_select "a", text: "Review & Send Reimbursement", count: 0
+      assert_select "button[disabled]", text: "Review & Send Reimbursement"
+      checks = ReimbursementRequest::REVIEW_FIELDS.index_with { @finance.id }
+      request.update!(field_confirmations: checks.except("fees_paid"))
+      get list
+      assert_select "button[disabled]", text: "Review & Send Reimbursement"
+      assert_select "a", text: "Review & Send Reimbursement", count: 0
+      path = review_registration_payout_admin_trip_campsite_path(@trip, @site, origin)
+      get path
+      assert_redirected_to list
+      request.update!(field_confirmations: checks)
+      get list
+      assert_select "button[disabled]", text: "Review & Send Reimbursement", count: 0
+      assert_select "a[href=?]", path, text: "Review & Send Reimbursement"
+      assert_no_difference "CampsiteReimbursementAttempt.count" do
+        get path
+        assert_response :success
+        assert_select "h2", text: "Confirm reimbursement"
+        assert_select "a[href=?]", list, text: "Cancel"
+        assert_select "input[type=submit][value='Send $84.25']"
+        origin.each { |key, value| assert_select "input[name=?][value=?]", key.to_s, value }
+      end
+      token = css_select("input[name=payout_review_token]").first["value"]
+      assert_enqueued_with(job: PaypalPayoutJob) { post send_path, params: origin.merge(payout_review_token: token) }
+      assert_redirected_to list
+      get list
+      assert_select "a", text: "Review & Send Reimbursement", count: 0
+    end
+  end
+
   test "finance reviews and queues the exact payout for a non-member registrant" do
     @recipient.update!(member: false)
 
@@ -156,6 +244,23 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
         patch manual_path, params: manual_params
       end
     end
+  end
+
+  test "manual payment moves a linked request to paid for finance and the member" do
+    request = @recipient.reimbursement_requests.create!(campground: campgrounds(:hidden_valley), campsite: @site,
+      arrival_date: @site.arrival_date, checkout_date: @site.checkout_date, fees_paid: "84.25",
+      field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @finance.id })
+    patch manual_path, params: manual_params
+    assert request.reload.paid?
+
+    get admin_reimbursement_requests_path(status: "pending")
+    assert_select "#reimbursement_request_#{request.id}", count: 0
+    get admin_reimbursement_requests_path(status: "paid")
+    assert_select "#reimbursement_request_#{request.id} td[data-label='Status']", text: "Paid"
+
+    log_in_as(@recipient)
+    get reimbursements_path
+    assert_select "table[aria-label='Paid reimbursement requests'] td", text: "$84.25"
   end
 
   test "manual recording is available with the API disabled and saves a confirmation number" do

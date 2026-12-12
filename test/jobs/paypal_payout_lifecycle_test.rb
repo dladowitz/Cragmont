@@ -15,6 +15,68 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     @item_id = "PAYPALITEM1"
   end
 
+  test "first submission requires a fully confirmed linked request" do
+    with_live_venmo_env do
+      request = @recipient.reimbursement_requests.create!(campground: campgrounds(:hidden_valley), campsite: @site,
+        arrival_date: @site.arrival_date, checkout_date: @site.checkout_date, fees_paid: "84.25",
+        field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @finance.id })
+      attempt = queue_payment
+      request.update!(field_confirmations: {})
+      fake_paypal(->(_) { flunk "Unexpected PayPal call" }) { PaypalPayoutJob.perform_now(attempt.id) }
+      assert_equal "canceled", attempt.reload.status
+      assert_equal "REQUEST_UNCONFIRMED", attempt.failure_code
+    end
+  end
+
+  test "standalone payouts settle and reopen only the matching request" do
+    with_live_venmo_env do
+      attributes = { campground: campgrounds(:hidden_valley), arrival_date: @site.arrival_date,
+        checkout_date: @site.checkout_date, fees_paid: "84.25",
+        field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @finance.id } }
+      submission = @recipient.reimbursement_requests.create!(attributes)
+      other = @recipient.reimbursement_requests.create!(attributes.merge(campsite_number: "02"))
+      payment = CampsiteReimbursementPayment.new(submission, @finance)
+      token = payment.review.last
+      assert_raises(CampsiteReimbursementPayment::Unavailable) do
+        CampsiteReimbursementPayment.new(other, @finance).queue!(token)
+      end
+      attempt = payment.queue!(token)
+      handler = lambda do |req|
+        case req.path
+        when "/v1/oauth2/token" then oauth_response
+        when "/v1/payments/payouts" then [ 201, { batch_header: batch(attempt).fetch("batch_header") } ]
+        when "/v1/payments/payouts/#{@batch_id}" then [ 200, batch(attempt, item_status: "SUCCESS") ]
+        when "/v1/payments/payouts-item/#{@item_id}" then [ 200, item(attempt, "REFUNDED") ]
+        else flunk("Unexpected PayPal endpoint #{req.path}")
+        end
+      end
+      fake_paypal(handler) do
+        PaypalPayoutJob.perform_now(attempt.id)
+        assert submission.reload.pending?
+        PaypalPayoutSyncJob.perform_now(attempt_id: attempt.id)
+        assert submission.reload.paid?
+        assert other.reload.pending?
+        PaypalPayoutSyncJob.perform_now(item_id: @item_id)
+        assert submission.reload.pending?
+        assert submission.reviewable?
+      end
+    end
+  end
+
+  test "standalone request confirmations are rechecked before submission" do
+    with_live_venmo_env do
+      submission = @recipient.reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
+        arrival_date: @site.arrival_date, checkout_date: @site.checkout_date, fees_paid: "84.25",
+        field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @finance.id })
+      payment = CampsiteReimbursementPayment.new(submission, @finance)
+      attempt = payment.queue!(payment.review.last)
+      submission.update!(field_confirmations: {})
+      fake_paypal(->(_) { flunk "Unexpected PayPal call" }) { PaypalPayoutJob.perform_now(attempt.id) }
+      assert_equal "canceled", attempt.reload.status
+      assert_equal "REQUEST_UNCONFIRMED", attempt.failure_code
+    end
+  end
+
   test "a timeout or server retry reuses every key and recovers the original batch" do
     with_live_venmo_env do
       attempt = queue_payment
@@ -178,6 +240,9 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
 
   test "held and unclaimed payouts are incomplete and provider returns reopen a completed reimbursement" do
     with_live_venmo_env do
+      request = @recipient.reimbursement_requests.create!(campground: campgrounds(:hidden_valley), campsite: @site,
+        arrival_date: @site.arrival_date, checkout_date: @site.checkout_date, fees_paid: "84.25",
+        field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @finance.id })
       attempt = queue_payment
       status = "ONHOLD"
       handler = lambda do |req|
@@ -211,23 +276,28 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
         assert_includes html.at_css(".email-body > :last-child")["class"], "email-liability-note"
         refute @site.reload.registration_reimbursed?
 
+        assert request.reload.pending?
         status = "SUCCESS"
         2.times { PaypalPayoutSyncJob.perform_now(item_id: @item_id) }
         assert_equal 1, attempt.notices.where(status: "succeeded").count
         assert_emails(1) { CampsiteReimbursementNoticeJob.perform_now(attempt.notices.find_by!(status: "succeeded").id) }
         assert_includes ActionMailer::Base.deliveries.last.html_part.body.decoded, "Your reimbursement was paid"
         assert @site.reload.registration_reimbursed?
+        assert request.reload.paid?
         status = "PENDING"
         PaypalPayoutSyncJob.perform_now(item_id: @item_id)
         assert @site.reload.registration_reimbursed?
 
+        assert request.reload.paid?
         status = "REFUNDED"
         PaypalPayoutSyncJob.perform_now(item_id: @item_id)
         assert_equal "returned", attempt.reload.status
         assert_emails(1) { CampsiteReimbursementNoticeJob.perform_now(attempt.notices.find_by!(status: "returned").id) }
         html = Nokogiri::HTML(ActionMailer::Base.deliveries.last.html_part.body.decoded)
-        assert_equal "reimbursement account", html.at_css(".email-body a[href='http://example.com/profile']").text
+        assert_includes ActionMailer::Base.deliveries.last.text_part.body.decoded, "http://example.com/reimbursements"
+        assert_equal "reimbursement account", html.at_css(".email-body a[href='http://example.com/reimbursements']").text
         refute @site.reload.registration_reimbursed?
+        assert request.reload.pending?
         assert_equal "queued", queue_payment.status
       end
     end

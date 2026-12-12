@@ -18,7 +18,7 @@
           %p#payout-consent-error.payout-field-error{role: "alert"}= consent_error
       = ui_actions(kind: :form) do
         = ui_submit form, "Confirm destination", variant: :primary
-        = ui_link "Cancel", profile_path, variant: :secondary
+        = ui_link "Cancel", reimbursements_path, variant: :secondary
     - if @destination.persisted?
       = form_with url: profile_payout_destination_path, method: :delete, class: "admin-form payout-destination-remove" do |form|
         = ui_submit form, "Remove payout destination", variant: :danger_secondary

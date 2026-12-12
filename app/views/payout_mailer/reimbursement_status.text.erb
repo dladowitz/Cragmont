@@ -10,5 +10,5 @@ You can find the payment in your <%= @attempt.method_label %> account.
 <% when "unclaimed" -%>
 Check your <%= @attempt.method_label %> account for the payout. If the payment is missing, contact the club so we can review it.
 <% else -%>
-Review your payout destination at <%= profile_url %> and contact the club before a replacement payment is sent.
+Review your payout destination at <%= reimbursements_url %> and contact the club before a replacement payment is sent.
 <% end -%>

@@ -33,6 +33,7 @@
           %summary= current_user.full_name
           .public-nav-dropdown
             = link_to "Profile", profile_path
+            = link_to "Reimbursements", reimbursements_path
             = button_to "Log out", session_path, method: :delete, class: "nav-button"
       - else
         = link_to "Log in", new_session_path, class: "nav-auth nav-auth-login"

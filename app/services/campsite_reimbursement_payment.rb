@@ -3,17 +3,17 @@ class CampsiteReimbursementPayment
 
   DESTINATION_UPDATE_MESSAGE = "The person listed under Registered by needs to update their reimbursement account."
 
-  def initialize(campsite, actor)
-    @campsite = campsite
+  def initialize(subject, actor)
+    @subject = subject
     @actor = actor
   end
 
   def review
     ensure_available!
     raise Unavailable, "Automated payouts are unavailable." unless PaypalPayoutsClient.sending_enabled?
-    raise Unavailable, "Enter a positive campsite fee first." unless @campsite.registration_fee_cents.positive?
+    raise Unavailable, "Enter a positive campsite fee first." unless @subject.registration_fee_cents.positive?
 
-    recipient = @campsite.registered_by
+    recipient = @subject.registered_by
     raise Unavailable, "Set Registered by to the person who paid for the campsite." unless recipient
 
     destination = recipient.payout_destination
@@ -24,7 +24,7 @@ class CampsiteReimbursementPayment
   end
 
   def queue!(token)
-    attempt = @campsite.with_lock do
+    attempt = @subject.with_lock do
       destination, = review
       destination.lock!
       unless verifier.verified(token.to_s) == review_terms(destination)
@@ -47,9 +47,9 @@ class CampsiteReimbursementPayment
   end
 
   def cancel_queued!
-    @campsite.with_lock do
+    @subject.with_lock do
       ensure_finance_access!
-      attempt = @campsite.reimbursement_attempt
+      attempt = @subject.reimbursement_attempt
       raise Unavailable, "There is no queued payout to cancel." unless attempt
 
       attempt.with_lock do
@@ -63,9 +63,9 @@ class CampsiteReimbursementPayment
   end
 
   def record_manual!(sender_id:, method:, date:, notes:, reference:)
-    @campsite.with_lock do
+    @subject.with_lock do
       ensure_available!
-      raise Unavailable, "Enter a positive campsite fee first." unless @campsite.registration_fee_cents.positive?
+      raise Unavailable, "Enter a positive campsite fee first." unless @subject.registration_fee_cents.positive?
 
       sender = User.find_by(id: sender_id)
       unless sender && CampsiteReimbursementAttempt::MANUAL_METHODS.key?(method)
@@ -89,35 +89,51 @@ class CampsiteReimbursementPayment
 
   def ensure_available!
     ensure_finance_access!
-    if @campsite.registration_reimbursed? || @campsite.reimbursement_attempt&.active?
+    submission = if @subject.is_a?(ReimbursementRequest)
+      raise Unavailable, "This request is now linked to a trip. Review the campsite instead." if @subject.campsite_id
+
+      @subject
+    else
+      ReimbursementRequest.lock.find_by(campsite_id: @subject.id)
+    end
+    if submission && !submission.ready_for_payment?
+      raise Unavailable, "A pending request with all fields confirmed is required for this reimbursement."
+    end
+    if @subject.registration_reimbursed? || @subject.reimbursement_attempt&.active?
       raise Unavailable, "This campsite is already reimbursed or has an unresolved payout."
     end
   end
 
   def ensure_finance_access!
-    unless TripPolicy.new(@actor, @campsite.trip.reload).reimburse_campsites?
+    allowed = if @subject.is_a?(ReimbursementRequest)
+      ReimbursementRequestPolicy.new(@actor, @subject).index?
+    else
+      TripPolicy.new(@actor, @subject.trip.reload).reimburse_campsites?
+    end
+    unless allowed
       raise Unavailable, "You do not have permission to reimburse this campsite."
     end
   end
 
   def ledger
-    @campsite.campsite_reimbursement || @campsite.create_campsite_reimbursement!
+    @subject.campsite_reimbursement || @subject.create_campsite_reimbursement!
   end
 
   def snapshot
-    recipient = @campsite.registered_by
+    recipient = @subject.registered_by
     {
       recipient: recipient, recipient_name: recipient&.full_name,
       initiated_by: @actor, initiator_name: @actor.full_name,
-      trip_name: @campsite.trip.name, site_label: "#{@campsite.campground.name} site #{@campsite.site_number}",
-      amount_cents: @campsite.registration_fee_cents
+      trip_name: @subject.is_a?(ReimbursementRequest) ? "reservation starting #{@subject.arrival_date.to_fs(:long)}" : @subject.trip.name,
+      site_label: [ @subject.campground.name, @subject.site_number.presence ].compact.join(" site "),
+      amount_cents: @subject.registration_fee_cents
     }
   end
 
   def review_terms(destination)
     [
-      @actor.id, @campsite.id, @campsite.registered_by_id, @campsite.registration_fee_cents,
-      @campsite.updated_at.iso8601(6), destination.id, destination.updated_at.iso8601(6),
+      @actor.id, @subject.to_global_id.to_s, @subject.registered_by.id, @subject.registration_fee_cents,
+      @subject.updated_at.iso8601(6), destination.id, destination.updated_at.iso8601(6),
       PaypalPayoutsClient.environment
     ]
   end
