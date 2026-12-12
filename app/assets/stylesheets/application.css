@@ -6181,7 +6181,8 @@ textarea {
 
 .flash-messages {
   position: fixed;
-  z-index: 100;
+  /* Above page content (2), below the home header (10) and its menus. */
+  z-index: 5;
   top: max(104px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
   width: min(400px, calc(100% - 32px));

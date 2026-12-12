@@ -1,7 +1,17 @@
-%h1 Your reimbursement account changed
+%h1 Your reimbursement account was #{@change}
 %p Hi #{@user.first_name},
 
-%p Your Cragmont reimbursement account was updated or removed.
-%p= link_to "Review your reimbursement account", reimbursements_url
+- if @admin
+  %p A Cragmont admin #{@change} your reimbursement account.
+- if @previous || @current
+  - { "Before" => @previous, "After" => @current }.each do |label, settings|
+    %p{style: "overflow-wrap: anywhere; word-break: break-word;"}
+      %strong= label
+      %br
+      = settings || "No reimbursement account"
+- if @admin
+  %p= link_to (@current ? "Edit reimbursement account" : "Manage reimbursement account"), edit_profile_payout_destination_url
+- else
+  %p= link_to "Review your reimbursement account", reimbursements_url
 
-%p If you did not make this change, contact the club before it sends a reimbursement.
+%p If you don’t recognize this change, contact the club before it sends a reimbursement.

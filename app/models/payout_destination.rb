@@ -75,6 +75,11 @@ class PayoutDestination < ApplicationRecord
     saved_changes.keys.intersect?(PAYOUT_DETAILS)
   end
 
+  # Snapshot the saved settings so queued emails survive later edits and removals.
+  def notification_settings
+    { wallet: wallet, recipient_type: recipient_type, ciphertext: ciphertext_for(:identifier) }
+  end
+
   private
 
   def normalize_destination

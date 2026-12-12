@@ -5,7 +5,8 @@
     %div
       %h2 Reimbursement Account
       %p= @user.full_name
-  = form_with model: @destination, url: admin_user_payout_destination_path(@user), method: :patch, class: "admin-form" do |form|
+  = form_with model: @destination, url: admin_user_payout_destination_path(@user), method: :patch, class: "admin-form",
+    data: { controller: "payout-destination", action: "change->payout-destination#updatePlaceholder" } do |form|
     = render "shared/payout_destination_fields", form: form
     = ui_actions(kind: :form) do
       = ui_submit form, "Save reimbursement account", variant: :primary

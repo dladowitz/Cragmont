@@ -1,5 +1,6 @@
 class ReimbursementRequest < ApplicationRecord
   STATUSES = %w[pending paid denied].freeze
+  STATUS_FILTERS = (STATUSES + [ "all" ]).freeze
   RECEIPT_TYPES = %w[image/jpeg image/png image/webp].freeze
   MAX_RECEIPT_SIZE = 10.megabytes
 

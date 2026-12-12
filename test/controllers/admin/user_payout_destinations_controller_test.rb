@@ -64,6 +64,8 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       assert_equal "Your Cragmont payout information was updated", notification.subject
       text = notification.text_part.body.decoded
       assert_includes text, "PayPal: +14155550123"
+      assert_includes text, "Before: PayPal: old-wallet@example.test (Email address)"
+      assert_includes text, "After: PayPal: +14155550123 (Phone number)"
       assert_includes text, edit_profile_payout_destination_path
       refute_includes text, "later-wallet@example.test"
       html = Nokogiri::HTML(notification.html_part.body.decoded)
@@ -136,6 +138,8 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
     notification = ActionMailer::Base.deliveries.last
     assert_equal [ @member.email ], notification.to
     assert_equal "Your Cragmont reimbursement account was removed", notification.subject
+    assert_includes notification.text_part.body.decoded, "Before: PayPal: old-wallet@example.test (Email address)"
+    assert_includes notification.text_part.body.decoded, "After: No reimbursement account"
     html = Nokogiri::HTML(notification.html_part.body.decoded)
     assert_includes html.css(".email-header").text, "Cragmont"
     assert_equal "Manage reimbursement account", html.at_css("a[href$='#{edit_profile_payout_destination_path}']").text

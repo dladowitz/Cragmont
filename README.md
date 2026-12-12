@@ -16,6 +16,8 @@ On this Mac, a local Git `post-checkout` hook links new worktrees to the main ch
 
 Shell variables take precedence, followed by `.env.development.local`, `.env.local`, `.env.development`, and `.env`. Use `.env.development.local` for a worktree-specific override such as a tunnel hostname. Restart Rails after changes.
 
+Worktrees sharing a development database should also share `DEVELOPMENT_PAYOUT_KEY_HEX` in `.env.development`. For a fresh database, generate it once with `openssl rand -hex 32`. For existing payouts, use the hex-encoded payout key from the checkout that can read them. Each checkout can also read its own older records. Keep the original checkout’s `tmp/local_secret.txt` until you verify access.
+
 #### Stripe webhooks
 
 In the terminal
