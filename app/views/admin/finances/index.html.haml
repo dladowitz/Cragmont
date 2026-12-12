@@ -7,5 +7,7 @@
       %p.muted Pick the financial task you want to tackle.
 
   .content-action-list.finance-action-list
+    - if policy(ReimbursementRequest).index?
+      = ui_link "Reimbursement Requests", admin_reimbursement_requests_path, variant: :secondary
     = ui_link "Campsite Reimbursements", admin_campsite_reimbursements_path, variant: :secondary
     = ui_button("Trip Profitability — Coming soon", variant: :secondary, type: "button", disabled: true)

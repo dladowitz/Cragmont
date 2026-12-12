@@ -8,6 +8,7 @@ class User < ApplicationRecord
   has_secure_password validations: false
 
   has_one :payout_destination, dependent: :destroy
+  has_many :reimbursement_requests, dependent: :destroy
 
   has_many :coordinated_trips,
     class_name: "Trip",

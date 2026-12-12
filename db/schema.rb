@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -133,40 +133,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_220000) do
   end
 
   create_table "campsite_reimbursements", force: :cascade do |t|
-    t.bigint "campsite_id", null: false
+    t.bigint "campsite_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "reimbursement_request_id"
     t.index ["campsite_id"], name: "index_campsite_reimbursements_on_campsite_id", unique: true
+    t.index ["reimbursement_request_id"], name: "index_campsite_reimbursements_on_reimbursement_request_id", unique: true
+    t.check_constraint "campsite_id IS NULL OR reimbursement_request_id IS NULL", name: "single_reimbursement_owner"
   end
 
   create_table "campsite_signup_minors", force: :cascade do |t|
     t.integer "age", null: false
-    t.bigint "campsite_signup_id", null: false
     t.datetime "created_at", null: false
     t.string "first_name", null: false
     t.string "last_name", null: false
     t.string "relationship", null: false
+    t.bigint "campsite_signup_id", null: false
     t.datetime "updated_at", null: false
     t.index ["age"], name: "index_campsite_signup_minors_on_age"
     t.index ["campsite_signup_id"], name: "index_campsite_signup_minors_on_campsite_signup_id"
   end
 
   create_table "campsite_signup_payment_refunds", force: :cascade do |t|
-    t.integer "amount_cents", null: false
     t.bigint "campsite_signup_payment_id", null: false
-    t.datetime "created_at", null: false
-    t.string "currency", default: "usd", null: false
-    t.text "failure_reason"
-    t.string "initiated_by", default: "system", null: false
-    t.text "reason"
-    t.string "refund_type", default: "automatic", null: false
-    t.datetime "refunded_at"
-    t.bigint "refunded_by_id"
-    t.string "source", default: "stripe", null: false
     t.string "status", default: "pending", null: false
+    t.integer "amount_cents", null: false
+    t.string "currency", default: "usd", null: false
+    t.string "source", default: "stripe", null: false
     t.string "stripe_refund_id"
     t.string "stripe_status"
+    t.text "failure_reason"
+    t.text "reason"
+    t.datetime "refunded_at"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "initiated_by", default: "system", null: false
+    t.bigint "refunded_by_id"
+    t.string "refund_type", default: "automatic", null: false
     t.index ["campsite_signup_payment_id"], name: "idx_on_campsite_signup_payment_id_82d8e6042f"
     t.index ["initiated_by"], name: "index_campsite_signup_payment_refunds_on_initiated_by"
     t.index ["refund_type"], name: "index_campsite_signup_payment_refunds_on_refund_type"
@@ -176,29 +179,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_220000) do
   end
 
   create_table "campsite_signup_payments", force: :cascade do |t|
-    t.integer "amount_cents", default: 0, null: false
     t.bigint "campsite_signup_id", null: false
-    t.datetime "checkout_expires_at"
-    t.text "checkout_url"
-    t.datetime "created_at", null: false
     t.bigint "created_by_id"
-    t.string "currency", default: "usd", null: false
-    t.datetime "expired_at"
-    t.datetime "expires_at"
-    t.datetime "manual_paid_at"
-    t.string "manual_payment_method"
-    t.text "note"
-    t.datetime "paid_at"
-    t.string "previous_signup_status"
-    t.jsonb "pricing_snapshot", default: {}, null: false
-    t.integer "refunded_amount_cents", default: 0, null: false
     t.string "source", default: "stripe", null: false
     t.string "status", default: "pending", null: false
+    t.integer "amount_cents", default: 0, null: false
+    t.string "currency", default: "usd", null: false
+    t.integer "refunded_amount_cents", default: 0, null: false
     t.string "stripe_checkout_session_id"
     t.string "stripe_payment_intent_id"
-    t.integer "stripe_processing_fee_cents"
-    t.datetime "updated_at", null: false
+    t.text "checkout_url"
+    t.datetime "expires_at"
+    t.datetime "paid_at"
+    t.datetime "expired_at"
+    t.string "manual_payment_method"
+    t.datetime "manual_paid_at"
     t.text "waived_reason"
+    t.text "note"
+    t.string "previous_signup_status"
+    t.jsonb "pricing_snapshot", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "checkout_expires_at"
+    t.integer "stripe_processing_fee_cents"
     t.index ["campsite_signup_id"], name: "index_campsite_signup_payments_on_campsite_signup_id"
     t.index ["created_by_id"], name: "index_campsite_signup_payments_on_created_by_id"
     t.index ["source"], name: "index_campsite_signup_payments_on_source"
@@ -208,21 +211,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_220000) do
   end
 
   create_table "campsite_signups", force: :cascade do |t|
-    t.date "arrival_date"
     t.bigint "campsite_id"
-    t.date "checkout_date"
     t.datetime "created_at", null: false
-    t.bigint "guest_of_signup_id"
-    t.integer "guest_position"
     t.string "status", default: "confirmed", null: false
     t.bigint "trip_id", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
-    t.datetime "waitlist_eligible_at"
     t.datetime "waiver_acknowledged_at"
     t.text "waiver_acknowledgement_text"
     t.string "waiver_acknowledgement_text_digest"
-    t.bigint "waiver_id"
     t.string "waiver_ip_address"
     t.string "waiver_signature_digest"
     t.datetime "waiver_signed_at"
@@ -230,6 +227,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_220000) do
     t.text "waiver_text"
     t.string "waiver_text_digest"
     t.string "waiver_user_agent"
+    t.date "arrival_date"
+    t.date "checkout_date"
+    t.datetime "waitlist_eligible_at"
+    t.bigint "guest_of_signup_id"
+    t.integer "guest_position"
+    t.bigint "waiver_id"
     t.index ["arrival_date"], name: "index_campsite_signups_on_arrival_date"
     t.index ["campsite_id"], name: "index_campsite_signups_on_campsite_id"
     t.index ["checkout_date"], name: "index_campsite_signups_on_checkout_date"
@@ -414,6 +417,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_220000) do
     t.string "venmo_recipient_type"
     t.string "paypal_recipient_type"
     t.index ["user_id"], name: "index_payout_destinations_on_user_id", unique: true
+  end
+
+  create_table "reimbursement_requests", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "campground_id", null: false
+    t.date "arrival_date", null: false
+    t.date "checkout_date", null: false
+    t.string "registration_number"
+    t.decimal "fees_paid", precision: 12, scale: 2, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "status", default: "pending", null: false
+    t.string "campsite_number"
+    t.bigint "campsite_id"
+    t.jsonb "field_confirmations", default: {}, null: false
+    t.bigint "last_confirmed_by_id"
+    t.bigint "campsite_created_by_id"
+    t.text "denial_reason"
+    t.bigint "denied_by_id"
+    t.datetime "denied_at"
+    t.index ["campground_id"], name: "index_reimbursement_requests_on_campground_id"
+    t.index ["campsite_created_by_id"], name: "index_reimbursement_requests_on_campsite_created_by_id"
+    t.index ["campsite_id"], name: "index_reimbursement_requests_on_campsite_id", unique: true
+    t.index ["denied_by_id"], name: "index_reimbursement_requests_on_denied_by_id"
+    t.index ["last_confirmed_by_id"], name: "index_reimbursement_requests_on_last_confirmed_by_id"
+    t.index ["user_id"], name: "index_reimbursement_requests_on_user_id"
   end
 
   create_table "resources", force: :cascade do |t|
@@ -805,6 +834,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_220000) do
   add_foreign_key "campsite_reimbursement_attempts", "users", column: "recipient_id", on_delete: :nullify
   add_foreign_key "campsite_reimbursement_notices", "campsite_reimbursement_attempts"
   add_foreign_key "campsite_reimbursements", "campsites"
+  add_foreign_key "campsite_reimbursements", "reimbursement_requests", on_delete: :nullify
   add_foreign_key "campsite_signup_minors", "campsite_signups"
   add_foreign_key "campsite_signup_payment_refunds", "campsite_signup_payments"
   add_foreign_key "campsite_signup_payment_refunds", "users", column: "refunded_by_id"
@@ -832,6 +862,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_220000) do
   add_foreign_key "help_request_replies", "users"
   add_foreign_key "help_requests", "users"
   add_foreign_key "payout_destinations", "users", on_delete: :cascade
+  add_foreign_key "reimbursement_requests", "campgrounds"
+  add_foreign_key "reimbursement_requests", "campsites", on_delete: :nullify
+  add_foreign_key "reimbursement_requests", "users"
+  add_foreign_key "reimbursement_requests", "users", column: "campsite_created_by_id", on_delete: :nullify
+  add_foreign_key "reimbursement_requests", "users", column: "denied_by_id", on_delete: :nullify
+  add_foreign_key "reimbursement_requests", "users", column: "last_confirmed_by_id", on_delete: :nullify
   add_foreign_key "resources", "users"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

@@ -14,6 +14,7 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
     ordered_campsites = campsites
       .includes(
         :campground,
+        :reimbursement_request,
         { registered_by: :payout_destination },
         { campsite_reimbursement: :attempts },
         :registration_reimbursed_by,

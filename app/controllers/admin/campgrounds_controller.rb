@@ -48,7 +48,7 @@ class Admin::CampgroundsController < Admin::BaseController
       redirect_to admin_campgrounds_path, notice: "Campground was deleted.", status: :see_other
     else
       redirect_to admin_campground_path(@campground),
-        alert: "Campground cannot be deleted while campsites are assigned to it.",
+        alert: "Campground cannot be deleted while it has campsites or reimbursement requests.",
         status: :see_other
     end
   end

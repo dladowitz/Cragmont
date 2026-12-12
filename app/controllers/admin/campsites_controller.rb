@@ -38,13 +38,10 @@ class Admin::CampsitesController < Admin::BaseController
   def destroy
     authorize @trip, :manage_campsites?
 
-    if @campsite.destroy
+    if @campsite.with_lock { @campsite.destroy }
       redirect_to admin_trip_path(@trip), notice: "Campsite was deleted.", status: :see_other
     else
-      alert = @campsite.errors[:campsite_reimbursement].any? ?
-        "This campsite has reimbursement history and cannot be deleted." :
-        "Cannot delete campsite with participants signed up. Remove them or move to the waitlist first"
-      redirect_to admin_trip_path(@trip), alert: alert, status: :see_other
+      redirect_to admin_trip_path(@trip), alert: @campsite.errors.full_messages.to_sentence, status: :see_other
     end
   end
 
@@ -172,6 +169,10 @@ class Admin::CampsitesController < Admin::BaseController
   end
 
   def registration_reimbursement_redirect_path
+    if params[:return_to] == "reimbursement_requests"
+      return admin_reimbursement_requests_path(params.permit(:status, :page))
+    end
+
     return admin_trip_path(@trip) unless params[:return_to] == "campsite_reimbursements"
 
     admin_campsite_reimbursements_path(

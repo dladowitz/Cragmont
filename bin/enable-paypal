@@ -1,0 +1,105 @@
+#!/usr/bin/env ruby
+require "net/http"
+require_relative "../config/boot"
+require "puma"
+
+$stdout.sync = true
+def show_webhook(url)
+  puts
+  puts "PAYPAL SANDBOX WEBHOOK URL"
+  puts url
+  puts
+  reminders = [
+    "ngrok is required for local PayPal Sandbox webhooks.",
+    "Update the PayPal Sandbox webhook every time you start a new ngrok session.",
+    "https://developer.paypal.com/dashboard/applications/sandbox",
+    "Copy the full webhook URL above, including /paypal/webhooks."
+  ]
+  width = reminders.map(&:length).max
+  border = "!" * (width + 6)
+  puts border
+  reminders.each { |line| puts "!! #{line.ljust(width)} !!" }
+  puts border
+  puts
+end
+
+port = Integer(ARGV.first || ENV.fetch("PORT", "3000"), 10, exception: false)
+abort "Usage: bin/enable-paypal [port]" unless ARGV.size <= 1 && port&.between?(1, 65535)
+abort "Install ngrok and configure its authtoken first." unless ENV.fetch("PATH").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, "ngrok")) }
+
+begin
+  response = Net::HTTP.start("127.0.0.1", port, nil, open_timeout: 2, read_timeout: 5) { |http| http.get("/up") }
+  abort "Rails returned HTTP #{response.code} at /up on port #{port}. Check the server before starting ngrok." unless response.is_a?(Net::HTTPSuccess)
+rescue SystemCallError, Timeout::Error, IOError, Net::HTTPBadResponse
+  abort "Rails is unreachable on port #{port}. Start bin/rails server -p #{port} or pass the correct port to bin/enable-paypal."
+end
+
+# Run the relay in this process so it shares the tunnel's lifetime.
+path = "/paypal/webhooks"
+max_bytes = 256 * 1024
+signature_headers = %w[
+  PayPal-Auth-Algo PayPal-Cert-Url PayPal-Transmission-Id
+  PayPal-Transmission-Sig PayPal-Transmission-Time
+].freeze
+
+relay = lambda do |env|
+  headers = { "content-type" => "text/plain" }
+  next [ 404, headers, [ "Not found" ] ] unless env["REQUEST_METHOD"] == "POST" && env["PATH_INFO"] == path
+  next [ 415, headers, [ "Expected JSON" ] ] unless env["CONTENT_TYPE"].to_s.split(";").first == "application/json"
+
+  body = env.fetch("rack.input").read(max_bytes + 1).to_s
+  next [ 413, headers, [ "Payload too large" ] ] if body.bytesize > max_bytes
+
+  # Preserve the signed payload and PayPal headers, without forwarding the public host or cookies.
+  webhook = Net::HTTP::Post.new(path)
+  webhook["Host"] = "localhost:#{port}"
+  webhook["Content-Type"] = "application/json"
+  signature_headers.each do |name|
+    value = env["HTTP_#{name.upcase.tr('-', '_')}"]
+    webhook[name] = value if value
+  end
+  webhook.body = body
+  result = Net::HTTP.start("127.0.0.1", port, nil, open_timeout: 3, read_timeout: 20, max_retries: 0) do |http|
+    http.request(webhook)
+  end
+  puts "POST #{path} → Rails HTTP #{result.code}"
+  [ result.code.to_i, headers, [] ]
+rescue Timeout::Error, SystemCallError, IOError, Net::HTTPBadResponse
+  warn "Cannot reach Rails on port #{port}."
+  [ 502, headers, [ "Local webhook unavailable" ] ]
+end
+
+server = Puma::Server.new(relay, nil, http_content_length_limit: max_bytes)
+server.add_tcp_listener("127.0.0.1", 0)
+server.run
+begin
+  target = "http://127.0.0.1:#{server.connected_ports.first}"
+  puts "Starting ngrok for Rails on port #{port}… Press Ctrl+C to stop."
+  reader, writer = IO.pipe
+  pid = spawn("ngrok", "http", target, "--log", "stdout", "--log-format", "logfmt", out: writer)
+  writer.close
+  reader.each_line do |line|
+    if line.include?('msg="started tunnel"') && (url = line[/\burl="?(https:\/\/[^"\s]+)/, 1])
+      show_webhook("#{url.delete_suffix('/')}#{path}")
+    elsif !line.include?("lvl=info") || line.include?('msg="started tunnel"')
+      warn line
+    end
+  end
+  _, status = Process.wait2(pid)
+  pid = nil
+  exit 1 unless status.success? || status.termsig == Signal.list["INT"]
+rescue Interrupt
+  puts "Stopping PayPal tunnel."
+ensure
+  if pid
+    begin
+      Process.kill("TERM", pid)
+      Process.wait(pid)
+    rescue Errno::ESRCH, Errno::ECHILD
+      # ngrok may already have exited on Ctrl+C.
+    end
+  end
+  reader&.close
+  writer&.close
+  server.stop(true)
+end

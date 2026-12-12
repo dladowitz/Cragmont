@@ -1,0 +1,19 @@
+- show_details = local_assigns.fetch(:show_details, false)
+- if submission.receipts.attached?
+  %div
+    - submission.receipts_attachments.each_with_index do |image, index|
+      - label = "Receipt #{index + 1}"
+      - path = receipt_path.call(submission, image)
+      %div{data: { controller: "modal" }}
+        = link_to label, path, data: { action: "modal#open", turbo: false }, aria: { haspopup: "dialog" }
+        %dialog.signup-modal.help-image-modal{aria: { label: label }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+          .signup-modal-content.help-image-modal-content{class: ("receipt-review" if show_details)}
+            .panel-header
+              %h2= label
+              = ui_button "Close", variant: :secondary, type: "button", data: { action: "modal#close" }
+            - if show_details
+              = render "admin/reimbursement_requests/checklist", submission: submission
+            %div{class: ("receipt-review-image" if show_details)}
+              = image_tag path, alt: "#{label} for #{submission.campground.name}", loading: "lazy"
+- else
+  None

@@ -22,14 +22,14 @@ class ProfilePayoutDestinationsController < ApplicationController
       render :edit, status: :unprocessable_entity
     else
       notify_change if @destination.saved_change_to_payout_details?
-      redirect_to profile_path, notice: "Your payout destination was confirmed."
+      redirect_to reimbursements_path, notice: "Your payout destination was confirmed."
     end
   end
 
   def destroy
     removed = current_user.with_lock { current_user.payout_destination&.destroy! }
     notify_change if removed
-    redirect_to profile_path, notice: "Your payout destination was removed.", status: :see_other
+    redirect_to reimbursements_path, notice: "Your payout destination was removed.", status: :see_other
   end
 
   private

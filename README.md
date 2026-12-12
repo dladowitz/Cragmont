@@ -7,18 +7,43 @@ For PayPal setup and the finance workflow, see [campsite reimbursements](docs/ca
 
 
 ### Running Development
-You need to setup a Stripe Webhook
+
+#### Shared development settings
+
+Keep development credentials in `.env.development` at the root of the main Cragmont checkout. Git ignores this file, so it stays in place when you switch branches. Set its permissions with `chmod 600 .env.development`. Never commit credentials.
+
+On this Mac, a local Git `post-checkout` hook links new worktrees to the main checkout’s `.env.development` if the path is absent and Git ignores it. Edit the main file to update all linked worktrees. A separate clone needs its own setup.
+
+Shell variables take precedence, followed by `.env.development.local`, `.env.local`, `.env.development`, and `.env`. Use `.env.development.local` for a worktree-specific override such as a tunnel hostname. Restart Rails after changes.
+
+#### Stripe webhooks
 
 In the terminal
 `> stripe listen --forward-to localhost:3000/stripe/webhooks`
 `Your webhook signing secret is whsec_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX`
 
-Update the .env.development file
+Update `STRIPE_WEBHOOK_SECRET` in `.env.development`
 `STRIPE_WEBHOOK_SECRET=whsec_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX`
 
 
 Start Rails Server in the terminal
 `> rails s`
+
+#### Testing PayPal in development
+
+Start Rails, then open a separate terminal at the **root of the Cragmont repository** and run `bin/enable-paypal`. The script checks Rails at `/up`, runs a local relay for `POST /paypal/webhooks` only, and starts [ngrok](https://ngrok.com/docs/gateway/endpoints/http) without paid traffic policies. The relay picks a temporary port automatically and stops with ngrok. It uses `PORT` or defaults to 3000. An explicit port takes precedence. Stop any previous ngrok session first.
+
+| Rails | PayPal Sandbox tunnel |
+| --- | --- |
+| `bin/rails server -p 3001` | `bin/enable-paypal 3001` |
+
+**Update the PayPal Sandbox webhook every time you start a new ngrok session.** Open the Sandbox app in the [PayPal Developer Dashboard](https://developer.paypal.com/dashboard/applications/sandbox). The forwarding URL will have changed, so edit the existing webhook to match `https://<current-ngrok-host>/paypal/webhooks`.
+
+For example, [https://0560-73-252-174-203.ngrok-free.app/paypal/webhooks](https://0560-73-252-174-203.ngrok-free.app/paypal/webhooks)
+
+Save the URL printed by `bin/enable-paypal` for your current session before testing.
+
+Follow the [local payout test guide](docs/campsite-payouts.md#test-paypal-payouts-in-development) for credentials and verification. Press Ctrl+C to stop the tunnel.
 
 ### Staging
 Staging is at https://staging.cragmontclimbing.com/

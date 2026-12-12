@@ -23,6 +23,8 @@ class CampsiteReimbursementAttempt < ApplicationRecord
   validates :manual_sender, presence: true, on: :create, unless: :automated?
   validates :manual_reference, length: { maximum: 255 }
 
+  after_save :sync_request_status, if: :saved_change_to_status?
+
   def automated?
     source == "paypal"
   end
@@ -60,6 +62,8 @@ class CampsiteReimbursementAttempt < ApplicationRecord
       "The PayPal balance could not cover this payout. Add funds and review again, or record an external payment."
     when "SUBMISSION_UNCONFIRMED", "SUBMISSION_MISMATCH"
       "Confirm the outcome in PayPal. Another payment is blocked while the outcome is uncertain."
+    when "REQUEST_UNCONFIRMED"
+      "Payout canceled because the request was no longer pending or fully confirmed."
     when "RECIPIENT_REMOVED"
       "The recipient deleted their Cragmont account before the payout was submitted."
     when *PaypalPayoutsClient::SANDBOX_ERRORS.keys
@@ -69,6 +73,22 @@ class CampsiteReimbursementAttempt < ApplicationRecord
         "PayPal rejected the #{method_label} payout."
     when /\A[A-Z0-9_]+\z/
       "PayPal reported #{failure_code}."
+    end
+  end
+
+  private
+
+  def sync_request_status
+    return unless succeeded? || saved_change_to_status?(from: "succeeded", to: "returned")
+
+    request = campsite_reimbursement.payment_request
+    return unless request
+
+    requests = ReimbursementRequest.where(id: request.id)
+    if succeeded?
+      requests.pending.update_all(status: "paid", updated_at: Time.current)
+    else
+      requests.paid.update_all(status: "pending", updated_at: Time.current)
     end
   end
 end

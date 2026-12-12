@@ -26,6 +26,13 @@ class PaypalPayoutJob < ApplicationJob
       end
 
       first_submission = attempt.submitted_at.nil?
+      if first_submission
+        request = attempt.campsite_reimbursement.payment_request
+        if request && !request.ready_for_payment?
+          attempt.update!(status: "canceled", failure_code: "REQUEST_UNCONFIRMED")
+          return
+        end
+      end
       if first_submission && attempt.recipient_id.nil?
         attempt.update!(status: "canceled", failure_code: "RECIPIENT_REMOVED")
         return

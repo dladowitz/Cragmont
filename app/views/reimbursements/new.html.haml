@@ -1,0 +1,53 @@
+- content_for :title, "Request Campsite Reimbursement"
+- content_for :body_class, "profile-edit-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel(class: "payout-destination-panel") do
+    .panel-header
+      %h1 Request Campsite Reimbursement
+      %p.muted Use this form to request a reimbursement for registering and paying for a campsite used and shared on a Cragmont camping trip
+    = form_with model: @request, url: reimbursements_path, class: "admin-form", data: { controller: "reimbursement" } do |form|
+      = render "account_warning"
+      = render "admin/shared/errors", record: @request
+      .field
+        = required_label form, :campground_id, "Campground"
+        - options = @campgrounds.map { |camp| ["#{camp.name} — #{camp.location}", camp.id, { data: { yosemite: camp.yosemite? } }] }
+        = form.select :campground_id, options, { prompt: "Select a campground" }, required: true, data: { reimbursement_target: "campground", action: "change->reimbursement#refresh" }
+      .field
+        = form.label :campsite_number do
+          Campsite #
+          %span{hidden: !@request.yosemite?, data: { reimbursement_target: "marker" }}= required_marker
+        = form.text_field :campsite_number, required: @request.yosemite?, data: { reimbursement_target: "conditional" }
+      .form-grid
+        .field
+          = required_label form, :arrival_date, "Arrival Date"
+          = form.date_field :arrival_date, required: true
+        .field
+          = required_label form, :checkout_date, "Checkout Date"
+          = form.date_field :checkout_date, required: true, data: { controller: "date-picker", action: "click->date-picker#show focus->date-picker#show", date_picker_default_from_value: form.field_name(:arrival_date) }
+      .form-grid
+        .field
+          = form.label :registration_number do
+            Registration #
+            %span{hidden: !@request.yosemite?, data: { reimbursement_target: "marker" }}= required_marker
+          = form.text_field :registration_number, required: @request.yosemite?, data: { reimbursement_target: "conditional" }
+        .field
+          = required_label form, :fees_paid, "Fees Paid"
+          .currency-field
+            %span $
+            = form.number_field :fees_paid, min: "0.01", step: "0.01", inputmode: "decimal", required: true
+      .field
+        = form.label :receipt_uploads do
+          Confirmation receipt images
+          %span{hidden: !@request.yosemite?, data: { reimbursement_target: "marker" }}= required_marker
+        = form.file_field :receipt_uploads, multiple: true, accept: ReimbursementRequest::RECEIPT_TYPES.join(","), required: @request.yosemite?, data: { reimbursement_target: "conditional" }, aria: { describedby: "receipt-help" }
+        %p.muted#receipt-help
+          Campsite #, registration #, and receipt images are required only for campgrounds in Yosemite National Park.
+          Upload one or more images showing the campground, dates, registration number, and fees paid.
+          Generally, Recreation.gov puts fees and registration numbers in two separate emails.
+        - if @request.errors.any? && (@request.receipts.attached? || @request.errors[:receipts].any?)
+          %p.payout-field-error Please select your receipt images again before submitting.
+      = ui_actions(kind: :form) do
+        = ui_submit form, "Submit request", variant: :primary
+        = ui_link "Cancel", reimbursements_path, variant: :secondary
+%p.background-image-caption Castle Valley, UT. Castleton Tower.

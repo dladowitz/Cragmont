@@ -1,0 +1,98 @@
+= render "admin/shared/header", title: "Reimbursement Requests"
+
+= ui_panel do
+  .panel-header
+    %div
+      %h2 Reimbursement Requests
+      %p.muted= pluralize(@total_requests, "request")
+    = ui_link "Back to Finances", admin_finances_path, variant: :secondary
+
+  = form_with url: admin_reimbursement_requests_path, method: :get, class: "campsite-reimbursement-filter-form", data: { turbo: false } do
+    .form-field
+      = label_tag :status, "Status"
+      = select_tag :status, options_for_select(@filters.map { |status| [status.humanize, status] }, @status), onchange: "this.form.requestSubmit()"
+    %noscript= ui_submit_tag "Apply", variant: :secondary
+
+  - if @requests.any?
+    .table-wrapper
+      %table.admin-record-table{role: "table", aria: { label: "Reimbursement requests" }}
+        %thead
+          %tr
+            %th{scope: "col"} Requested by
+            %th{scope: "col"} Submitted
+            %th{scope: "col"} Campground
+            %th{scope: "col"} Campsite #
+            %th{scope: "col"} Arrival
+            %th{scope: "col"} Fees paid
+            %th{scope: "col"} Status
+            %th.confirmation-heading{scope: "col"} Confirmation
+        %tbody{role: "rowgroup"}
+          - @requests.each do |submission|
+            %tr{role: "row", id: dom_id(submission)}
+              %td.admin-record-title{role: "cell"}= submission.user.full_name
+              %td{role: "cell", data: { label: "Submitted" }}= submission.created_at.to_date.to_fs(:long)
+              %td{role: "cell", data: { label: "Campground" }}
+                %div
+                  = submission.campground.name
+                  .muted= submission.campground.location
+              %td{role: "cell", data: { label: "Campsite #" }}= submission.campsite_number.presence || "—"
+              %td{role: "cell", data: { label: "Arrival" }}= submission.arrival_date.to_fs(:long)
+              %td{role: "cell", data: { label: "Fees paid" }}= number_to_currency(submission.fees_paid)
+              %td{role: "cell", data: { label: "Status" }}
+                = ui_badge submission.status.humanize, tone: { "pending" => :warning, "paid" => :success, "denied" => :danger }.fetch(submission.status)
+              = ui_actions(tag: :td, kind: :table, role: "cell", class: "confirmation-actions") do
+                .confirmation-stack
+                  = ui_link submission.review_label, edit_admin_reimbursement_request_path(submission, status: @status, page: @current_page), variant: :secondary, class: "admin-table-action-button"
+                  - if submission.denied?
+                    - title_id = dom_id(submission, :denial_title)
+                    %div{data: { controller: "modal" }}
+                      = ui_button "Show Denial Reason", type: "button", variant: :secondary, class: "admin-table-action-button", aria: { haspopup: "dialog" }, data: { action: "modal#open" }
+                      %dialog.confirmation-modal.denial-modal{aria: { labelledby: title_id }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+                        .confirmation-modal-content
+                          %h2{id: title_id} Denial Reason
+                          %dl.confirmation-admins
+                            %div
+                              %dt Denied by
+                              %dd= submission.denied_by&.full_name || "Not recorded"
+                            %div
+                              %dt Denied on
+                              %dd= submission.denied_on&.to_fs(:long) || "Not recorded"
+                          %p.denial-reason= submission.denial_reason.presence || "No reason was recorded for this request."
+                          = ui_actions(kind: :form) do
+                            = ui_button "Close", type: "button", variant: :secondary, data: { action: "modal#close" }
+                  - site = submission.campsite
+                  - subject = site || submission
+                  - can_reimburse = site.nil? || policy(site.trip).reimburse_campsites?
+                  - if can_reimburse && (site || submission.reimbursement_attempt)
+                    - history_path = site ? nil : payout_history_admin_reimbursement_request_path(submission)
+                    = render "admin/shared/campsite_reimbursement_details", campsite: subject, history_path: history_path, trigger_label: "Reimbursement Details", can_reimburse: can_reimburse, button_trigger: true
+                  - if (submission.pending? || submission.reviewable?) && !submission.confirmed?
+                    %small= "#{submission.confirmed_fields.size} of #{ReimbursementRequest::REVIEW_FIELDS.size} confirmed"
+                  - if submission.pending? && can_reimburse && !subject.registration_reimbursed?
+                    - destination = subject.registered_by&.payout_destination
+                    - if subject.reimbursement_attempt&.active?
+                      %small= subject.reimbursement_attempt.status_label
+                    - elsif !submission.confirmed?
+                      %span.disabled-tooltip{role: "group", tabindex: "0", aria: { label: "All fields must be confirmed" }}
+                        = ui_button "Review & Send Reimbursement", type: "button", disabled: true, variant: :secondary, class: "admin-table-action-button"
+                    - elsif !subject.registration_fee_cents.positive?
+                      %small No campsite fee to reimburse.
+                    - elsif !destination&.confirmed_at || !destination.recipient_type_supported?
+                      %small A confirmed reimbursement account is required.
+                    - elsif !PaypalPayoutsClient.sending_enabled?
+                      %small Automated payouts are unavailable.
+                    - else
+                      - filters = { status: @status, page: @current_page }
+                      - review_path = site ? review_registration_payout_admin_trip_campsite_path(site.trip, site, **filters, return_to: "reimbursement_requests") : review_payout_admin_reimbursement_request_path(submission, filters)
+                      = ui_link "Review & Send Reimbursement", review_path, variant: :secondary, class: "admin-table-action-button"
+                  - if submission.confirmed? && submission.available_for_trip? && @can_add_campsite
+                    = ui_link "Add to trip", new_admin_reimbursement_request_campsite_path(submission, status: @status, page: @current_page), variant: :secondary, class: "admin-table-action-button"
+    - if @total_pages > 1
+      %nav.pagination{aria: { label: "Reimbursement request pages" }}
+        - if @current_page > 1
+          = ui_link "Previous", admin_reimbursement_requests_path(status: @status, page: @current_page - 1), variant: :secondary
+        %span.pagination-summary Page #{@current_page} of #{@total_pages}
+        - if @current_page < @total_pages
+          = ui_link "Next", admin_reimbursement_requests_path(status: @status, page: @current_page + 1), variant: :secondary
+  - else
+    %p.muted= @status == "all" ? "No reimbursement requests yet." : "No #{@status} reimbursement requests."

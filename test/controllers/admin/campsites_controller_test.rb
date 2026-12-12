@@ -294,6 +294,17 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
     assert_nil signup.reload.campsite
   end
 
+  test "reimbursement history without a request blocks deletion with the real reason" do
+    site = campsites(:yosemite_a)
+    site.create_campsite_reimbursement!
+    get edit_admin_trip_campsite_path(site.trip, site)
+    assert_select ".disabled-tooltip[aria-label*='reimbursement history']"
+    assert_no_difference "Campsite.count" do
+      delete admin_trip_campsite_path(site.trip, site)
+    end
+    assert_match(/reimbursement history/, flash[:alert])
+  end
+
   test "cannot delete campsite with participants signed up" do
     create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
 

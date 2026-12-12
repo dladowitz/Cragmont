@@ -9,12 +9,17 @@
       - if (sandbox_warning = PaypalPayoutsClient.sandbox_warning(@destination.wallet, @destination.recipient_type))
         %p#payout-sandbox-warning.payout-sandbox-warning.warning-status= sandbox_warning
   %dl.details-list.transaction-details-list
-    %div
-      %dt Trip
-      %dd= @trip.name
+    - if @trip
+      %div
+        %dt Trip
+        %dd= @trip.name
+    - else
+      %div
+        %dt Reservation
+        %dd= "#{@campsite.arrival_date.to_fs(:long)} – #{@campsite.checkout_date.to_fs(:long)}"
     %div
       %dt Campsite
-      %dd= "#{@campsite.campground.name} site #{@campsite.site_number}"
+      %dd= [@campsite.campground.name, @campsite.site_number.presence].compact.join(" site ")
     %div
       %dt Recipient
       %dd= @campsite.registered_by.full_name
@@ -26,9 +31,13 @@
     %div
       %dt Reimbursement amount
       %dd= format_cents(@campsite.registration_fee_cents)
-  = form_with url: send_registration_payout_admin_trip_campsite_path(@trip, @campsite), class: "admin-form" do |form|
+  = form_with url: @send_path || send_registration_payout_admin_trip_campsite_path(@trip, @campsite), class: "admin-form" do |form|
     = hidden_field_tag :payout_review_token, @payout_review_token
-    - if params[:return_to] == "campsite_reimbursements"
+    - if params[:return_to] == "reimbursement_requests"
+      = hidden_field_tag :return_to, params[:return_to]
+      = hidden_field_tag :status, params[:status]
+      = hidden_field_tag :page, params[:page]
+    - elsif params[:return_to] == "campsite_reimbursements"
       = hidden_field_tag :return_to, params[:return_to]
       - Array(params[:reimbursement_status]).each do |status|
         = hidden_field_tag "reimbursement_status[]", status, id: nil

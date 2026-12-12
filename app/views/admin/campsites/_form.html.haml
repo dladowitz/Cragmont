@@ -62,9 +62,8 @@
       = form.submit
       = ui_link "Cancel", admin_trip_path(trip), variant: :secondary
       - if campsite.persisted?
-        - delete_blocked_message = "Cannot delete campsite with participants signed up. Remove them or move to the waitlist first"
         .danger-form-action
-          - if campsite.delete_blocked_by_participants?
+          - if (delete_blocked_message = campsite.deletion_blocked_message)
             %span.disabled-tooltip{aria: { label: delete_blocked_message }, tabindex: "0", title: delete_blocked_message}
               = ui_button("Delete campsite", variant: :danger_secondary, disabled: true, type: "button")
           - else
@@ -74,6 +73,8 @@
                 .confirmation-modal-content
                   %div
                     %h2 Delete campsite?
+                    - if campsite.reimbursement_request
+                      %p The reimbursement request and its payment history will be kept. Removing this campsite will not reverse a payment.
                   = ui_actions(kind: :form) do
                     = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
                     = ui_button("Delete campsite", variant: :danger, form: "delete-campsite-#{campsite.id}", type: "submit")

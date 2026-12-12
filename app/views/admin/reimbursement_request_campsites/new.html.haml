@@ -1,0 +1,44 @@
+= render "admin/shared/header", title: "Add campsite to trip"
+= ui_panel(class: "campsite-form-panel") do
+  .panel-header
+    %div
+      %p.eyebrow Add campsite to trip
+      %h2= @submission.campground.name
+      %p.muted= @submission.campground.location
+  = render "admin/reimbursement_requests/checklist", submission: @submission
+  - unless @submission.confirmed?
+    = ui_link "Confirm Campsite Details", edit_admin_reimbursement_request_path(@submission, @filters), variant: :primary
+  - if @submission.receipts.attached?
+    = render "reimbursements/receipts", submission: @submission, receipt_path: method(:receipt_admin_reimbursement_request_path), show_details: true
+  - else
+    %p.muted No receipt attached.
+  - if @trips.empty?
+    %p No published or draft camping trips you can manage cover the full reservation dates.
+    = ui_actions do
+      - if policy(Trip).new?
+        = ui_link "Create Camping Trip", new_admin_trip_path(trip_type: "camping"), variant: :primary
+      = ui_link "Back to requests", @return_path, variant: :secondary
+  - else
+    = form_with model: @campsite, url: admin_reimbursement_request_campsite_path(@submission, @filters), class: "admin-form" do |form|
+      = render "admin/shared/errors", record: @campsite
+      .field
+        = required_label form, :trip_id, "Camping trip"
+        - options = @trips.map { |trip| ["#{trip.name} · #{trip.status.humanize} · #{trip.location} · #{trip.start_date.to_fs(:long)} – #{trip.end_date.to_fs(:long)}", trip.id] }
+        = form.select :trip_id, options, { prompt: "Select a trip" }, required: true
+      .field
+        = required_label form, :site_number, "Campsite #"
+        = form.text_field :site_number, required: true
+      .form-grid
+        .field
+          = required_label form, :participant_capacity
+          = form.number_field :participant_capacity, min: 0, max: 50, required: true
+        .field
+          = required_label form, :car_capacity
+          = form.number_field :car_capacity, min: 0, required: true
+      .field
+        = form.label :notes
+        = form.text_area :notes, rows: 3
+      %p.muted Adding this campsite keeps the reimbursement status unchanged. No payment will be sent.
+      = ui_actions(kind: :form) do
+        = ui_submit form, "Add campsite", variant: :primary, disabled: !@submission.confirmed?
+        = ui_link "Cancel", @return_path, variant: :secondary

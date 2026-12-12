@@ -1,0 +1,9 @@
+- fields = { "user" => ["Requested by", submission.user.full_name], "campground" => ["Campground", submission.campground.name],
+             "location" => ["Location", submission.campground.location], "campsite_number" => ["Campsite #", submission.campsite_number],
+             "arrival_date" => ["Arrival", submission.arrival_date.strftime("%b %-d, %Y")], "checkout_date" => ["Checkout", submission.checkout_date.strftime("%b %-d, %Y")],
+             "registration_number" => ["Registration #", submission.registration_number], "fees_paid" => ["Fees paid", number_to_currency(submission.fees_paid)] }
+.receipt-review-details{role: "group", aria: { label: "Request details" }}
+  - fields.each_value do |label, value|
+    %div
+      %span.muted= label
+      %strong= value.presence || "Not provided"

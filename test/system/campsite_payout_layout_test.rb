@@ -2,6 +2,60 @@ require "application_system_test_case"
 require_relative "../support/paypal_payout_test_helper"
 
 class CampsitePayoutLayoutTest < ApplicationSystemTestCase
+  test "request details open the linked campsite payout history on desktop and mobile" do
+    site = campsites(:yosemite_a)
+    users(:alex).reimbursement_requests.create!(campground: campgrounds(:hidden_valley), campsite: site,
+      arrival_date: site.arrival_date, checkout_date: site.checkout_date, fees_paid: "100", status: "paid")
+    site.create_campsite_reimbursement!.attempts.create!(source: "paypal", method: "paypal", status: "succeeded",
+      amount_cents: 10_000, paypal_environment: "sandbox", completed_at: Time.current,
+      destination_identifier: "receipt@example.test", provider_batch_id: "TESTBATCH123",
+      trip_name: site.trip.name, site_label: "Upper Pines site A12")
+    log_in_as(users(:alex))
+    [ 1440, 360 ].each do |width|
+      resize(width)
+      visit admin_reimbursement_requests_path(status: "paid")
+      details = find_button("Reimbursement Details")
+      assert_operator details.native.rect.y, :>, find_link("View Campsite Details").native.rect.y
+      assert_no_text "receipt@example.test"
+      details.click
+      within "dialog[open]" do
+        assert_text "Campsite reimbursement"
+        assert_text "Payout details"
+        assert_text "receipt@example.test"
+        assert_text "TESTBATCH123"
+        assert_text "$100.00"
+        assert_operator find(".signup-modal-content").evaluate_script("this.scrollWidth - this.clientWidth"), :<=, 0
+        click_button "Close"
+      end
+      assert_no_selector "dialog[open]"
+      assert_current_path admin_reimbursement_requests_path(status: "paid")
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "the account menu opens Reimbursements on desktop and mobile" do
+    log_in_as(users(:sam))
+    [ 1440, 360 ].each do |width|
+      resize(width)
+      visit profile_path
+      find("label.public-nav-toggle").click if width <= 980
+      find(".account-nav summary").click
+      within ".account-nav" do
+        assert_equal [ "Profile", "Reimbursements", "Log out" ], all("a, button").map(&:text)
+        click_link "Reimbursements"
+      end
+      assert_current_path reimbursements_path
+      assert_selector "h1", exact_text: "Reimbursements"
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+      click_link "Manage reimbursement account"
+      click_link "Cancel"
+      assert_current_path reimbursements_path
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "parking and reimbursement share a row below confirmed participants on wide screens" do
     campsite = campsites(:yosemite_a)
     registrant = users(:alex)
@@ -164,7 +218,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       check "I checked that this account is mine.", exact: false
       click_button "Confirm destination"
 
-      assert_current_path profile_path
+      assert_current_path reimbursements_path
       destination = users(:alex).payout_destination
       assert_equal [ "PHONE", "+14155550123" ], [ destination.recipient_type, destination.identifier ]
       click_link "Manage reimbursement account"
@@ -200,7 +254,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     select "US mobile number", from: "Venmo recipient type"
     fill_in "Payout destination", with: "(415) 555-0123"
     click_button "Confirm destination"
-    assert_current_path profile_path
+    assert_current_path reimbursements_path
     destination = users(:alex).payout_destination
     assert_equal [ "PHONE", "+14155550123" ], [ destination.venmo_recipient_type, destination.identifier ]
   ensure
@@ -222,7 +276,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       find_field("I checked that this account is mine.", exact: false).send_keys(:space)
       assert_checked_field "I checked that this account is mine.", exact: false
       click_button "Confirm destination"
-      assert_current_path profile_path
+      assert_current_path reimbursements_path
       assert_selector "h2", exact_text: "Reimbursement Account"
       assert_link "Manage reimbursement account", href: edit_profile_payout_destination_path
       assert_selector ".payout-destination-value", text: identifier

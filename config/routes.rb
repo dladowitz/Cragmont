@@ -49,6 +49,10 @@ Rails.application.routes.draw do
   resources :password_resets, only: %i[new create edit update], param: :token
   get "waiver_requests/:token", to: "waiver_requests#new", as: :waiver_request
   post "waiver_requests/:token", to: "waiver_requests#create"
+  resources :reimbursements, only: %i[index new create] do
+    get :requests, on: :collection
+    get "receipts/:attachment_id", on: :member, action: :receipt, as: :receipt
+  end
   resource :profile, only: %i[show edit update destroy] do
     resource :waiver, only: %i[new create], controller: "profile_waivers"
     resource :payout_destination, only: %i[edit update destroy], controller: "profile_payout_destinations"
@@ -93,6 +97,16 @@ Rails.application.routes.draw do
     root to: redirect("/admin/trips")
     get "content", to: "content#index", as: :content
     get "finances", to: "finances#index", as: :finances
+    resources :reimbursement_requests, path: "finances/reimbursement_requests", only: %i[index edit update] do
+      resource :campsite, only: %i[new create], controller: "reimbursement_request_campsites"
+      member do
+        patch :deny
+        get :review_payout
+        post :send_payout
+        get :payout_history
+      end
+      get "receipts/:attachment_id", on: :member, action: :receipt, as: :receipt
+    end
     get "finances/campsite_reimbursements", to: "campsite_reimbursements#index", as: :campsite_reimbursements
     resources :site_content, path: "content/settings", param: :key, only: %i[edit update]
     resources :content_pages, param: :slug, only: %i[edit update] do
