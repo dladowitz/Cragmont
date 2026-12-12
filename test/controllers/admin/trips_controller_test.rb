@@ -1007,6 +1007,16 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".confirmed-signups-section dialog.missing-details-modal a[href='#{participant_link}']", text: "Date selection, waiver, and payment link"
   end
 
+  test "fully refunded payments use red badges in the participant list and details" do
+    signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
+    signup.payments.create!(source: "paypal", status: "refunded", amount_cents: 6000, refunded_amount_cents: 6000)
+
+    get admin_trip_url(signup.trip)
+
+    assert_select ".confirmed-signups-section .admin-payment-status.danger-status", text: "Refunded"
+    assert_select "dialog.transaction-details-modal .transaction-status.danger-status", text: "Refunded"
+  end
+
   test "trip details links payment amount to details modal for partially refunded payment" do
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     guest_user = User.create!(
@@ -1078,7 +1088,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
         assert_select "dt", text: "Stripe processing fee"
         assert_select "dd", text: "-$1.17"
         assert_select "dt", text: "Net amount"
-        assert_select "dd", text: "$98.83"
+        assert_select "dd", text: "$68.83"
         fee_rows = css_select(".transaction-fee-table tbody tr").map { |row| row.text.squish }
         assert_includes fee_rows, "Sam Lee $30.00 $10.00 $40.00"
         assert_includes fee_rows, "Jordan Guest $30.00 $10.00 $40.00"
@@ -1232,7 +1242,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
           assert_select "th", text: "Amount paid"
           assert_select "th", text: "Stripe processing fee"
           assert_select "th", text: "Net"
-          assert_select "tbody tr", text: /Sam Lee\s+\$100\.00\s+-\$1\.17\s+\$98\.83/
+          assert_select "tbody tr", text: /Sam Lee\s+\$100\.00\s+-\$1\.17\s+\$68\.83/
           assert_select "tfoot tr", text: /Stripe processing fees\s+-\$1\.17/
         end
       end

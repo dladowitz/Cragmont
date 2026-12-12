@@ -34,7 +34,7 @@ class TripRevenueSummary
       "transaction-payment-#{payment.id}"
     end
   end
-  StripeProcessingFeeLine = Struct.new(:payment, keyword_init: true) do
+  ProcessingFeeLine = Struct.new(:payment, keyword_init: true) do
     def participant_name
       payment.campsite_signup.user.full_name
     end
@@ -44,11 +44,11 @@ class TripRevenueSummary
     end
 
     def fee_cents
-      payment.stripe_processing_fee_cents.to_i
+      payment.processing_fee_cents.to_i
     end
 
     def net_cents
-      amount_cents - fee_cents
+      payment.net_amount_cents
     end
   end
 
@@ -95,7 +95,7 @@ class TripRevenueSummary
   end
 
   def total_revenue_cents
-    campsite_revenue_cents + one_time_payment_requests_cents - stripe_processing_fee_cents
+    campsite_revenue_cents + one_time_payment_requests_cents - processing_fee_lines.sum(&:fee_cents)
   end
 
   def trip_expense_refund_cents
@@ -121,14 +121,18 @@ class TripRevenueSummary
   end
 
   def stripe_processing_fee_lines
-    @stripe_processing_fee_lines ||= CampsiteSignupPayment
+    processing_fee_lines.select { |line| line.payment.stripe_source? }
+  end
+
+  def processing_fee_lines
+    @processing_fee_lines ||= CampsiteSignupPayment
       .joins(:campsite_signup)
       .where(campsite_signups: { trip_id: trip.id })
-      .where(source: "stripe", status: %w[paid refunded partially_refunded])
-      .where.not(stripe_processing_fee_cents: nil)
+      .where(source: %w[stripe paypal], status: %w[paid refunded partially_refunded])
+      .where("stripe_processing_fee_cents IS NOT NULL OR paypal_processing_fee_cents IS NOT NULL")
       .includes(campsite_signup: :user)
       .order(:paid_at, :created_at, :id)
-      .map { |payment| StripeProcessingFeeLine.new(payment: payment) }
+      .map { |payment| ProcessingFeeLine.new(payment: payment) }
   end
 
   def total_expense_cents

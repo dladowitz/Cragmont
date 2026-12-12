@@ -1,4 +1,12 @@
 class CampsiteSignupsController < ApplicationController
+  rescue_from PaypalCheckout::Unavailable do
+    redirect_to trip_path(params[:trip_id]), alert: "PayPal checkout is unavailable. Please try again.", status: :see_other
+  end
+
+  rescue_from CampsiteSignupPaymentLifecycle::CaptureInProgress do
+    redirect_to trip_path(params[:trip_id]), alert: "PayPal is processing this payment. Please wait before changing the signup.", status: :see_other
+  end
+
   before_action :require_login
   skip_before_action :require_login, only: %i[guest_password participant_password]
 
@@ -17,6 +25,8 @@ class CampsiteSignupsController < ApplicationController
       confirm_waitlisted_signup(trip, campsite, signup)
     elsif signup.persisted? && signing_up_from_waitlist?
       confirm_open_campsite_signup_from_waitlist(trip, campsite, signup)
+    elsif signup.persisted? && signup.confirmed? && signup.current_payment&.pending?
+      redirect_to_current_payment_checkout(signup, trip)
     elsif signup.persisted? && completing_participant_details?
       complete_participant_details(trip, campsite, signup)
     elsif signup.persisted? && signup.pending_payment?
@@ -39,19 +49,27 @@ class CampsiteSignupsController < ApplicationController
 
     if signup.blank?
       redirect_to trip_path(trip), alert: "You are not signed up for this trip.", status: :see_other
-    elsif signup.guest? && signup.primary_signup.current_payment&.refundable?
+    elsif params.key?(:pending_payment_id) || signup.pending_payment?
+      cancel_pending_signup(trip, campsite, signup)
+    elsif signup.guest? && (signup.primary_signup.current_payment&.refundable? || signup.primary_signup.payments.paypal_source.pending.exists?)
       redirect_to trip_path(trip), alert: "Guests follow the primary participant signup for paid trips.", status: :see_other
     elsif signup.confirmed? && signup.campsite != campsite
       redirect_to trip_path(trip), alert: "You are not signed up for this campsite.", status: :see_other
     else
       removing_waitlist_signup = signup.waitlisted?
       campsite.lock_signups! if signup.confirmed? && campsite.capacity_full?
-      issue_refund = signup.refund_eligible?
-      remove_or_cancel_signup!(signup, issue_refund: issue_refund)
+      payment = signup.current_payment
+      amount = signup.cancellation_refund_cents
+      refund = remove_or_cancel_signup!(signup, issue_refund: amount.positive?)
       trip.mark_next_waitlisted_signup_eligible! unless removing_waitlist_signup
 
-      notice = removing_waitlist_signup ? "You have been removed from the waitlist." : cancellation_notice(issue_refund)
-      redirect_to trip_path(trip), notice: notice, status: :see_other
+      if removing_waitlist_signup
+        flash[:notice] = "You have been removed from the waitlist."
+      else
+        kind, outcome = cancellation_refund_notice(payment, refund, amount)
+        flash[kind] = "You have been removed from this campsite. #{outcome}"
+      end
+      redirect_to trip_path(trip), status: :see_other
     end
   end
 
@@ -144,6 +162,8 @@ class CampsiteSignupsController < ApplicationController
     else
       pricing = pricing_for(trip: trip, arrival_date: signup_params[:arrival_date], checkout_date: signup_params[:checkout_date], minor_attributes: minor_attributes, guest_attributes: guest_attributes)
 
+      return if price_changed?(trip, pricing)
+
       if pricing.free?
         if create_signup_with_waiver(signup, campsite, @waiver_signature, @waiver_acknowledged_at, minor_attributes, guest_attributes)
           redirect_to trip_path(trip), notice: "You are confirmed for this campsite."
@@ -171,6 +191,8 @@ class CampsiteSignupsController < ApplicationController
       redirect_to trip_path(trip), alert: signup.errors.full_messages.to_sentence
     else
       pricing = pricing_for_existing_signup(signup, arrival_date: signup_params[:arrival_date], checkout_date: signup_params[:checkout_date])
+
+      return if price_changed?(trip, pricing)
 
       if pricing.free?
         if confirm_waitlist_signup_with_waiver(signup, campsite, @waiver_signature, @waiver_acknowledged_at)
@@ -200,6 +222,8 @@ class CampsiteSignupsController < ApplicationController
     else
       pricing = pricing_for_existing_signup(signup, arrival_date: signup_params[:arrival_date], checkout_date: signup_params[:checkout_date])
 
+      return if price_changed?(trip, pricing)
+
       if pricing.free?
         if confirm_open_campsite_signup_with_waiver(signup, campsite, @waiver_signature, @waiver_acknowledged_at)
           redirect_to trip_path(trip), notice: "You are confirmed for this campsite."
@@ -227,18 +251,20 @@ class CampsiteSignupsController < ApplicationController
       end
     elsif !attendance_dates_present?(signup)
       redirect_to trip_path(trip), alert: signup.errors.full_messages.to_sentence
-    elsif complete_participant_details_with_waiver(signup, @waiver_signature, @waiver_acknowledged_at)
+    else
       pricing = pricing_for_existing_signup(signup, arrival_date: signup_params[:arrival_date], checkout_date: signup_params[:checkout_date])
 
-      if pricing.free? || signup.payment_paid_or_settled?
+      return if price_changed?(trip, pricing)
+
+      if !complete_participant_details_with_waiver(signup, @waiver_signature, @waiver_acknowledged_at)
+        redirect_to trip_path(trip), alert: signup.errors.full_messages.to_sentence
+      elsif pricing.free? || signup.payment_paid_or_settled?
         redirect_to trip_path(trip), notice: "Your trip details have been submitted."
       elsif create_checkout_for_existing_confirmed_signup(trip, campsite, signup, pricing)
         redirect_to_current_payment_checkout(signup, trip)
       else
         redirect_to trip_path(trip), alert: signup.errors.full_messages.to_sentence
       end
-    else
-      redirect_to trip_path(trip), alert: signup.errors.full_messages.to_sentence
     end
   end
 
@@ -364,8 +390,16 @@ class CampsiteSignupsController < ApplicationController
     campsite.available_participant_capacity >= signup.party_capacity_count
   end
 
+  def price_changed?(trip, pricing)
+    return false if params[:displayed_total_cents].blank? || params[:displayed_total_cents] == pricing.amount_cents.to_s
+
+    redirect_to trip_path(trip), alert: "Pricing changed. Please review the updated total before continuing.", status: :see_other
+    true
+  end
+
   def pricing_for(trip:, arrival_date:, checkout_date:, minor_attributes:, guest_attributes:)
     CampsiteSignupPricing.call(
+      charge_processing_fee: SiteSetting.current.charge_processing_fee_for?(current_user),
       trip: trip,
       arrival_date: arrival_date,
       checkout_date: checkout_date,
@@ -376,6 +410,7 @@ class CampsiteSignupsController < ApplicationController
 
   def pricing_for_existing_signup(signup, arrival_date:, checkout_date:)
     CampsiteSignupPricing.call(
+      charge_processing_fee: SiteSetting.current.charge_processing_fee_for?(signup.user),
       trip: signup.trip,
       arrival_date: arrival_date,
       checkout_date: checkout_date,
@@ -459,6 +494,7 @@ class CampsiteSignupsController < ApplicationController
     CampsiteSignupPaymentLifecycle.create_pending_checkout!(
       signup: signup,
       pricing: pricing,
+      paypal_return_url: paypal_checkout_return_url,
       success_url: trip_url(trip, stripe_checkout: "success", anchor: "campsite-#{campsite.id}"),
       cancel_url: trip_url(trip, stripe_checkout: "canceled", anchor: "campsite-#{campsite.id}"),
       previous_signup_status: previous_signup_status,
@@ -469,31 +505,27 @@ class CampsiteSignupsController < ApplicationController
 
   def redirect_to_current_payment_checkout(signup, trip)
     payment = signup.current_payment
-    checkout_url = verified_stripe_checkout_url(payment&.checkout_url)
+    checkout_url = payment&.verified_checkout_url
 
     if refresh_current_payment_checkout?(payment, checkout_url)
       CampsiteSignupPaymentLifecycle.refresh_checkout!(
         payment: payment,
+        paypal_return_url: paypal_checkout_return_url,
         success_url: trip_url(trip, stripe_checkout: "success", anchor: "campsite-#{signup.campsite_id}"),
         cancel_url: trip_url(trip, stripe_checkout: "canceled", anchor: "campsite-#{signup.campsite_id}")
       )
-      checkout_url = verified_stripe_checkout_url(payment.reload.checkout_url)
+      checkout_url = payment.reload.verified_checkout_url
     end
 
-    if checkout_url.present?
+    if payment&.pending? && payment.paypal_capture_started_at
+      redirect_to trip_path(trip), notice: "We’re checking your PayPal payment. Please check back shortly.", status: :see_other
+    elsif payment&.pending? && payment.paypal_source? && checkout_url.present?
+      redirect_to paypal_checkout_path(payment.paypal_order_id), status: :see_other
+    elsif payment&.pending? && checkout_url.present?
       redirect_to checkout_url, allow_other_host: true, status: :see_other
     else
       redirect_to trip_path(trip), alert: "Payment checkout link is not available. Please try again.", status: :see_other
     end
-  end
-
-  def verified_stripe_checkout_url(url)
-    uri = URI.parse(url.to_s)
-    return unless uri.is_a?(URI::HTTPS) && uri.host == "checkout.stripe.com"
-
-    uri.to_s
-  rescue URI::InvalidURIError
-    nil
   end
 
   def refresh_current_payment_checkout?(payment, checkout_url)
@@ -502,6 +534,21 @@ class CampsiteSignupsController < ApplicationController
     return true if payment.checkout_expires_at.present? && !payment.checkout_active?
 
     checkout_url.blank? && payment.checkout_expires_at.present?
+  end
+
+  def cancel_pending_signup(trip, campsite, signup)
+    path = trip_path(trip, anchor: "campsite-#{campsite.id}")
+    payment = signup.current_payment
+    if signup.campsite == campsite && !signup.guest? && payment &&
+        params.fetch(:pending_payment_id, payment.id.to_s) == payment.id.to_s &&
+        CampsiteSignupPaymentLifecycle.cancel_pending!(payment: payment, campsite: campsite)
+      trip.mark_next_waitlisted_signup_eligible!
+      redirect_to path, notice: "Signup canceled. You can sign up again with different selections.", status: :see_other
+    else
+      redirect_to path, alert: "This signup could not be canceled. Check its current payment status.", status: :see_other
+    end
+  rescue Stripe::StripeError
+    redirect_to path, alert: "We couldn’t confirm that Stripe checkout closed. Check your payment status before trying again.", status: :see_other
   end
 
   def remove_or_cancel_signup!(signup, issue_refund:)
@@ -514,13 +561,23 @@ class CampsiteSignupsController < ApplicationController
       )
     else
       signup.destroy!
+      nil
     end
   end
 
-  def cancellation_notice(issue_refund)
-    return "You have been removed from this campsite." unless issue_refund
+  def cancellation_refund_notice(payment, refund, amount)
+    return [ :notice, helpers.no_cancellation_refund_message(payment) ] if amount.zero?
 
-    "You have been removed from this campsite. Your refund is headed back to basecamp."
+    total = helpers.format_cents(refund&.amount_cents || amount)
+    if payment.manual_source?
+      [ :notice, "Your #{total} refund was recorded. Contact the club to arrange repayment." ]
+    elsif refund.nil? || refund.failed? || %w[failed canceled].include?(refund.stripe_status)
+      [ :alert, "We couldn’t issue your #{total} refund. Please contact the club." ]
+    elsif refund.pending? || refund.stripe_status.in?(%w[pending requires_action])
+      [ :notice, "Your #{total} refund has been requested." ]
+    else
+      [ :notice, "Your #{total} refund has been issued." ]
+    end
   end
 
   def create_waitlist_signup(signup, minor_attributes, guest_attributes)

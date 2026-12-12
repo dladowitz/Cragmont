@@ -11,3 +11,23 @@
       = ui_link "Reimbursement Requests", admin_reimbursement_requests_path, variant: :secondary
     = ui_link "Campsite Reimbursements", admin_campsite_reimbursements_path, variant: :secondary
     = ui_button("Trip Profitability — Coming soon", variant: :secondary, type: "button", disabled: true)
+
+- if policy(SiteSetting).update? || current_user.finance_admin?
+  = render "admin/shared/payment_provider", participant: nil
+
+- if @settings
+  = ui_panel do
+    %h2 Campsite processing fees
+    = form_with model: @settings, url: admin_processing_fees_path, method: :patch, class: "admin-form" do |form|
+      %fieldset.radio-field.payout-wallet-options.checkout-options
+        %legend Charge a processing fee
+        %p.muted The fee is 3.49% of the final total plus $0.49. A $60.00 subtotal becomes $62.68. The primary participant’s membership determines the fee for the whole party, regardless of payment method.
+        = form.label :charge_member_processing_fee do
+          = form.check_box :charge_member_processing_fee
+          %span Members
+        = form.label :charge_non_member_processing_fee do
+          = form.check_box :charge_non_member_processing_fee
+          %span Non-members
+      %p.muted Unchecked groups see a waived fee. Free signups and existing checkouts stay unchanged.
+      = ui_actions(kind: :form) do
+        = ui_submit_tag "Save processing fees", variant: :primary

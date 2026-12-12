@@ -1,5 +1,5 @@
 class CampsiteSignupPayment < ApplicationRecord
-  SOURCES = %w[stripe manual waived].freeze
+  SOURCES = %w[stripe paypal manual waived].freeze
   STATUSES = %w[pending paid expired refunded partially_refunded waived failed].freeze
 
   belongs_to :campsite_signup
@@ -16,7 +16,7 @@ class CampsiteSignupPayment < ApplicationRecord
   validates :status, presence: true, inclusion: { in: STATUSES }
   validates :amount_cents, :refunded_amount_cents,
     numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validates :stripe_processing_fee_cents,
+  validates :stripe_processing_fee_cents, :paypal_processing_fee_cents,
     numericality: { only_integer: true, greater_than_or_equal_to: 0 },
     allow_nil: true
   validates :currency, presence: true
@@ -28,13 +28,46 @@ class CampsiteSignupPayment < ApplicationRecord
   scope :completed_for_transactions, -> { where(status: %w[paid waived refunded partially_refunded]) }
 
   def remaining_refundable_amount_cents
-    [ amount_cents - refunded_amount_cents, 0 ].max
+    reserved = paypal_source? ? refunds.pending.sum(:amount_cents) : 0
+    [ amount_cents - refunded_amount_cents - reserved, 0 ].max
+  end
+
+  def online?
+    stripe_source? || paypal_source?
+  end
+
+  def provider_label
+    PaymentProvider::LABELS.fetch(source) { source.titleize }
+  end
+
+  def processing_fee_cents
+    paypal_source? ? paypal_processing_fee_cents : stripe_processing_fee_cents
+  end
+
+  def checkout_card_mode
+    paypal_card_mode || PaymentProvider.default_card_mode
+  end
+
+  def net_amount_cents
+    amount_cents - refunded_amount_cents - processing_fee_cents if processing_fee_cents
+  end
+
+  def verified_checkout_url(url = checkout_url)
+    return unless online?
+    host = if paypal_source?
+      return unless paypal_environment == PaypalClient.environment
+      paypal_environment == "live" ? "www.paypal.com" : "www.sandbox.paypal.com"
+    else
+      "checkout.stripe.com"
+    end
+    uri = URI.parse(url.to_s)
+    uri.to_s if uri.is_a?(URI::HTTPS) && uri.host == host && !uri.userinfo && uri.port == 443
+  rescue URI::InvalidURIError
+    nil
   end
 
   def stripe_net_amount_cents
-    return if stripe_processing_fee_cents.nil?
-
-    amount_cents - stripe_processing_fee_cents
+    net_amount_cents if stripe_source?
   end
 
   def refundable?
@@ -54,7 +87,7 @@ class CampsiteSignupPayment < ApplicationRecord
   end
 
   def complete_refund!
-    if remaining_refundable_amount_cents.zero?
+    if refunded_amount_cents == amount_cents
       update!(status: "refunded")
     elsif refunded_amount_cents.positive?
       update!(status: "partially_refunded")

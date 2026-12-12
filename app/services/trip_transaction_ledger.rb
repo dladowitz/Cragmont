@@ -13,9 +13,9 @@ class TripTransactionLedger
     end
 
     def status_label
-      if payment.remaining_refundable_amount_cents.zero? && payment.refunded_amount_cents.positive?
+      if payment.refunded_amount_cents == payment.amount_cents && payment.refunded_amount_cents.positive?
         "Refunded"
-      elsif payment.refunded_amount_cents.positive? && payment.remaining_refundable_amount_cents.positive?
+      elsif payment.refunded_amount_cents.positive?
         "Partially Refunded"
       elsif payment.pending?
         "Pending"

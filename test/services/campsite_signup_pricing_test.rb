@@ -81,6 +81,27 @@ class CampsiteSignupPricingTest < ActiveSupport::TestCase
     assert_equal 500, result.snapshot["minor_extra_night_fee_cents"]
   end
 
+  test "the rounded fee on the final charge leaves the original subtotal" do
+    [ 1, 999, 3000, 5000, 6000, 10_001 ].each do |subtotal|
+      @trip.update!(first_two_nights_fee_cents: subtotal)
+      result = price(arrival_date: @trip.start_date, checkout_date: @trip.start_date + 1.day, charge_processing_fee: true)
+      processor_fee = (result.amount_cents * 349 + 5_000) / 10_000 + 49
+      assert_equal subtotal, result.amount_cents - processor_fee
+    end
+  end
+
+  test "the fee is rounded once for the entire party and never applies to a free trip" do
+    dates = { arrival_date: @trip.start_date, checkout_date: @trip.start_date + 1.day }
+    result = price(**dates, adult_guest_count: 1, minor_ages: [ 12, 13 ], charge_processing_fee: true)
+    assert_equal 412, result.processing_fee_cents
+    assert_equal 10_412, result.amount_cents
+    assert_equal result.amount_cents, result.line_items.sum { |item| item["total_cents"] }
+    @trip.update!(first_two_nights_fee: "50")
+    assert_equal 232, price(**dates, charge_processing_fee: true).processing_fee_cents
+    @trip.update!(first_two_nights_fee: "0")
+    assert price(**dates, charge_processing_fee: true).free?
+  end
+
   private
 
   def price(**attributes)

@@ -946,6 +946,26 @@ table { max-width: 100%; }
   .admin-nav-toggle { min-width: 54px; padding: 8px; }
 }
 
+.signup-processing-fee { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.signup-processing-fee[hidden] { display: none; }
+.signup-processing-fee .fee-rate { display: flex; align-items: baseline; gap: .5rem; }
+.signup-processing-fee .fee-rate[hidden] { display: none; }
+.signup-processing-fee small { display: block; color: var(--muted); line-height: 1.4; }
+.signup-processing-fee .waived-fee { color: var(--accent); }
+
+.cancellation-policy-details .cancellation-outcome {
+  margin-block: 1rem;
+  padding: .75rem 1rem;
+  border-radius: var(--ui-radius);
+  color: var(--ink);
+}
+
+.pending-signup-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
+.pending-signup-actions > form { margin: 0; }
+@media (max-width: 760px) {
+  .pending-signup-actions, .pending-signup-actions > form { width: 100%; }
+}
+
 @media (max-width: 900px) {
   body.trip-show-page .campsite-card-header { flex-direction: column; align-items: stretch; }
   body.trip-show-page .campsite-signup-action { min-width: 0; justify-items: start; }
@@ -1051,7 +1071,8 @@ table { max-width: 100%; }
   border-radius: var(--ui-radius);
   cursor: pointer;
 }
-.payout-wallet-options input[type="radio"] {
+.payout-wallet-options input[type="radio"],
+.checkout-options input[type="checkbox"] {
   flex: none;
   width: 18px;
   height: 18px;
@@ -1063,6 +1084,27 @@ table { max-width: 100%; }
 .payout-wallet-options label:has(input:checked) {
   border-color: var(--accent);
   background: var(--bg);
+}
+.checkout-options[hidden] { display: none; }
+.checkout-options { max-width: 38rem; }
+.checkout-options > p { margin: 0 0 .25rem; }
+.checkout-options label { padding-block: .5rem; }
+.checkout-options .wallet-option { margin-top: .5rem; }
+.checkout-options small { display: block; }
+.checkout-options strong {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .checkout-options label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: .125rem;
+  }
+  .checkout-options input { grid-row: 1 / 3; }
+  .checkout-options strong { grid-column: 2; margin-left: 0; white-space: normal; }
 }
 .payout-destination-panel .field_with_errors { display: contents; }
 .payout-destination-panel .payout-field-error {
@@ -1234,3 +1276,40 @@ table { max-width: 100%; }
   border-top: 1px solid var(--line);
 }
 .payout-destination-panel > .payout-destination-email-note { margin: 12px 0 0; }
+
+.public-main > .campsite-checkout {
+  max-width: 30rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.campsite-checkout h1 { font-size: 2rem; font-weight: 600; }
+.campsite-checkout-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-block: 1.25rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--line);
+}
+.campsite-checkout-total strong:last-child { font-size: 1.5rem; }
+.campsite-checkout-methods { display: grid; gap: .75rem; }
+.campsite-checkout-methods venmo-button[hidden] { display: none; }
+.campsite-checkout-methods venmo-button { width: 100%; }
+.campsite-checkout-methods [inert] { opacity: .55; }
+.campsite-checkout-methods [role="status"]:empty { display: none; }
+.campsite-checkout-methods #card-label { margin: .25rem 0 .5rem; font-weight: 600; }
+.campsite-checkout-methods paypal-basic-card-container,
+.campsite-checkout-methods paypal-basic-card-button { display: block; width: 100%; }
+.campsite-checkout-methods + .muted { margin-block: 1rem; }
+.advanced-card-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem .75rem;
+  margin-top: 1rem;
+  text-align: left;
+}
+.advanced-card-fields :is(.card-name, .card-number, .button) { grid-column: 1 / -1; }
+.advanced-card-field { display: grid; grid-template-rows: 1fr auto; gap: .375rem; font-weight: 600; }
+.card-input { height: 48px; border-radius: var(--ui-radius); }
+.card-input > * { display: block; height: 100%; width: 100%; }
+.card-input:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }

@@ -17,8 +17,8 @@ class Admin::TripTransactionsController < Admin::BaseController
       redirect_to admin_trip_transactions_path(@trip), alert: "Wow, that was a whipper. Restore this trip before issuing refunds.", status: :see_other
     elsif payment.blank?
       redirect_to admin_trip_transactions_path(@trip), alert: "Wow, that was a whipper. We couldn't find that transaction.", status: :see_other
-    elsif !payment.stripe_source?
-      redirect_to admin_trip_transactions_path(@trip), alert: "Wow, that was a whipper. Only Stripe transactions can be refunded here.", status: :see_other
+    elsif !payment.online?
+      redirect_to admin_trip_transactions_path(@trip), alert: "Wow, that was a whipper. Only Stripe and PayPal transactions can be refunded here.", status: :see_other
     elsif payment.remaining_refundable_amount_cents.zero?
       redirect_to admin_trip_transactions_path(@trip), alert: "Wow, that was a whipper. There is nothing left to refund.", status: :see_other
     elsif refund_reason.blank?
@@ -28,7 +28,8 @@ class Admin::TripTransactionsController < Admin::BaseController
     elsif refund_amount_cents > payment.remaining_refundable_amount_cents
       redirect_to admin_trip_transactions_path(@trip), alert: "Wow, that was a whipper. The refund amount exceeds the remaining refundable amount.", status: :see_other
     else
-      refund_record = StripeRefundCreator.new(
+      creator = payment.paypal_source? ? PaypalRefundCreator : StripeRefundCreator
+      refund_record = creator.new(
         payment: payment,
         amount_cents: refund_amount_cents,
         reason: refund_reason,
@@ -37,7 +38,9 @@ class Admin::TripTransactionsController < Admin::BaseController
         refund_type: refund_type
       ).call
 
-      if refund_record.succeeded?
+      if refund_record.pending?
+        redirect_to admin_trip_transactions_path(@trip), notice: "PayPal refund requested. Check the transaction for confirmation.", status: :see_other
+      elsif refund_record.succeeded?
         redirect_to admin_trip_transactions_path(@trip), notice: "On belay! #{payment.campsite_signup.user.full_name} was refunded #{helpers.format_cents(refund_record.amount_cents)}.", status: :see_other
       else
         redirect_to admin_trip_transactions_path(@trip), alert: "Wow, that was a whipper. #{refund_record.failure_reason.presence || "The refund could not be issued."}", status: :see_other

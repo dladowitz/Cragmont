@@ -27,39 +27,41 @@
         %td
         %td
         %td{"data-label" => "Net"}= format_cents(summary.one_time_payment_requests_cents)
-      - if summary.stripe_processing_fee_cents.positive?
+      - summary.processing_fee_lines.group_by { |line| line.payment.provider_label }.each do |provider, lines|
+        - total_fees = lines.sum(&:fee_cents)
+        - next unless total_fees.positive?
         %tr.trip-revenue-expense
           %td.admin-record-title
             %span.registration-fee-modal-trigger{"data-controller" => "modal"}
-              %button.reimbursement-status-link.trip-revenue-line-label{"data-action" => "modal#open", type: "button"} Stripe processing fees
+              %button.reimbursement-status-link.trip-revenue-line-label{"data-action" => "modal#open", type: "button"} #{provider} processing fees
               %dialog.signup-modal.stripe-processing-fees-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
                 .signup-modal-content
                   %div
-                    %h2 Stripe processing fees
-                  %table.transaction-fee-table.admin-record-table{role: "table", "aria-label" => "Stripe processing fees"}
+                    %h2 #{provider} processing fees
+                  %table.transaction-fee-table.admin-record-table{role: "table", "aria-label" => "#{provider} processing fees"}
                     %thead
                       %tr
                         %th Person who paid
                         %th Amount paid
-                        %th Stripe processing fee
+                        %th #{provider} processing fee
                         %th Net
                     %tbody
-                      - summary.stripe_processing_fee_lines.each do |line|
+                      - lines.each do |line|
                         %tr{role: "row"}
                           %td.admin-record-title{role: "cell"}= line.participant_name
                           %td{role: "cell", "data-label" => "Amount paid"}= format_cents(line.amount_cents)
-                          %td{role: "cell", "data-label" => "Stripe processing fee"}= "-#{format_cents(line.fee_cents)}"
+                          %td{role: "cell", "data-label" => "#{provider} processing fee"}= "-#{format_cents(line.fee_cents)}"
                           %td{role: "cell", "data-label" => "Net"}= format_cents(line.net_cents)
                     %tfoot
                       %tr
                         %td{colspan: 2}
-                        %td Stripe processing fees
-                        %td{"data-label" => "Total"}= "-#{format_cents(summary.stripe_processing_fee_cents)}"
+                        %td #{provider} processing fees
+                        %td{"data-label" => "Total"}= "-#{format_cents(total_fees)}"
                   = ui_actions(kind: :form) do
                     = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")
           %td
           %td
-          %td{"data-label" => "Expense"}= "-#{format_cents(summary.stripe_processing_fee_cents)}"
+          %td{"data-label" => "Expense"}= "-#{format_cents(total_fees)}"
       %tr.trip-revenue-total
         %td.admin-record-title Total revenue
         %td
