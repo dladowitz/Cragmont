@@ -8,7 +8,7 @@ class PaypalCheckoutClient < PaypalClient
     payload = {
       intent: "CAPTURE",
       purchase_units: [ { custom_id: payment.paypal_request_id, amount: money(payment),
-        description: "#{payment.campsite_signup.trip.name} campsite signup".truncate(127) } ]
+        description: payment.paypal_item_description } ]
     }
     if payment.checkout_card_mode == "advanced" || payment.paypal_venmo_enabled?
       # Leave the funding source open for Card Fields or Venmo approval.
