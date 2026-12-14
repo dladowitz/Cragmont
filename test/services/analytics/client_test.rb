@@ -9,7 +9,7 @@ class Analytics::ClientTest < ActiveSupport::TestCase
       end
     end
     @original_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    Rails.cache = ActiveSupport::Cache.lookup_store(:solid_cache_store)
     @original_start = Net::HTTP.method(:start)
     http = @http = Object.new
     Net::HTTP.define_singleton_method(:start) { |*args, &block| block.call(http) }
