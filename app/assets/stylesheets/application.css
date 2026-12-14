@@ -1393,6 +1393,8 @@ dialog.signup-modal.participant-contact-modal {
 }
 
 .trip-title-actions {
+  gap: 8px;
+  flex-wrap: wrap;
   grid-area: actions;
   display: flex;
   justify-self: end;

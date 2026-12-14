@@ -1,0 +1,29 @@
+- pairs = dashboard.available? ? dashboard.daily : []
+- maximum = [pairs.flatten.max.to_i, 1].max
+- labels = pairs.empty? ? [] : dashboard.dates.zip(dashboard.previous).each_with_index.map { |(date, prior), i| "#{date.strftime('%b %-d')}: #{pairs[i].first} · #{prior.strftime('%b %-d')}: #{pairs[i].last}" }
+= ui_panel(class: "analytics-chart", data: {controller: "visitor-chart", visitor_chart_labels_value: labels.to_json}) do
+  %h3 Daily visitors
+  .analytics-key
+    %span Selected period
+    %span Previous period
+  - if pairs.empty?
+    .analytics-empty-chart
+      %span.muted Visitor data unavailable
+    .analytics-heading.muted
+      %span= dashboard.dates.first.strftime("%b %-d")
+      %span= dashboard.dates.last.strftime("%b %-d")
+  - elsif pairs.flatten.max.zero?
+    %p.muted No visitors recorded.
+  - else
+    %svg{viewBox: "0 0 600 180", preserveAspectRatio: "none", aria: {hidden: true}}
+      - [0, 1].each do |index|
+        - points = pairs.each_with_index.map { |pair, i| "#{600.0 * i / (pairs.size - 1)},#{175 - 170.0 * pair[index] / maximum}" }.join(" ")
+        - if index.zero?
+          %polygon{points: "0,180 #{points} 600,180"}
+        %polyline{points: points, fill: "none"}
+      %line{x1: 600, x2: 600, y1: 0, y2: 180, data: {visitor_chart_target: "marker"}}
+    %input{type: "range", min: 0, max: pairs.size - 1, value: pairs.size - 1, aria: {label: "Compare daily visitor counts"}, data: {action: "input->visitor-chart#update", visitor_chart_target: "day"}}
+    .analytics-heading.muted
+      %span= dashboard.dates.first.strftime("%b %-d")
+      %span= dashboard.dates.last.strftime("%b %-d")
+    %output{data: {visitor_chart_target: "result"}}= labels.last

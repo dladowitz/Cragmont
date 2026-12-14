@@ -12,6 +12,8 @@
       - if policy(TripReport).index?
         = link_to "Trip Reports", admin_trip_reports_path
       = link_to "Finances", admin_finances_path
+      - if policy(Trip).analytics?
+        = link_to "Analytics", admin_analytics_path
       = link_to "Help", admin_help_requests_path
       - if policy(ContentPage).index?
         = link_to "Content", admin_content_path

@@ -102,6 +102,7 @@ Rails.application.routes.draw do
     patch "finances/payment_provider", to: "payment_providers#update_default", as: :payment_provider
     patch "finances/processing_fees", to: "finances#update_processing_fees", as: :processing_fees
     get "finances", to: "finances#index", as: :finances
+    get "analytics", to: "analytics#index", as: :analytics
     resources :reimbursement_requests, path: "finances/reimbursement_requests", only: %i[index edit update] do
       resource :campsite, only: %i[new create], controller: "reimbursement_request_campsites"
       member do

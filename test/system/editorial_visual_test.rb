@@ -621,21 +621,17 @@ class EditorialVisualTest < ApplicationSystemTestCase
     browser&.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "calendar subscription stays concise and readable on desktop and phone" do
+  test "trips keeps the calendar below the listing without a shortcut" do
     visit trips_path
-    notice = find(".calendar-subscription-notice")
-    assert_equal 1, notice.all("p").size
-    assert_link "View or subscribe to the club calendar"
-    assert_no_text "Keep your next climb on the calendar"
-
-    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
-    assert_operator notice.native.rect.width, :<=, 390
-    click_link "View or subscribe to the club calendar"
+    assert_no_link "View or subscribe to the club calendar"
     assert_link "iCal feed URL"
     assert_selector "iframe[title='Cragmont Climbing Club calendar']"
-    calendar_width = page.evaluate_script("document.querySelector('.club-calendar-frame').getBoundingClientRect().width")
-    assert_operator calendar_width, :<=, 390
-    assert_operator page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), :<=, 0
+
+    [ 1440, 760, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 844, deviceScaleFactor: 1, mobile: width <= 760)
+      assert_operator find(".club-calendar-frame").native.rect.width, :<=, width
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), :<=, 0
+    end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     page.driver.browser.manage.window.resize_to(1400, 1000)

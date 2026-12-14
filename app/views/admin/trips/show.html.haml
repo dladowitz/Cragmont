@@ -29,6 +29,8 @@
           %h2= @trip.name
           %span.eyebrow= @trip.status.titleize
         .trip-title-actions
+          - if !@trip.deleted? && policy(@trip).analytics?
+            = ui_link "Trip interest", admin_analytics_path(trip_id: @trip.id), variant: :secondary
           - if @trip.deleted?
             - if policy(@trip).restore?
               = ui_button_to "Restore trip", restore_admin_trip_path(@trip), method: :patch, variant: :primary

@@ -1,0 +1,92 @@
+.analytics {
+  --slice-0: var(--accent);
+  --slice-1: #6eaba0;
+  --slice-2: #ca9141;
+  --slice-3: #94748d;
+  --slice-4: var(--muted);
+  width: min(1280px, calc(100% - 48px));
+  margin: 24px auto;
+  display: grid;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.analytics .panel { width: 100%; min-width: 0; margin: 0; }
+.analytics :is(h2,h3,h4,p) { margin: 0; overflow-wrap: anywhere; }
+.analytics .muted, .analytics output { font-size: .9rem; }
+.analytics-heading, .analytics nav, .analytics-share, .analytics-key, .analytics-mix {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.analytics-heading, .analytics nav { flex-wrap: wrap; justify-content: space-between; }
+.analytics-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.analytics-metrics, .analytics-devices, .analytics-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 18px;
+}
+.analytics-metrics, .analytics-devices { margin-top: 20px; }
+.analytics-metrics { padding-top: 18px; border-top: 1px solid var(--line); }
+.analytics-metrics span { display: block; }
+.analytics-metrics strong { font-weight: 400; font-size: 2rem; margin-right: 6px; }
+.analytics-metrics small { background: #e3f3ea; color: var(--accent); padding: 4px; border-radius: var(--ui-radius); }
+.analytics-metrics .neutral { color: var(--muted); background: var(--bg); }
+.analytics-metrics .decrease { color: var(--danger); background: #f9eae4; }
+.analytics .analytics-notice { margin-top: 16px; }
+.analytics-overview { grid-template-columns: 2fr 1fr; }
+.analytics-devices { grid-template-columns: 1.25fr 1fr 1fr; gap: 28px; }
+.analytics-share { margin: 10px 0 4px; font-size: .95rem; }
+.analytics-share strong { margin-left: auto; }
+.analytics-share i { width: 10px; height: 10px; border-radius: 50%; }
+.analytics-bars { flex: 1; }
+.analytics-bars meter { display: block; width: 100%; height: 12px; }
+.analytics-bars meter::-webkit-meter-bar { background: var(--bg); border: none; }
+.analytics-bars meter::-webkit-meter-optimum-value { background: var(--accent); }
+.analytics-ring, .analytics-ring span { display: grid; place-items: center; border-radius: 50%; aspect-ratio: 1; }
+.analytics-ring { width: min(45%, 146px); }
+.analytics-ring span { width: 76%; background: var(--panel); align-content: center; font-size: 1.4rem; }
+.analytics-ring small { font-size: .8rem; }
+.analytics-mix { margin-top: 16px; gap: 18px; }
+.analytics-row { display: grid; grid-template-columns: 2fr repeat(5,1fr); text-align: right; border-top: 1px solid var(--line); padding: 12px 0; }
+.analytics-row > :first-child { text-align: left; overflow-wrap: anywhere; }
+.analytics-labels { border: none; }
+.analytics-row small { display: none; }
+.analytics-key { font-size: .88rem; margin: 16px 0; flex-wrap: wrap; }
+.analytics-key span::before { content: ""; display: inline-block; width: 20px; border-top: 3px solid var(--accent); vertical-align: middle; margin-right: 6px; }
+.analytics-key span + span::before { border-top: 2px dashed #967444; }
+.analytics-chart svg { display: block; width: 100%; height: 180px; }
+.analytics-chart polygon { fill: #6eaba030; }
+.analytics-chart polyline { stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.analytics-chart polyline + polyline { stroke: #967444; stroke-width: 2; stroke-dasharray: 5 5; }
+.analytics-chart line { stroke: var(--muted); }
+.analytics-chart input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; padding: 0; min-height: 44px; cursor: pointer; }
+.analytics-chart output { display: block; text-align: center; }
+@media (max-width: 1024px) {
+  .analytics-overview, .analytics-devices { grid-template-columns: 1fr 1fr; }
+  .analytics-devices > :first-child { grid-column: 1/-1; }
+  .analytics-mix { max-width: 380px; }
+  .analytics-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .analytics { width: calc(100% - 24px); margin: 14px auto; }
+  .analytics .panel { padding: 16px; }
+  .analytics nav { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; gap: 6px; }
+  .analytics nav .button { grid-column: span 2; }
+  .analytics nav .button:nth-last-child(-n+2) { grid-column: span 3; }
+  .analytics nav .button { padding: 8px 4px; flex: 1; font-size: .9rem; }
+  .analytics-overview, .analytics-devices { grid-template-columns: minmax(0,1fr); }
+  .analytics-metrics strong { font-size: 1.5rem; }
+  .analytics-row { grid-template-columns: repeat(2,1fr); gap: 8px; text-align: left; }
+  .analytics-row > div { grid-column: 1/-1; }
+  .analytics-row a { display: inline-block; padding-block: 10px; }
+  .analytics-labels { display: none; }
+  .analytics-row small { display: block; color: var(--muted); }
+}
+
+.analytics-empty-chart {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 40px);
+}
+.analytics-empty-chart span { background: var(--panel); padding: 6px 12px; }

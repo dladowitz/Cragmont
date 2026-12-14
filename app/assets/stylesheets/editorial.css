@@ -242,18 +242,6 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .profile-panel-header > div:first-child > :is(h1, h2, p) { margin: 0; }
 .profile-panel-header + :is(p, table) { margin-block: 8px 0; }
 body.trips-index-page .trips-index-panel > .panel-header { flex-wrap: wrap; }
-body.trips-index-page .trips-index-panel .trips-index-notices { flex: 0 1 auto; width: 100%; margin-top: 0; }
-body.trips-index-page .trips-index-notices .calendar-subscription-notice {
-  display: block;
-  width: 100%;
-  max-width: none;
-  height: auto;
-  padding: 16px 20px;
-  justify-self: stretch;
-  line-height: 1.45;
-}
-.calendar-subscription-notice p { margin: 0; color: var(--text); }
-.calendar-subscription-notice p + p { margin-top: 6px; }
 .club-calendar-frame {
   display: block;
   width: 100%;
