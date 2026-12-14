@@ -298,11 +298,13 @@ class EditorialVisualTest < ApplicationSystemTestCase
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
       brand = find(".admin-brand .site-name").native.rect
       assert_logo_lines_separated
-      admin = find_link("Public View", exact: true).native.rect
+      admin = find(".admin-mode-label").native.rect
       assert_in_delta brand.y + brand.height / 2.0, admin.y + admin.height / 2.0, 1, "Brand alignment at #{width}px"
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
       if width > 980
-        nav = all(".admin-nav a, .admin-nav button")
+        nav = all(".admin-nav a, .admin-nav button, .admin-nav summary")
+        assert_selector ".admin-nav [aria-current=page]", text: "Trip Reports"
+        assert_in_delta brand.y + brand.height / 2.0, nav.first.native.rect.y + nav.first.native.rect.height / 2.0, 1
         assert_equal 1, nav.map { |link| link.native.rect.y }.uniq.size, "Navigation wraps at #{width}px"
       else
         menu = find(".admin-nav-toggle").native.rect
@@ -310,7 +312,11 @@ class EditorialVisualTest < ApplicationSystemTestCase
         assert_no_selector ".admin-nav"
         find(".admin-nav-checkbox", visible: :all).send_keys(:space)
         assert_no_link "Settings"
-        assert_button "Logout"
+        assert_button "Log out"
+        find(".admin-nav summary").send_keys(:return)
+        assert_link "Campgrounds"
+        find(".admin-nav summary").send_keys(:escape)
+        assert_no_selector ".admin-nav details[open]"
         find(".admin-nav-checkbox", visible: :all).send_keys(:escape)
         assert_no_selector ".admin-nav"
       end
@@ -357,6 +363,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
       [ [ 1440, 900 ], [ 768, 1024 ], [ 717, 512 ], [ 390, 844 ], [ 344, 882 ] ].each do |width, height|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: width <= 760)
         admin_page = path == admin_trip_reports_path
+        find(".admin-nav-toggle").click if admin_page && width <= 980 && !has_selector?(".admin-nav", wait: 0)
         admin = find_link(admin_page ? "Public View" : "Admin", exact: true)
         assert_equal(admin_page ? root_path : admin_root_path, URI.parse(admin[:href]).path)
         assert_equal "rgba(0, 0, 0, 0)", admin.native.css_value("background-color")
@@ -688,8 +695,8 @@ class EditorialVisualTest < ApplicationSystemTestCase
 
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit admin_root_path
-    assert_selector ".admin-mode-label", text: "Admin Dashboard"
-    logout = find_button("Logout")
+    assert_selector ".admin-mode-label", text: "Admin"
+    logout = find_button("Log out")
     assert_equal "rgba(0, 0, 0, 0)", logout.native.css_value("border-bottom-color")
 
     page.execute_script("arguments[0].form.requestSubmit(arguments[0])", logout.native)

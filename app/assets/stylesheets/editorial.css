@@ -179,11 +179,47 @@ body:is(.club-page, .home-page, .trips-index-page, .session-new-page, .password-
   .trip-what-to-expect-page, .help-request-page, .trip-show-page,
   .profile-show-page, .profile-edit-page, .trip-safety-page, .profile-waiver-new-page)
   .public-nav-dropdown a { color: var(--text); text-shadow: none; }
-.admin-header { flex-wrap: wrap; gap: 12px 28px; border-bottom: 1px solid var(--line); }
-.admin-brand { flex-shrink: 0; flex-wrap: nowrap; gap: 28px; align-items: center; }
+.admin-header {
+  width: 100%;
+  min-height: 76px;
+  padding: 12px max(24px, (100% - 1280px) / 2);
+  margin-bottom: 20px;
+  gap: clamp(16px, 3vw, 48px);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  position: relative;
+  z-index: 30;
+}
+.admin-brand { flex-shrink: 0; flex-wrap: nowrap; gap: 16px; align-items: center; }
 .admin-body .site-name, .admin-body .site-name small { color: var(--text); text-shadow: none; }
-.admin-nav-shell { flex-shrink: 0; max-width: 100%; }
-.admin-nav { gap: clamp(12px, 1.4vw, 24px); }
+.admin-mode-label {
+  background: #e7f1ed;
+  color: var(--accent-dark);
+  font-size: .875rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--ui-radius);
+}
+.admin-nav-shell { flex: 1; }
+.admin-nav { flex-wrap: nowrap; gap: clamp(4px, 1vw, 18px); }
+.admin-nav > a, .admin-nav .button.secondary { padding: 0 8px; border: 0; border-radius: var(--ui-radius); }
+.admin-nav > a[aria-current], .admin-nav details:not([open]):has([aria-current]) summary {
+  background: #e7f1ed;
+  font-weight: 600;
+}
+.admin-nav .public-nav-dropdown a[aria-current] { text-decoration: underline; font-weight: 600; }
+.admin-nav .admin-public-link { margin-left: auto; gap: 5px; }
+.admin-public-link::after { content: "↗"; }
+.admin-nav-toggle { user-select: none; }
+@media (min-width: 981px) {
+  .admin-nav form { display: flex; align-items: center; gap: 12px; }
+  .admin-nav form::before { content: ""; height: 18px; border-left: 1px solid var(--line); }
+}
+@media (min-width: 981px) and (max-width: 1150px) {
+  .admin-header { gap: 12px; }
+  .admin-nav { gap: 4px; }
+  .admin-nav > a, .admin-nav summary, .admin-nav .button.secondary { font-size: .9375rem; padding-inline: 6px; }
+}
 .admin-nav-checkbox, .admin-nav-toggle { display: none; }
 
 /* The homepage keeps the image and composition, with calmer type and CTA. */
@@ -621,7 +657,7 @@ table { max-width: 100%; }
   .request-status-links a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 1px; }
   .admin-header { flex-direction: row; align-items: center; min-height: 76px; gap: 10px; }
   .admin-brand { gap: 12px; justify-content: flex-start; min-width: 0; }
-  .admin-nav-shell { position: relative; margin-left: auto; }
+  .admin-nav-shell { flex: none; position: relative; margin-left: auto; }
   .admin-nav-checkbox {
     position: absolute;
     display: block;
@@ -657,8 +693,11 @@ table { max-width: 100%; }
   }
   .admin-nav-checkbox:checked ~ .admin-nav { display: grid; gap: 0; }
   .admin-nav :is(a, .button) { display: flex; min-height: 46px; width: 100%; border-bottom: 1px solid var(--line); justify-content: flex-start; text-align: left; }
+  .admin-nav summary { width: 100%; min-height: 46px; padding-inline: 8px; justify-content: space-between; }
+  .admin-nav .public-nav-dropdown { position: static; margin: 8px 0; min-width: 0; padding: 0 0 0 16px; border: 0; box-shadow: none; }
+  .admin-nav .public-nav-dropdown a { min-height: 44px; }
   .admin-nav form { width: 100%; }
-  .admin-nav form .button { border: 0; padding-inline: 0; }
+  .admin-nav form .button { border: 0; }
 
   /* Record lists reflow; dense comparison tables keep their scroll behavior. */
   body.admin-body table.admin-record-table {
@@ -837,7 +876,8 @@ table { max-width: 100%; }
   .campsite-reimbursement-filter-form > .form-field { flex-basis: 100%; }
   .campsite-reimbursement-filter-actions { width: 100%; }
   .campsite-reimbursement-filter-actions > .button { flex: 1 1 auto; }
-  .public-header, .admin-header, .public-main {
+  .admin-header { padding-inline: 16px; margin-bottom: 14px; }
+  .public-header, .public-main {
     width: min(100% - 32px, 1280px);
   }
   .public-header { min-height: 76px; padding: 12px 0; }
@@ -976,7 +1016,6 @@ table { max-width: 100%; }
 
 /* Club review: quieter metadata, clear modes, and grouped campsite content. */
 .public-admin-link { display: inline-flex; align-items: center; }
-.admin-mode-label { margin: 0; font-size: 1.1rem; font-weight: 700; }
 .admin-api-note { margin-top: 32px; font-size: .85rem; }
 .trip-card-meta div { grid-template-columns: minmax(max-content, 7.5rem) minmax(0, 1fr); }
 .trip-card-meta dt { white-space: nowrap; }
@@ -995,8 +1034,6 @@ table { max-width: 100%; }
   .admin-trips-table .table-actions { gap: 8px; }
   .admin-trips-table .table-actions > :is(.button, form),
   .admin-trips-table .table-actions form .button { width: 100%; }
-  .admin-mode-label { flex-basis: 100%; order: 3; font-size: .95rem; }
-  .admin-brand { gap: 16px; }
 }
 @media (max-width: 900px) {
   body.trip-show-page .campsite-card-list { margin-left: 0; margin-right: 0; }

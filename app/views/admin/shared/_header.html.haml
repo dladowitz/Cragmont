@@ -1,26 +1,27 @@
 %header.admin-header
   .admin-brand
     = ui_brand
-    = link_to "Public View", root_path, class: "admin-public-link"
-  %p.admin-mode-label Admin Dashboard
+    %span.admin-mode-label Admin
   %h1.visually-hidden= title
   .admin-nav-shell{data: {controller: "navigation", action: "click@window->navigation#closeOutside keydown.esc@window->navigation#closeOnEscape"}}
     %input#admin-nav-toggle.admin-nav-checkbox{type: "checkbox", aria: {label: "Toggle admin navigation menu"}, data: {navigation_target: "toggle"}}
     %label.admin-nav-toggle{for: "admin-nav-toggle"} Menu
     %nav.admin-nav{"aria-label" => "Admin navigation"}
-      = link_to "Trips", admin_trips_path
+      = admin_navigation_link "Trips", admin_trips_path
       - if policy(TripReport).index?
-        = link_to "Trip Reports", admin_trip_reports_path
-      = link_to "Finances", admin_finances_path
+        = admin_navigation_link "Trip Reports", admin_trip_reports_path
+      = admin_navigation_link "Finances", admin_finances_path
       - if policy(Trip).analytics?
-        = link_to "Analytics", admin_analytics_path
-      = link_to "Help", admin_help_requests_path
-      - if policy(ContentPage).index?
-        = link_to "Content", admin_content_path
-      - if policy(PartnerCompany).index?
-        = link_to "Partners", admin_partner_companies_path
-      - if policy(Campground).index?
-        = link_to "Campgrounds", admin_campgrounds_path
+        = admin_navigation_link "Analytics", admin_analytics_path
+      = admin_navigation_link "Help", admin_help_requests_path
       - if policy(User).index?
-        = link_to "Users", admin_users_path
-      = ui_button_to "Logout", session_path, method: :delete, variant: :secondary
+        = admin_navigation_link "Users", admin_users_path
+      - management = admin_management_links
+      - if management.any?
+        %details.public-nav-group{data: {navigation_target: "group"}}
+          %summary Manage
+          .public-nav-dropdown
+            - management.each do |label, path|
+              = admin_navigation_link label, path
+      = link_to "Public View", root_path, class: "admin-public-link"
+      = ui_button_to "Log out", session_path, method: :delete, variant: :secondary
