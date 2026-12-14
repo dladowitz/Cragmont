@@ -19,19 +19,45 @@ class TripMemberPriorityTest < ActiveSupport::TestCase
     end
   end
 
-  test "settings edits and republishing never reset an announced opening" do
+  test "editing the period uses first publication and republishing preserves the revised opening" do
     trip = trips(:jtree)
     trip.update!(status: "published")
-    opening = trip.members_only_until
     published = trip.first_published_at
-    trip.update!(camping_member_priority_days: 30)
     travel 2.days do
+      trip.update!(camping_member_priority_days: 30)
+      opening = published.in_time_zone(TripCalendar::TIME_ZONE).advance(days: 30)
+      assert_equal opening, trip.reload.members_only_until
       trip.update!(name: "New name", status: "draft")
       assert_not trip.member_priority_active?
       trip.update!(status: "published")
       assert_equal opening, trip.reload.members_only_until
       assert_equal published, trip.first_published_at
     end
+  end
+
+  test "shortening, disabling and restoring priority retain the original local publication time" do
+    zone = TripCalendar::TIME_ZONE
+    trip = trips(:jtree)
+    travel_to(zone.local(2026, 10, 25, 10)) { trip.update!(status: "published") }
+    travel_to zone.local(2026, 11, 3, 12) do
+      trip.update!(camping_member_priority_days: 7)
+      assert_equal zone.local(2026, 11, 1, 10), trip.reload.members_only_until
+      assert_not trip.member_priority_active?
+      trip.update!(camping_member_priority_days: 0)
+      assert_nil trip.reload.members_only_until
+      trip.update!(camping_member_priority_days: 10)
+      assert_equal zone.local(2026, 11, 4, 10), trip.reload.members_only_until
+      assert trip.member_priority_active?
+    end
+  end
+
+  test "a zero saved before this fix overrides a stale opening and clears it on save" do
+    trip = trips(:jtree)
+    trip.update!(status: "published")
+    trip.update_column(:camping_member_priority_days, 0)
+    assert_not trip.reload.member_priority_blocks?(users(:sam))
+    trip.save!
+    assert_nil trip.reload.members_only_until
   end
 
   test "new published camping trips use custom duration and zero disables it" do

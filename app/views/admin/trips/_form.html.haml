@@ -245,7 +245,7 @@
         .field
           = required_label form, :camping_member_priority_days, "Member-only signup period (days)"
           = form.number_field :camping_member_priority_days, min: 0, max: 365, step: 1, required: true, aria: { describedby: "member-priority-help" }
-          %p.muted#member-priority-help Starts when this trip is first published; 0 opens signup to everyone immediately.
+          %p.muted#member-priority-help Days count from first publication. Changing this number updates when non-members can sign up or join the waitlist. Set it to 0 to open both immediately.
         .field.admin-camping-adult-base-fee
           = required_label form, :first_two_nights_fee, "Adult: first one or two nights"
           .currency-field
