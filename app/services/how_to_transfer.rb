@@ -1,8 +1,7 @@
 require "base64"
 require "digest"
 
-# Initial two-article rollout only. A repeated run must match the complete
-# saved set, including every image byte. Never merge or replace existing data.
+# Private, insert-only transfers. An exact retry must match every image byte.
 class HowToTransfer
   class Conflict < StandardError; end
   STEP_COUNTS = [ 5, 4 ].freeze
@@ -24,12 +23,29 @@ class HowToTransfer
     "#{Digest::SHA256.hexdigest(data)} #{Base64.strict_encode64(data)}"
   end
 
-  def self.import!(line)
-    checksum, encoded = line.split(" ", 2)
-    data = Base64.strict_decode64(encoded)
-    raise Conflict unless checksum == Digest::SHA256.hexdigest(data)
+  def self.import_one!(line)
+    documents = unpack(line)
+    raise Conflict unless documents.is_a?(Array) && documents.size == 1
 
-    documents = JSON.parse(data)
+    doc = documents.first
+    title = doc.fetch("title")
+    raise Conflict unless title.is_a?(String) && title.present? && doc.fetch("steps").any?
+
+    HowTo.transaction do
+      HowTo.connection.execute("LOCK TABLE how_tos IN SHARE ROW EXCLUSIVE MODE")
+      matches = HowTo.admin_guides.where("LOWER(TRIM(content->>'title')) = LOWER(TRIM(?))", title).limit(2).to_a
+      raise Conflict if matches.size > 1
+
+      article = matches.first || insert!(doc)
+      raise Conflict unless snapshot(article.reload) == doc
+
+      [ [ article.id, article.images.count ] ]
+    end
+  end
+
+  # Original two-article rollout only.
+  def self.import!(line)
+    documents = unpack(line)
     raise Conflict unless documents.map { |doc| doc.fetch("steps").size } == STEP_COUNTS
     raise Conflict unless documents.pluck("title").uniq.size == 2
 
@@ -46,6 +62,15 @@ class HowToTransfer
       end
     end
   end
+
+  def self.unpack(line)
+    checksum, encoded = line.split(" ", 2)
+    data = Base64.strict_decode64(encoded)
+    raise Conflict unless checksum == Digest::SHA256.hexdigest(data)
+
+    JSON.parse(data)
+  end
+  private_class_method :unpack
 
   def self.insert!(doc)
     steps = doc.fetch("steps").map do |step|

@@ -102,7 +102,50 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
     assert_not_equal @member.images.first.id, copy.images.first.id
   end
 
+  test "public PDF downloads only include published public articles and their screenshots" do
+    get how_to_path(@member)
+    assert_select "a[href=?][data-turbo=false]", download_how_to_path(@member), text: "Save as PDF", count: 2
+    get download_how_to_path(@member)
+    assert_download "member-task.pdf"
+    assert_includes response.body, "/Subtype /Image"
+    @member.move_to_draft!(version: @member.lock_version)
+
+    [ @internal, @draft, @member ].each do |article|
+      get download_how_to_path(article)
+      assert_response :not_found
+    end
+  end
+
+  test "admin PDF downloads protect internal, public management and draft copies" do
+    2.times do
+      [ @internal, @draft, @member ].each do |article|
+        get download_admin_how_to_path(article)
+        assert_response :redirect
+      end
+      log_in_as users(:sam)
+    end
+  end
+
+  test "admins can download internal articles and draft previews with descriptive filenames" do
+    log_in_as users(:alex)
+    [ [ @internal, "internal-task.pdf" ], [ @draft, "draft-task-draft.pdf" ], [ @member, "member-task.pdf" ] ].each do |article, filename|
+      get article.published? ? admin_how_to_path(article) : preview_admin_how_to_path(article)
+      assert_select ".actions a[href=?]", download_admin_how_to_path(article), text: "Save as PDF"
+      get download_admin_how_to_path(article)
+      assert_download filename
+    end
+  end
+
   private
+
+  def assert_download(filename)
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_includes response.headers["Content-Disposition"], %(attachment; filename="#{filename}")
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert response.body.start_with?("%PDF-")
+    assert response.body.rstrip.end_with?("%%EOF")
+  end
 
   def guide(title, roles, public_guide: true, published: true)
     article = HowTo.new(public_guide: public_guide)

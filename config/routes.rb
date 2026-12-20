@@ -47,6 +47,7 @@ Rails.application.routes.draw do
   resource :registration, only: %i[new create]
   resource :session, only: %i[new create destroy]
   resources :how_tos, path: "how-to", only: %i[index show] do
+    get :download, on: :member
     get "images/:image_id", action: :image, as: :image, on: :member
   end
   resources :password_resets, only: %i[new create edit update], param: :token
@@ -95,6 +96,7 @@ Rails.application.routes.draw do
     resources :how_tos, path: "how-to", except: :destroy do
       member do
         get :preview
+        get :download
         post :publish
         post :duplicate
         post :move_to_draft

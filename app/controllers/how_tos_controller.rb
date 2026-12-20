@@ -1,5 +1,7 @@
 class HowTosController < ApplicationController
-  before_action :load_article, only: %i[show image]
+  include HowToDownloads
+
+  before_action :load_article, only: %i[show image download]
 
   def index
     @how_tos = HowTo.published_public.search(params[:q].to_s)

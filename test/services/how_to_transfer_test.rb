@@ -15,6 +15,55 @@ class HowToTransferTest < ActiveSupport::TestCase
     @payload = HowToTransfer.pack(@articles)
   end
 
+  test "single article transfer remaps screenshots and preserves other articles on import and retry" do
+    source, other = @articles
+    source.update!(content: source.content.merge("permissions" => [ "Super admin", "Finance admin" ]))
+    original = HowToTransfer.pack([ source ])
+    other_version = other.lock_version
+    previous_images = source.images.ids
+    source.destroy!
+    public_article = HowTo.public_guides.create!(content: { "title" => source.content["title"] })
+    result = HowToTransfer.import_one!(original)
+    copy = HowTo.admin_guides.find(result.sole.first)
+    assert copy.published?
+    assert_equal [ [ copy.id, 5 ] ], result
+    assert_empty previous_images & copy.images.ids
+    assert_equal original, HowToTransfer.pack([ copy ])
+    assert_equal other_version, other.reload.lock_version
+    assert_not public_article.reload.published?
+    version = copy.lock_version
+    assert_no_difference [ "HowTo.count", "HowToImage.count" ] do
+      assert_equal result, HowToTransfer.import_one!(original)
+    end
+    assert_equal version, copy.reload.lock_version
+  end
+
+  test "single article transfer refuses a pair, existing draft, duplicate title or changed content" do
+    source = @articles.first
+    original = HowToTransfer.pack([ source ])
+    assert_raises(HowToTransfer::Conflict) { HowToTransfer.import_one!(@payload) }
+    assert_raises(HowToTransfer::Conflict) { HowToTransfer.import_one!("invalid " + original.split.last) }
+    source.update!(published: false)
+    assert_raises(HowToTransfer::Conflict) { HowToTransfer.import_one!(original) }
+    assert_not source.reload.published?
+    source.update!(published: true)
+    duplicate = HowTo.create!(content: { "title" => source.content["title"].upcase })
+    assert_raises(HowToTransfer::Conflict) { HowToTransfer.import_one!(original) }
+    duplicate.destroy!
+    source.images.first.update!(png: @articles.last.images.first.png)
+    assert_raises(HowToTransfer::Conflict) { HowToTransfer.import_one!(original) }
+    assert_equal 2, HowTo.count
+  end
+
+  test "single article transfer rolls back a failed final verification" do
+    doc = HowToTransfer.snapshot(@articles.first).merge("title" => " Extra spaces ")
+    data = JSON.generate([ doc ])
+    payload = "#{Digest::SHA256.hexdigest(data)} #{Base64.strict_encode64(data)}"
+    assert_no_difference [ "HowTo.count", "HowToImage.count" ] do
+      assert_raises(HowToTransfer::Conflict) { HowToTransfer.import_one!(payload) }
+    end
+  end
+
   test "identical reruns are read only and imports remap all images" do
     ids = @articles.map(&:id)
     assert_equal ids, HowToTransfer.import!(@payload).map(&:first)
