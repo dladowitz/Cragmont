@@ -18,9 +18,11 @@ class PaypalCheckout
 
       # Concurrent starts share one order request until its approval window closes.
       if payment.paypal_request_id && !payment.paypal_order_id && payment.checkout_expires_at&.future?
+        payment.update!(paypal_item_description: order_description) if payment.paypal_item_description.nil?
         next payment.paypal_request_id
       end
       payment.update!(paypal_request_id: SecureRandom.uuid, paypal_order_id: nil,
+        paypal_item_description: order_description,
         checkout_url: nil, checkout_expires_at: [ payment.expires_at, 30.minutes.from_now ].compact.min)
       payment.paypal_request_id
     end
@@ -89,6 +91,15 @@ class PaypalCheckout
   private
 
   attr_reader :payment, :client
+
+  def order_description
+    signup = payment.campsite_signup
+    suffix = " — Campsite signup"
+    if signup.arrival_date && signup.checkout_date
+      suffix += " (#{signup.arrival_date.strftime('%b %-d, %Y')} to #{signup.checkout_date.strftime('%b %-d, %Y')})"
+    end
+    signup.trip.name.truncate(127 - suffix.length) + suffix
+  end
 
   def allowed_source?(source)
     if source.is_a?(Hash) && source.key?("venmo")

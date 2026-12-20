@@ -1,0 +1,17 @@
+.analytics-bars
+  - if items.nil?
+    - categories = { sources: ["Organic Search", "Direct", "Referral", "Organic Social", "Email"], devices: %w[Mobile Desktop Tablet], systems: %w[iOS Android macOS Windows], browsers: %w[Safari Chrome Firefox Edge] }
+    - categories.fetch(category).each do |name|
+      .analytics-share.muted
+        %span= name
+        %strong —
+  - elsif items.empty?
+    %p.muted No sessions recorded.
+  - Array(items).each_with_index do |(label, share), index|
+    .analytics-share
+      - if local_assigns[:legend]
+        %i{style: "background:var(--slice-#{index})"}
+      %span= label.sub(/\A./, &:upcase)
+      %strong= number_to_percentage(share, precision: 1, strip_insignificant_zeros: true)
+    - unless local_assigns[:legend]
+      %meter{min: 0, max: 100, value: share, aria: {hidden: true}}

@@ -179,11 +179,47 @@ body:is(.club-page, .home-page, .trips-index-page, .session-new-page, .password-
   .trip-what-to-expect-page, .help-request-page, .trip-show-page,
   .profile-show-page, .profile-edit-page, .trip-safety-page, .profile-waiver-new-page)
   .public-nav-dropdown a { color: var(--text); text-shadow: none; }
-.admin-header { flex-wrap: wrap; gap: 12px 28px; border-bottom: 1px solid var(--line); }
-.admin-brand { flex-shrink: 0; flex-wrap: nowrap; gap: 28px; align-items: center; }
+.admin-header {
+  width: 100%;
+  min-height: 76px;
+  padding: 12px max(24px, (100% - 1280px) / 2);
+  margin-bottom: 20px;
+  gap: clamp(16px, 3vw, 48px);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  position: relative;
+  z-index: 30;
+}
+.admin-brand { flex-shrink: 0; flex-wrap: nowrap; gap: 16px; align-items: center; }
 .admin-body .site-name, .admin-body .site-name small { color: var(--text); text-shadow: none; }
-.admin-nav-shell { flex-shrink: 0; max-width: 100%; }
-.admin-nav { gap: clamp(12px, 1.4vw, 24px); }
+.admin-mode-label {
+  background: #e7f1ed;
+  color: var(--accent-dark);
+  font-size: .875rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--ui-radius);
+}
+.admin-nav-shell { flex: 1; }
+.admin-nav { flex-wrap: nowrap; gap: clamp(4px, 1vw, 18px); }
+.admin-nav > a, .admin-nav .button.secondary { padding: 0 8px; border: 0; border-radius: var(--ui-radius); }
+.admin-nav > a[aria-current], .admin-nav details:not([open]):has([aria-current]) summary {
+  background: #e7f1ed;
+  font-weight: 600;
+}
+.admin-nav .public-nav-dropdown a[aria-current] { text-decoration: underline; font-weight: 600; }
+.admin-nav .admin-public-link { margin-left: auto; gap: 5px; }
+.admin-public-link::after { content: "↗"; }
+.admin-nav-toggle { user-select: none; }
+@media (min-width: 981px) {
+  .admin-nav form { display: flex; align-items: center; gap: 12px; }
+  .admin-nav form::before { content: ""; height: 18px; border-left: 1px solid var(--line); }
+}
+@media (min-width: 981px) and (max-width: 1220px) {
+  .admin-header { gap: 12px; }
+  .admin-nav { gap: 4px; }
+  .admin-nav > a, .admin-nav summary, .admin-nav .button.secondary { font-size: .9375rem; padding-inline: 4px; }
+}
 .admin-nav-checkbox, .admin-nav-toggle { display: none; }
 
 /* The homepage keeps the image and composition, with calmer type and CTA. */
@@ -242,18 +278,6 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .profile-panel-header > div:first-child > :is(h1, h2, p) { margin: 0; }
 .profile-panel-header + :is(p, table) { margin-block: 8px 0; }
 body.trips-index-page .trips-index-panel > .panel-header { flex-wrap: wrap; }
-body.trips-index-page .trips-index-panel .trips-index-notices { flex: 0 1 auto; width: 100%; margin-top: 0; }
-body.trips-index-page .trips-index-notices .calendar-subscription-notice {
-  display: block;
-  width: 100%;
-  max-width: none;
-  height: auto;
-  padding: 16px 20px;
-  justify-self: stretch;
-  line-height: 1.45;
-}
-.calendar-subscription-notice p { margin: 0; color: var(--text); }
-.calendar-subscription-notice p + p { margin-top: 6px; }
 .club-calendar-frame {
   display: block;
   width: 100%;
@@ -633,7 +657,7 @@ table { max-width: 100%; }
   .request-status-links a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 1px; }
   .admin-header { flex-direction: row; align-items: center; min-height: 76px; gap: 10px; }
   .admin-brand { gap: 12px; justify-content: flex-start; min-width: 0; }
-  .admin-nav-shell { position: relative; margin-left: auto; }
+  .admin-nav-shell { flex: none; position: relative; margin-left: auto; }
   .admin-nav-checkbox {
     position: absolute;
     display: block;
@@ -669,8 +693,11 @@ table { max-width: 100%; }
   }
   .admin-nav-checkbox:checked ~ .admin-nav { display: grid; gap: 0; }
   .admin-nav :is(a, .button) { display: flex; min-height: 46px; width: 100%; border-bottom: 1px solid var(--line); justify-content: flex-start; text-align: left; }
+  .admin-nav summary { width: 100%; min-height: 46px; padding-inline: 8px; justify-content: space-between; }
+  .admin-nav .public-nav-dropdown { position: static; margin: 8px 0; min-width: 0; padding: 0 0 0 16px; border: 0; box-shadow: none; }
+  .admin-nav .public-nav-dropdown a { min-height: 44px; }
   .admin-nav form { width: 100%; }
-  .admin-nav form .button { border: 0; padding-inline: 0; }
+  .admin-nav form .button { border: 0; }
 
   /* Record lists reflow; dense comparison tables keep their scroll behavior. */
   body.admin-body table.admin-record-table {
@@ -849,7 +876,8 @@ table { max-width: 100%; }
   .campsite-reimbursement-filter-form > .form-field { flex-basis: 100%; }
   .campsite-reimbursement-filter-actions { width: 100%; }
   .campsite-reimbursement-filter-actions > .button { flex: 1 1 auto; }
-  .public-header, .admin-header, .public-main {
+  .admin-header { padding-inline: 16px; margin-bottom: 14px; }
+  .public-header, .public-main {
     width: min(100% - 32px, 1280px);
   }
   .public-header { min-height: 76px; padding: 12px 0; }
@@ -988,7 +1016,6 @@ table { max-width: 100%; }
 
 /* Club review: quieter metadata, clear modes, and grouped campsite content. */
 .public-admin-link { display: inline-flex; align-items: center; }
-.admin-mode-label { margin: 0; font-size: 1.1rem; font-weight: 700; }
 .admin-api-note { margin-top: 32px; font-size: .85rem; }
 .trip-card-meta div { grid-template-columns: minmax(max-content, 7.5rem) minmax(0, 1fr); }
 .trip-card-meta dt { white-space: nowrap; }
@@ -1007,8 +1034,6 @@ table { max-width: 100%; }
   .admin-trips-table .table-actions { gap: 8px; }
   .admin-trips-table .table-actions > :is(.button, form),
   .admin-trips-table .table-actions form .button { width: 100%; }
-  .admin-mode-label { flex-basis: 100%; order: 3; font-size: .95rem; }
-  .admin-brand { gap: 16px; }
 }
 @media (max-width: 900px) {
   body.trip-show-page .campsite-card-list { margin-left: 0; margin-right: 0; }
@@ -1313,3 +1338,108 @@ table { max-width: 100%; }
 .card-input { height: 48px; border-radius: var(--ui-radius); }
 .card-input > * { display: block; height: 100%; width: 100%; }
 .card-input:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+main.how-tos { margin-inline: auto; max-width: 850px; overflow-wrap: anywhere; }
+.how-to-article > .panel-header { gap: 8px; margin-bottom: 8px; }
+.how-to-article > .panel-header h2 { margin-bottom: 0; }
+.how-to-article > .actions { margin-bottom: 24px; }
+.how-to-article .how-to-back { margin-inline-start: auto; }
+@media (max-width: 760px) {
+  .how-to-article > .panel-header .status { order: -1; }
+}
+.how-to-article > h3 { margin-bottom: 8px; }
+.how-to-article #how-to-permissions-help { display: block; font-size: .875rem; font-weight: 400; }
+.how-to-article > .muted { margin-bottom: 0; }
+.how-tos .how-to-step { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 18px; }
+.how-to-screenshot:not([hidden]) {
+  display: block; margin: 12px auto; padding: 0; max-width: 100%;
+  border: none; background: transparent; cursor: zoom-in;
+}
+.how-to-enlarged {
+  margin: auto; padding: 0; width: fit-content; max-width: 98vw; max-height: 96dvh;
+  border: none; border-radius: var(--ui-radius); overscroll-behavior: contain;
+}
+.how-to-enlarged::backdrop { background: rgb(0 0 0 / 75%); }
+.how-to-close {
+  display: block; position: sticky; top: 0; margin-left: auto; width: 48px; height: 48px;
+  padding: 0; border: none; color: white; background: var(--accent); font-size: 2rem; cursor: pointer;
+}
+html:has(.how-to-enlarged[open]) { overflow: hidden; }
+.how-tos .how-to-step img { display: block; max-width: 100%; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--ui-radius); }
+.how-tos .how-to-copy pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.how-tos .how-to-copy table { display: block; overflow-x: auto; }
+.how-tos .how-to-step .field { margin-block: 12px; }
+.how-tos .admin-form .how-to-screenshot { margin-bottom: 6px; }
+.how-tos .how-to-remove-screenshot {
+  position: relative;
+  transform: scale(.8);
+  transform-origin: top left;
+  margin-bottom: 12px;
+}
+/* Keep a 44px touch target around the smaller control. */
+.how-tos .how-to-remove-screenshot::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+.how-tos :is(input, textarea, .field, form) { min-width: 0; max-width: 100%; }
+.how-tos .admin-form textarea {
+  field-sizing: content;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+.how-tos .admin-form textarea[rows="1"] { min-height: 44px; }
+.how-to-step-actions > .button { margin-inline-start: auto; }
+.how-tos #how-to-remove-step { max-width: 32rem; }
+#how-to-remove-step .confirmation-modal-content { padding: 40px 48px; }
+@media (max-width: 760px) {
+  #how-to-remove-step .confirmation-modal-content { padding: 32px; }
+}
+.how-tos #remove-step-title,
+.how-tos .panel-header > h2 { font-size: 1.5rem; font-weight: 600; }
+.how-tos :is(.how-to-article, .admin-form, #how-to-status) :is(p, .checkbox-field, textarea, .how-to-copy, .markdown-formatting-guide li, .markdown-formatting-heading a, .markdown-formatting-guide code) {
+  font-size: 1rem;
+  font-weight: 400;
+}
+.how-tos .how-to-step input[type="file"] {
+  min-height: 44px;
+  width: 100%; padding: 0; border: 0; background: transparent;
+  font: inherit; color: var(--text); cursor: pointer;
+}
+.how-tos .how-to-step input[type="file"]::file-selector-button {
+  margin-right: 10px; border: 1px solid var(--accent); border-radius: var(--ui-radius);
+  background: transparent; color: var(--accent); font-family: inherit; cursor: pointer;
+}
+.how-tos .how-to-step input[type="file"]::file-selector-button:hover { background: #e7eee9; }
+.how-tos .how-to-step input[type="file"]::file-selector-button,
+.how-tos :is(.how-to-article, .admin-form, #how-to-status) .button {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.how-tos button:disabled { opacity: .5; }
+.how-tos .how-to-note {
+  min-width: 0; margin: 0; padding: 16px;
+  border: 1px solid var(--line); border-radius: var(--ui-radius);
+}
+.how-to-note > strong + p.muted { margin: 4px 0 0; }
+.how-to-roles { min-width: 0; margin: 0; padding: 0; border: 0; }
+.how-to-roles legend { padding: 0; }
+.how-tos .how-to-step > h3,
+.how-tos .admin-form label[for="how_to_title"],
+.how-tos .how-to-article > h3,
+.how-tos .how-to-roles legend,
+.how-tos .how-to-note > strong,
+.how-tos .markdown-formatting-heading h3 { font-size: 1.25rem; font-weight: 600; }
+.how-to-roles .muted { margin: 4px 0; }
+.how-to-role-options { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.how-to-role-options .checkbox-field { min-height: 44px; }
+.how-to-article .how-to-screenshot { margin-bottom: 0; }
+#how-to-status .panel-header { margin-bottom: 8px; gap: 8px; align-items: flex-end; }
+#how-to-status .panel-header h2 { margin-bottom: 0; }
+@media (max-width: 760px) {
+  #how-to-status .panel-header { flex-direction: column-reverse; align-items: flex-start; }
+}

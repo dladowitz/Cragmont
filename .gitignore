@@ -35,3 +35,7 @@
 
 # Ignore key files for decrypting credentials and more.
 /config/*.key
+
+# Private local How-To authoring files and captures
+/docs/how_tos/*
+!/docs/how_tos/README.md

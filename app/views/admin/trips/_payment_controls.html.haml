@@ -33,6 +33,10 @@
               %div
                 %dt Paid at
                 %dd= payment.paid_at&.strftime("%-m/%-d/%y %l:%M %p") || "None"
+              - if payment.paypal_source?
+                %div
+                  %dt PayPal item description
+                  %dd= payment.paypal_item_description.presence || "Not recorded"
               %div
                 %dt Admin created
                 %dd= payment.created_by.present? ? "Yes" : "No"

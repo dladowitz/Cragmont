@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -208,6 +208,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_233000) do
     t.datetime "checkout_expires_at"
     t.integer "stripe_processing_fee_cents"
     t.string "paypal_environment"
+    t.string "paypal_item_description", limit: 127
     t.string "paypal_order_id"
     t.string "paypal_capture_id"
     t.uuid "paypal_request_id"
@@ -410,6 +411,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_233000) do
     t.index ["user_id"], name: "index_help_requests_on_user_id"
   end
 
+  create_table "how_to_images", force: :cascade do |t|
+    t.bigint "how_to_id", null: false
+    t.binary "png", null: false
+    t.index ["how_to_id"], name: "index_how_to_images_on_how_to_id"
+  end
+
+  create_table "how_tos", force: :cascade do |t|
+    t.jsonb "content", null: false
+    t.boolean "published", default: false, null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "partner_companies", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description"
@@ -512,6 +527,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_233000) do
     t.boolean "charge_non_member_processing_fee", default: false, null: false
     t.check_constraint "payment_provider::text = ANY (ARRAY['stripe'::character varying, 'paypal'::character varying]::text[])", name: "site_settings_valid_payment_provider"
     t.check_constraint "paypal_card_mode::text = ANY (ARRAY['wallet'::character varying, 'guest'::character varying, 'advanced'::character varying]::text[])", name: "site_settings_valid_paypal_card_mode"
+  end
+
+  create_table "solid_cache_entries", force: :cascade do |t|
+    t.binary "key", null: false
+    t.binary "value", null: false
+    t.datetime "created_at", null: false
+    t.bigint "key_hash", null: false
+    t.integer "byte_size", null: false
+    t.index ["byte_size"], name: "index_solid_cache_entries_on_byte_size"
+    t.index ["key_hash", "byte_size"], name: "index_solid_cache_entries_on_key_hash_and_byte_size"
+    t.index ["key_hash"], name: "index_solid_cache_entries_on_key_hash", unique: true
   end
 
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
@@ -908,6 +934,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_233000) do
   add_foreign_key "help_request_replies", "help_requests"
   add_foreign_key "help_request_replies", "users"
   add_foreign_key "help_requests", "users"
+  add_foreign_key "how_to_images", "how_tos"
   add_foreign_key "payout_destinations", "users", on_delete: :cascade
   add_foreign_key "reimbursement_requests", "campgrounds"
   add_foreign_key "reimbursement_requests", "campsites", on_delete: :nullify

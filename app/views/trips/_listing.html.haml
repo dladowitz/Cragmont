@@ -15,10 +15,6 @@
               = link_to "camping trips", what_to_expect_trips_path
               or
               = link_to "day trips.", day_trip_what_to_expect_trips_path
-      - unless archived
-        .trips-index-notices
-          .public-beta-notice.calendar-subscription-notice
-            %p= link_to "View or subscribe to the club calendar", "#club-calendar"
     - if trips.any?
       .trip-cards
         - trips.each do |trip|

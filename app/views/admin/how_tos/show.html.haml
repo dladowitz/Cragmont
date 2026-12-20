@@ -1,0 +1,28 @@
+= render "admin/shared/header", title: how_to_plain(@content["title"])
+%main.how-tos
+  = ui_panel(class: "how-to-article") do
+    .panel-header
+      %h2= how_to_inline(@content["title"])
+      = ui_badge @how_to.status, tone: @how_to.published? ? :success : :draft
+    = ui_actions do
+      = ui_link "Edit article", edit_admin_how_to_path(@how_to), variant: :secondary
+      = render "status_action"
+      = ui_button_to "Duplicate article", duplicate_admin_how_to_path(@how_to), method: :post, variant: :secondary
+      = ui_link "Back to How-To guides", admin_how_tos_path, class: "how-to-back", variant: :secondary
+    %h3#how-to-permissions Permissions needed
+    %p.muted
+      %small#how-to-permissions-help You’ll need at least one of these permissions to do the work on the page.
+    - roles = Array(@content["permissions"])
+    - if roles.empty?
+      %p.muted Select at least one role before publishing.
+    .how-to-role-options{role: "group", aria: { labelledby: "how-to-permissions", describedby: "how-to-permissions-help" }}
+      - HowTo::ROLES.each do |role|
+        %label.checkbox-field
+          %input{type: "checkbox", checked: roles.include?(role), disabled: true}
+          = role
+    - @content["steps"].each_with_index do |step, i|
+      %section.how-to-step
+        %h3 Step #{i + 1}
+        .how-to-copy.content-page-markdown= how_to_prose(step["text"])
+        - if step["image_id"]
+          = render "screenshot", step: step, number: i + 1

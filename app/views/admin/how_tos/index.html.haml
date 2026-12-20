@@ -1,0 +1,16 @@
+= render "admin/shared/header", title: "How-To"
+%main.how-tos{data: { controller: "how-to-search" }}
+  = ui_panel do
+    .panel-header
+      %div
+        %h2 How-To
+        %p.muted How-To guides on using the Admin functions on this website
+      = ui_link "New article", new_admin_how_to_path, variant: :primary
+    = form_with url: admin_how_tos_path, method: :get, class: "report-filters", data: { action: "submit->how-to-search#submit", how_to_search_target: "form" } do |form|
+      .field
+        = form.label :q, "Search articles and drafts"
+        = form.search_field :q, value: params[:q], aria: { controls: "how-to-results" }, data: { action: "input->how-to-search#schedule", how_to_search_target: "query" }
+      = ui_submit form, "Search", variant: :secondary
+    %p.muted{role: "alert", hidden: true, data: { how_to_search_target: "error" }} Search failed. Try again or reload the page.
+    #how-to-results.report-management-list{aria: { live: "polite" }, data: { how_to_search_target: "results" }}
+      = render "results"

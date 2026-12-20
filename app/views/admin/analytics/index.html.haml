@@ -1,0 +1,75 @@
+- content_for :head do
+  = stylesheet_link_tag "analytics", "data-turbo-track": "reload"
+- title = @trip ? "Trip interest" : "Analytics"
+= render "admin/shared/header", title: title
+%main.analytics
+  = ui_panel do
+    .analytics-heading
+      %div
+        - if @trip
+          = link_to @trip.name, admin_trip_path(@trip)
+        %h2= title
+        %p.muted= "#{@dashboard.dates.first.to_fs(:long)} – #{@dashboard.dates.last.to_fs(:long)} · Compared with the previous #{@dashboard.days} days"
+      %nav{aria: {label: "Reporting period"}}
+        - Analytics::Dashboard::PERIODS.each do |period, label|
+          = ui_link label, admin_analytics_path(days: period, trip_id: @trip&.id), variant: period == @dashboard.period ? :primary : :secondary, aria: { current: period == @dashboard.period ? "page" : nil }
+    .analytics-metrics
+      - @dashboard.metrics.each do |label, pair|
+        %div
+          %span.muted= label
+          %strong= pair ? number_with_delimiter(pair.first) : "—"
+          - if pair && pair.last.positive?
+            - change = (100.0 * (pair.first - pair.last) / pair.last).round
+            %small{class: (label == "Canceled signups" ? "neutral" : ("decrease" if change.negative?))}= "%+d%%" % change
+    - unless @dashboard.available?
+      %p.analytics-notice Google Analytics is unavailable. Dashes mark missing traffic data. Signup counts are from Cragmont.
+  .analytics-overview
+    = render "chart", dashboard: @dashboard
+    = ui_panel do
+      %h3 Traffic sources
+      %p.muted Share of sessions
+      = render "breakdown", items: @dashboard.breakdown(:sources), category: :sources
+  = ui_panel do
+    %h3 Devices
+    %p.muted Share of sessions
+    .analytics-devices
+      - { devices: "Device type", systems: "Operating system", browsers: "Browser" }.each do |key, heading|
+        %div
+          %h4= heading
+          - items = @dashboard.breakdown(key)
+          - if key == :devices && items.present?
+            .analytics-mix
+              - total = 0
+              - stops = items.each_with_index.map { |(_, share), i| "var(--slice-#{i}) #{total}% #{total += share}%" }
+              .analytics-ring{style: "background:conic-gradient(#{stops.join(',')})", aria: {hidden: true}}
+                %span
+                  = number_to_percentage(items.first.last, precision: 0)
+                  %small= items.first.first.capitalize
+              = render "breakdown", items: items, category: key, legend: true
+          - else
+            = render "breakdown", items: items, category: key
+  - if @trip
+    = ui_panel do
+      = link_to "All trip analytics", admin_analytics_path(days: @dashboard.period)
+  - else
+    = ui_panel do
+      %h3= @dashboard.available? ? "Most visited trips" : "Signups by trip"
+      - trips = @dashboard.trip_rows
+      - if trips.empty?
+        %p.muted= @dashboard.available? ? "No trip page views recorded for these dates." : "No signups recorded for these dates."
+      - else
+        - labels = ["Visitors", "Views", "Confirmed", "Canceled", "Waitlist"]
+        .analytics-row.analytics-labels.muted
+          %span Trip
+          - labels.each do |label|
+            %span= label
+        - trips.each do |trip, *numbers|
+          .analytics-row
+            %div
+              = link_to trip.name, admin_analytics_path(trip_id: trip.id, days: @dashboard.period)
+              %p.muted= trip.start_date.to_fs(:long)
+            - labels.zip(numbers).each do |label, number|
+              %span
+                %small= label
+                = number.nil? ? "—" : number_with_delimiter(number)
+  %p.muted Signups include guests and are grouped by current status. Dates reflect when signups were created, including those later canceled. Traffic excludes admin pages and refreshes hourly.

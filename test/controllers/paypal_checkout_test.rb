@@ -16,6 +16,24 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     @amount = { currency_code: "USD", value: "60.00" }
   end
 
+  test "PayPal item uses the participant's selected stay within the campsite dates" do
+    @site.trip.update!(name: "PayPal Payment Test")
+    @amount[:value] = "50.00"
+    checkout(arrival_date: "2026-06-13", checkout_date: "2026-06-14") do
+      assert_equal "PayPal Payment Test — Campsite signup (Jun 13, 2026 to Jun 14, 2026)",
+        @order_payload.dig("purchase_units", 0, "description")
+    end
+  end
+
+  test "long trip names leave room for both dates in the PayPal item" do
+    @site.trip.update!(name: "Yosemite " * 20)
+    checkout do
+      description = @order_payload.dig("purchase_units", 0, "description")
+      assert_equal 127, description.length
+      assert description.end_with?("... — Campsite signup (Jun 12, 2026 to Jun 15, 2026)")
+    end
+  end
+
   test "PayPal checkout includes the non-member fee once and preserves the original total" do
     SiteSetting.current.update!(charge_non_member_processing_fee: true)
     @amount[:value] = "62.68"
@@ -299,11 +317,20 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
       assert_equal [ "capture-#{@payment.paypal_request_id}" ], @captures
       assert_equal 190, @payment.processing_fee_cents
       assert_equal 5810, TripRevenueSummary.call(@site.trip).total_revenue_cents
+      description = @order_payload.dig("purchase_units", 0, "description")
+      assert_equal description, @payment.paypal_item_description
+      @site.trip.update!(name: "Renamed after checkout")
       log_in_as(users(:alex))
       get admin_trip_path(@site.trip)
+      assert_select "dt", text: "PayPal item description"
+      assert_select "dd", text: description
       assert_select "button", text: "PayPal processing fees"
       get admin_trip_transactions_path(@site.trip)
       assert_select "dt", text: "PayPal processing fee"
+      assert_select "dd", text: description
+      @payment.update!(paypal_item_description: nil)
+      get admin_trip_transactions_path(@site.trip)
+      assert_select "dd", text: "Not recorded"
     end
   end
 
@@ -481,12 +508,12 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     }
   end
 
-  def checkout
+  def checkout(**dates)
     @user.update!(payment_provider: "paypal")
     log_in_as(@user)
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true") do
       fake_paypal(method(:respond_to_paypal)) do
-        post @signup_path, params: waiver_signature_params
+        post @signup_path, params: waiver_signature_params.deep_merge(campsite_signup: dates)
         assert_redirected_to paypal_checkout_path("ORDER1")
         @payment = CampsiteSignupPayment.find_by!(paypal_order_id: "ORDER1")
         assert @payment.paypal_source?

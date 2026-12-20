@@ -66,7 +66,7 @@ class TripCalendarsControllerTest < ActionDispatch::IntegrationTest
     log_in_as_member
     get trips_url
     assert_response :success
-    assert_select "a[href='#club-calendar']", text: "View or subscribe to the club calendar"
+    assert_select "a[href='#club-calendar']", count: 0
     assert_select "#club-calendar iframe[title='Cragmont Climbing Club calendar'][loading='lazy']", count: 1 do |frames|
       embed = URI.parse(frames.first["src"])
       assert_equal "calendar.google.com", embed.host

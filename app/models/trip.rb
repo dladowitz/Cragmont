@@ -62,7 +62,7 @@ class Trip < ApplicationRecord
 
   before_validation :normalize_climbing_types
   before_validation :sync_single_day_end_date
-  before_save :record_first_publication
+  before_save :update_member_priority_window
   before_destroy :ensure_no_active_signups, prepend: true
 
   enum :status, STATUSES.index_with(&:itself), default: "draft"
@@ -105,7 +105,8 @@ class Trip < ApplicationRecord
   end
 
   def member_priority_active?(now: Time.current)
-    camping? && published? && !deleted? && members_only_until.present? && now < members_only_until
+    camping? && published? && !deleted? && camping_member_priority_days.to_i.positive? &&
+      members_only_until.present? && now < members_only_until
   end
 
   def member_priority_blocks?(user)
@@ -339,13 +340,15 @@ class Trip < ApplicationRecord
 
   private
 
-  def record_first_publication
-    return unless published? && first_published_at.nil? && (new_record? || will_save_change_to_status?)
+  def update_member_priority_window
+    first_publication = published? && first_published_at.nil? && (new_record? || will_save_change_to_status?)
+    self.first_published_at = Time.current if first_publication
+    return unless camping? && first_published_at
 
-    self.first_published_at = Time.current
-    if camping?
-      days = camping_member_priority_days
-      self.members_only_until = first_published_at.in_time_zone(TripCalendar::TIME_ZONE).advance(days: days) if days.positive?
+    if camping_member_priority_days.zero?
+      self.members_only_until = nil
+    elsif first_publication || will_save_change_to_camping_member_priority_days?
+      self.members_only_until = first_published_at.in_time_zone(TripCalendar::TIME_ZONE).advance(days: camping_member_priority_days)
     end
   end
 

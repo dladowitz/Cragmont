@@ -1,4 +1,8 @@
 class TripPolicy < ApplicationPolicy
+  def analytics?
+    global_trip_admin?
+  end
+
   def index?
     user&.admin_access?
   end

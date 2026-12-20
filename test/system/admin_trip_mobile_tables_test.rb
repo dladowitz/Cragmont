@@ -5,7 +5,7 @@ class AdminTripMobileTablesTest < ApplicationSystemTestCase
     trip = trips(:yosemite)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     create_waitlisted_signup!(trip: trip, user: users(:alex))
-    signup.payments.create!(source: "manual", status: "paid", amount_cents: 1_000,
+    @payment = signup.payments.create!(source: "manual", status: "paid", amount_cents: 1_000,
       manual_payment_method: "cash", manual_paid_at: Time.current, paid_at: Time.current)
     TripPaymentRequest.create!(trip: trip, first_name: "Taylor", last_name: "Climber",
       email: "taylor@example.test", amount_cents: 2_000, reason: "Shared campsite supplies")
@@ -29,6 +29,20 @@ class AdminTripMobileTablesTest < ApplicationSystemTestCase
 
   teardown do
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "PayPal item descriptions wrap in the payment dialog on desktop and mobile" do
+    description = "Yosemite" * 9 + " — Campsite signup (Jun 12, 2026 to Jun 15, 2026)"
+    @payment.update!(source: "paypal", manual_payment_method: nil, manual_paid_at: nil, paypal_item_description: description)
+    [ 1280, 375 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width < 760)
+      visit admin_trip_transactions_path(trips(:yosemite))
+      within(".transactions-table") { click_button "View" }
+      dialog = find("dialog.transaction-details-modal[open]")
+      assert_text description
+      assert_operator dialog.evaluate_script("this.scrollWidth - this.clientWidth"), :<=, 1
+      dialog.click_button "Close"
+    end
   end
 
   test "trip records and transactions need no sideways scrolling on phones" do

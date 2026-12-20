@@ -1,0 +1,4 @@
+- published = @how_to.published?
+- path = published ? move_to_draft_admin_how_to_path(@how_to) : publish_admin_how_to_path(@how_to)
+- editor = local_assigns.fetch(:editor, false)
+= ui_button_to (published ? "Set to draft" : "Publish"), path, method: :post, params: { version: @how_to.lock_version }.merge(editor ? { editor: "1" } : {}), variant: :secondary

@@ -8,6 +8,20 @@ class MemberPrioritySignupsTest < ActionDispatch::IntegrationTest
     @url = trip_campsite_campsite_signup_url(@trip, @campsite)
   end
 
+  test "an admin setting the published period to zero immediately permits non-member signup" do
+    log_in_as(users(:alex))
+    patch admin_trip_url(@trip), params: { trip: { camping_member_priority_days: "0" } }
+    assert_redirected_to admin_trip_path(@trip)
+    assert_nil @trip.reload.members_only_until
+
+    log_in_as(users(:sam))
+    get trip_url(@trip)
+    assert_select ".member-priority-notice", count: 0
+    assert_difference "CampsiteSignup.count", 1 do
+      post @url, params: waiver_signature_params
+    end
+  end
+
   test "non members cannot bypass priority through direct or waitlist posts" do
     log_in_as(users(:sam))
     %w[direct_signup join_waitlist complete_participant_details].each do |intent|

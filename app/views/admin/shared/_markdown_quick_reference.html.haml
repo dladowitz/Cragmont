@@ -1,0 +1,22 @@
+%aside.markdown-formatting-guide{"aria-label" => "Markdown formatting reference"}
+  .markdown-formatting-heading
+    %h3 Markdown quick reference
+    = link_to "Full Markdown Reference", "https://www.markdownguide.org/extended-syntax/", target: "_blank", rel: "noopener"
+  - if local_assigns[:introduction]
+    %p= introduction
+  %ul
+    %li
+      %code ## Heading
+      %span creates a section heading
+    %li
+      %code **bold text**
+      %span creates bold text
+    %li
+      %code *italic text*
+      %span creates italic text
+    %li
+      %code - List item
+      %span creates a bulleted list
+    %li
+      %code [Link text](https://example.com)
+      %span creates a link
