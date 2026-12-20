@@ -41,17 +41,17 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 2.2"
+gem "image_processing", "~> 2.3"
 gem "ruby-vips", "~> 2.0"
 
 # Store Active Storage uploads in Bucketeer/S3 on Heroku.
-gem "aws-sdk-s3", "~> 1.245"
+gem "aws-sdk-s3", "~> 1.249"
 
 # Render Rails views with HAML templates.
 gem "haml-rails", "~> 3.1"
 
 # Render admin-managed Markdown content pages.
-gem "commonmarker", "~> 2.10"
+gem "commonmarker", "~> 3.0"
 
 # Generate downloadable CSV reports.
 gem "csv"
@@ -63,7 +63,7 @@ gem "pundit", "~> 2.5"
 gem "prawn", "~> 2.5"
 
 # Collect card payments for trip signups.
-gem "stripe", "~> 21.1"
+gem "stripe", "~> 22.0"
 
 # Capture emails in non-production delivery environments.
 gem "letter_opener_web", "~> 3.0"
