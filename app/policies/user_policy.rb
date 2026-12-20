@@ -24,11 +24,15 @@ class UserPolicy < ApplicationPolicy
   end
 
   def view_payment_provider?
-    global_finance_admin? || manage_payment_provider?
+    global_finance_admin? || individual_payment_settings?
+  end
+
+  def individual_payment_settings?
+    platform_admin? || user&.technical_admin?
   end
 
   def manage_payment_provider?
-    manage_backend?
+    platform_admin?
   end
 
   def manage_reimbursement_account?

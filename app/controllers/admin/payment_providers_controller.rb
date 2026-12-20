@@ -1,6 +1,6 @@
 class Admin::PaymentProvidersController < Admin::BaseController
   def individual
-    authorize User, :manage_payment_provider?
+    authorize User, :individual_payment_settings?
     @users = User.order(:first_name, :last_name, :id).select(:id, :first_name, :last_name, :email)
     @participant = User.find(params[:user_id]) if params[:user_id].present?
   end

@@ -21,7 +21,7 @@
   %section#technical
     %h3 Technical Admins
     = render "caution", heading: "Technical access", message: "Technical Admins manage very sensitive settings. Do not add anyone into this unless they have a very strong grasp of backend web processes and finance payment processors."
-    %p Technical Admins manage Jobs, Memory / Storage and payment providers. They can also add other Technical Admins.
+    %p Technical Admins manage Jobs and Memory / Storage. They can add other Technical Admins and view payment providers.
     - if @technical[:admins].empty?
       %p.muted A Site Admin can add the first Technical Admin while this roster is empty.
     - else

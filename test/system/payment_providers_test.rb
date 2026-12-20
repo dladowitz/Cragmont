@@ -6,9 +6,30 @@ class PaymentProvidersTest < ApplicationSystemTestCase
 
   RECONCILIATION_NOTE = "one shared reconciliation job that checks pending orders and refunds every 2½ minutes."
 
-  test "super admins with technical access can set and clear a payment override on mobile and desktop" do
+  test "technical admins see club and individual providers as read only" do
+    users(:sam).roles = [ roles(:technical_admin) ]
+    log_in_as users(:sam)
+    [ 360, 760, 1440 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+      visit admin_payment_settings_path
+      assert_text "Club default: Stripe"
+      assert_no_button "Save payment settings"
+      assert_no_button "Save processing fees"
+      click_link "Individual payment settings"
+      find("#user_id option[value='#{users(:alex).id}']", visible: :all).select_option
+      click_button "View settings"
+      assert_text "Payment provider: Use club default (Stripe)"
+      assert_no_selector "input[name=payment_provider]"
+      assert_no_button "Save payment settings"
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "super admins can set and clear a payment override on mobile and desktop" do
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true", PAYPAL_ADVANCED_CARDS_ENABLED: "true") do
-      users(:alex).roles << roles(:technical_admin)
+      users(:alex).roles = [ roles(:platform_admin) ]
       log_in_as(users(:alex))
       visit admin_payment_settings_path
       assert_text "PayPal Sandbox is active"

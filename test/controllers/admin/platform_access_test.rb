@@ -82,7 +82,7 @@ class Admin::PlatformAccessTest < ActionDispatch::IntegrationTest
       assert_equal [ slug ], @other.reload.role_slugs
     end
     get admin_payment_settings_path
-    assert_select "form[action=?]", admin_payment_provider_path
+    assert_select "form[action=?]", admin_payment_provider_path, count: 0
     assert_select "form[action=?]", admin_processing_fees_path, count: 0
     get admin_reimbursement_requests_path
     assert_response :success

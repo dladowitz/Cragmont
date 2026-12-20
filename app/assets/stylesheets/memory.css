@@ -74,3 +74,4 @@
 @media (max-width: 600px) {
   .memory .memory-controls > *, .memory-entry > *, .memory-entry form, .memory-entry .button { width: 100%; }
 }
+.memory #upload-storage button { margin-block: 10px; }

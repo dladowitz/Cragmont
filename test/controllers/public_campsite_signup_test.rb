@@ -827,7 +827,6 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
   end
 
   test "past trips page shows archived trips five at a time" do
-    log_in_as_member
     archived_trips = 6.times.map do |index|
       Trip.create!(
         name: "Archived Route #{index + 1}",
@@ -837,6 +836,18 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
         status: "archived"
       )
     end
+
+    get past_trips_url
+    assert_response :success
+    assert_select "a[href=?]", past_trips_path(archived_page: 2, anchor: "archived-trips"), text: "Next"
+    get past_trips_url(archived_page: 2)
+    assert_response :success
+    assert_select "a[href=?]", past_trips_path(archived_page: 1, anchor: "archived-trips"), text: "Previous"
+    assert_select ".trip-card h2", text: archived_trips.first.name
+
+    log_in_as_member
+    get past_trips_url
+    assert_select ".trip-card dt", text: "Sites", count: 5
 
     get trips_url
 

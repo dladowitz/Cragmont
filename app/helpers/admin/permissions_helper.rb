@@ -15,8 +15,8 @@ module Admin::PermissionsHelper
       [ "Analytics", "View", "View", nil, nil, "View" ]
     ],
     "Finances" => [
-      [ "Club payment provider", "Edit", nil, "Edit", "View", nil ],
-      [ "Individual payment providers", "Edit", nil, "Edit", "View", nil ],
+      [ "Club payment provider", "Edit", nil, "View", "View", nil ],
+      [ "Individual payment providers", "Edit", nil, "View", "View", nil ],
       [ "Campsite processing fees", "Edit", nil, nil, nil, nil ],
       [ "Reimbursement accounts", "Manage", nil, nil, "Manage", nil ],
       [ "Reimbursement requests", "Review and deny", nil, nil, "Review and deny", nil ],
