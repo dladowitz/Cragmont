@@ -150,6 +150,7 @@ class Admin::CampsitesController < Admin::BaseController
       :registration_fee,
       :registration_number,
       :site_number,
+      :campsite_url,
       :arrival_date,
       :checkout_date,
       :participant_capacity,
