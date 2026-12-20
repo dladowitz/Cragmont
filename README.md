@@ -60,7 +60,7 @@ Existing subscribers to `/trips/calendar.ics` still receive the signup site's se
 
 #### Google Calendar sync
 
-When enabled, Solid Queue reconciles current published and archived trips to Google Calendar every five minutes by default. Super admins can change the interval under Backend → Jobs. It updates or removes only events it created, skips matching manual events, and does not edit historical club events. It exports only the public trip title, location, dates, and signup page URL, without attendees or notifications.
+When enabled, Solid Queue reconciles current published and archived trips to Google Calendar every five minutes by default. Super Admins and Technical Admins can change the interval under Backend → Jobs. It updates or removes only events it created, skips matching manual events, and does not edit historical club events. It exports only the public trip title, location, dates, and signup page URL, without attendees or notifications.
 
 Set `CLUB_CALENDAR_CLIENT_ID`, `CLUB_CALENDAR_CLIENT_SECRET`, and `CLUB_CALENDAR_REFRESH_TOKEN` as secret Heroku config vars. Use an OAuth refresh token with scope `https://www.googleapis.com/auth/calendar.events` for an account with permission to edit the target calendar. Enable the Calendar API for that OAuth project. Ensure Solid Queue is running (for the single-process setup, `SOLID_QUEUE_IN_PUMA` must be set). Do not commit or paste credentials into chat.
 

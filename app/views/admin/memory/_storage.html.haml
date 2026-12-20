@@ -1,0 +1,48 @@
+= ui_panel do
+  %section#storage
+    %h3 Database storage
+    - if Rails.env.production?
+      %p Production database usage
+    - else
+      %p= "#{Rails.env.development? ? 'Local development' : Rails.env.humanize} database usage. This page does not measure production usage."
+    %p.muted Measured when this page loaded. The primary PostgreSQL database is counted once, including any queue or cache tables it contains. Other databases and external files are excluded.
+    .memory-stats
+      %div
+        %span Used
+        %strong= storage_size(@storage.used)
+      %div
+        %span Plan limit
+        %strong= storage_size(@storage.limit)
+      %div
+        %span Percent used
+        %strong= @storage.percent ? number_to_percentage(@storage.percent, precision: 2) : "Unknown"
+      %div
+        %span= @storage.remaining&.negative? ? "Over limit" : "Remaining"
+        %strong= storage_size(@storage.remaining&.abs)
+    - if @storage.used
+      %p= "Memory recording tables and indexes use #{storage_size(@storage.recordings)} of the total."
+    - else
+      %p.warning-status Database size is unavailable.
+    - if @storage.override
+      %p.muted= "Custom comparison limit (#{number_with_delimiter(@storage.limit)} bytes). This does not change your plan."
+    - else
+      %p.muted The reference limit is 1 GB (1,000,000,000 bytes), verified for Cragmont’s production Heroku Postgres Essential-0 plan. This comparison does not change your plan.
+    %p.muted
+      Above 75% usage, each Site Admin can receive one alert per Pacific calendar day.
+      = link_to (policy(ProcessMemory).manage? ? "Manage storage alerts" : "View storage alerts"), admin_jobs_path(anchor: "check_database_storage")
+    %p.muted GB and MB use decimal units. GiB and MiB use binary units.
+    - if policy(ProcessMemory).manage?
+      = form_with url: admin_memory_limit_path, method: :patch, class: "admin-form memory-controls" do
+        .field
+          = label_tag :amount do
+            Verified plan limit
+            = required_marker
+          = number_field_tag :amount, (@storage.override ? nil : 1), required: true, min: "0.000001", step: "any"
+        .field
+          = label_tag :unit do
+            Unit
+            = required_marker
+          = select_tag :unit, options_for_select(DatabaseStorage::UNITS.keys), required: true
+        = ui_submit_tag "Save limit", variant: :primary
+      - if @storage.override
+        = ui_button_to "Reset to 1 GB", admin_memory_limit_path, method: :delete, variant: :secondary

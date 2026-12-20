@@ -28,6 +28,7 @@ class Admin::ReimbursementRequestsControllerTest < ActionDispatch::IntegrationTe
   end
 
   test "pagination counts filtered results and preserves the filter" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     submission("pending")
     records = Array.new(50) { submission("paid") }

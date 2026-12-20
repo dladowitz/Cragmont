@@ -4,7 +4,7 @@ class TripPolicy < ApplicationPolicy
   end
 
   def index?
-    user&.admin_access?
+    user&.general_admin_access?
   end
 
   def show?
@@ -73,7 +73,7 @@ class TripPolicy < ApplicationPolicy
 
   class Scope < ApplicationPolicy::Scope
     def resolve
-      return scope.all if user&.super_admin? || user&.trip_admin? || user&.finance_admin?
+      return scope.all if user&.site_admin_access? || user&.trip_admin? || user&.finance_admin?
       return scope.where(campsite_coordinator: user) if user.present?
 
       scope.none

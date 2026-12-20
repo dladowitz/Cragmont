@@ -1,13 +1,13 @@
 class JobSchedulePolicy < ApplicationPolicy
   def index?
-    super_admin?
+    backend_admin?
   end
 
   def run_now?
-    super_admin?
+    manage_backend?
   end
 
   def update?
-    super_admin?
+    manage_backend?
   end
 end

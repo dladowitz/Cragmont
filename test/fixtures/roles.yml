@@ -1,5 +1,5 @@
 super_admin:
-  name: Super Admin
+  name: Site Admin
   slug: super_admin
 
 finance_admin:
@@ -9,3 +9,11 @@ finance_admin:
 trip_admin:
   name: Trip Admin
   slug: trip_admin
+
+technical_admin:
+  name: Technical Admin
+  slug: technical_admin
+
+platform_admin:
+  name: Super Admin
+  slug: platform_admin

@@ -1,8 +1,12 @@
 = render "admin/shared/header", title: "Jobs"
 
+- editable = policy(JobSchedule).update?
 = ui_panel do
   %h2 Jobs
-  %p Change how often recurring jobs run. Saving a schedule affects future runs only. Run now queues a single run without saving changes, even when the schedule is paused.
+  - if editable
+    %p Change how often recurring jobs run. Saving a schedule affects future runs only. Run now queues a single run without saving changes, even when the schedule is paused.
+  - else
+    %p You can view schedules. Technical Admins and Super Admins can change schedules and run jobs.
   - if Rails.env.development?
     %p.muted Local schedules do not run automatically. Run now can start a real job.
   - else
@@ -23,17 +27,20 @@
             Environment variable
             %code= paypal_switch_status(schedule)
         %p.muted= "Default: #{schedule.default_label}"
-        - if reason && !blocked
+        - unless editable
+          %p= "Saved schedule: #{schedule.enabled? ? 'Enabled' : 'Paused'} · every #{schedule.interval_label}"
+        - if editable && reason && !blocked
           %p.muted= "Run now unavailable. #{reason}"
-        = ui_button_to "Run now", run_now_admin_job_path(schedule.key), method: :post, variant: :secondary, disabled: reason.present?, data: { turbo_submits_with: "Queuing…" }
-      = form_with model: schedule, url: admin_job_path(schedule.key), method: :patch, namespace: schedule.key, class: "admin-form" do |form|
-        = form.label :enabled, class: "checkbox-field" do
-          = form.check_box :enabled
-          = schedule.key == JobSchedule::PAYOUTS ? "Enable when payouts are available" : "Enabled"
-        .field
-          = form.label :interval do
-            Run every
-            = required_marker
-          = form.select :interval, JobSchedule::INTERVALS.invert, {}, required: true
-        = ui_actions(kind: :form) do
-          = ui_submit_tag "Save schedule", variant: :primary
+        = ui_button_to "Run now", run_now_admin_job_path(schedule.key), method: :post, variant: :secondary, disabled: reason.present?, data: { turbo_submits_with: "Queuing…" } if editable
+      - if editable
+        = form_with model: schedule, url: admin_job_path(schedule.key), method: :patch, namespace: schedule.key, class: "admin-form" do |form|
+          = form.label :enabled, class: "checkbox-field" do
+            = form.check_box :enabled
+            = schedule.key == JobSchedule::PAYOUTS ? "Enable when payouts are available" : "Enabled"
+          .field
+            = form.label :interval do
+              Run every
+              = required_marker
+            = form.select :interval, JobSchedule::INTERVALS.invert, {}, required: true
+          = ui_actions(kind: :form) do
+            = ui_submit_tag "Save schedule", variant: :primary

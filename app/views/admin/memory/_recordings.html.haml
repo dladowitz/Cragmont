@@ -1,0 +1,17 @@
+= ui_panel do
+  %section#recordings
+    %h3 Timed recordings
+    %p.muted Timed recordings last 1, 4, 8 or 12 hours. Only one session runs at a time. Timed recordings stay here until deleted.
+    - if @recordings.any?
+      %p.muted Storage estimates include each recording and its saved samples when this page loaded. They exclude indexes and shared database overhead. Refresh to update active recordings.
+    - @recordings.each do |recording|
+      .memory-entry{id: dom_id(recording)}
+        %div
+          %strong= "#{recording.active? ? 'Recording' : (recording.stopped_at ? 'Stopped early' : 'Saved')} · #{pluralize(recording.hours, 'hour')}"
+          %p.muted= recording_window(recording)
+          %p.recording-storage
+            Database storage
+            %strong= recording_storage_size(recording.storage_bytes)
+        = ui_actions do
+          = ui_link "View recording", admin_memory_recording_path(recording), variant: :secondary
+          = render "admin/memory/delete", recording: recording if policy(ProcessMemory).manage?

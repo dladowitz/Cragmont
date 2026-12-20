@@ -1,0 +1,85 @@
+- content_for :head do
+  = stylesheet_link_tag "memory", "data-turbo-track": "reload"
+= render "admin/shared/header", title: "Memory / Storage"
+- editable = policy(ProcessMemory).manage?
+- url = @recording ? admin_memory_recording_path(@recording, format: :json) : admin_memory_sample_path
+%main.memory{data: {controller: "memory", action: "visibilitychange@document->memory#sync", memory_url_value: url, memory_saved_value: @recording.present?}}
+  = ui_panel do
+    .memory-heading
+      %h2= @recording ? "Memory recording" : "Memory / Storage"
+      - if @recording
+        = ui_link "Back to Memory / Storage", admin_memory_path(anchor: "recordings"), variant: :secondary
+      - elsif editable
+        %div{hidden: !@active, data: {memory_target: "disable"}}
+          = form_with url: admin_disable_memory_path, method: :patch do
+            = hidden_field_tag :recording_id, @active&.id, data: {memory_target: "recordingId"}
+            = ui_submit_tag "Disable monitoring", variant: :secondary
+    %p.memory-status{role: "status", data: {memory_target: "status"}} Loading measurements…
+    - if @recording
+      %p.muted= recording_window(@recording)
+      %p.muted Each bar shows the highest sample in that time slot. Choose a reading to see its process breakdown. Typical values cover the saved samples.
+      .field
+        %label{for: "reading-time"} Reading
+        %select#reading-time{data: {memory_target: "picker", action: "memory#selectReading"}}
+    - else
+      %p.muted The server samples every 30 seconds, even with this page closed. Ongoing monitoring keeps the latest 30 minutes. Timed recordings save the full session and stop automatically. Disabling stops collection and keeps the readings.
+      - if editable
+        %div{hidden: !!@active, data: {memory_target: "enable"}}
+          = form_with url: admin_memory_recordings_path, class: "admin-form memory-controls" do
+            .field
+              = label_tag :hours do
+                Duration
+                = required_marker
+              - durations = MemoryRecording::HOURS.map { |hours| [pluralize(hours, "hour"), hours] }
+              = select_tag :hours, options_for_select([["Ongoing", "ongoing"]] + durations), required: true
+            = ui_submit_tag "Enable monitoring", variant: :primary
+      - else
+        %p.muted You can view readings and recordings. Technical Admins and Super Admins can manage monitoring and storage limits.
+    .memory-stats
+      %div
+        %span= @recording ? "Selected total" : "Latest total"
+        %strong{data: {memory_target: "total"}} —
+      %div
+        %span Typical total
+        %strong{data: {memory_target: "typical"}} —
+      %div
+        %span Samples
+        %strong{data: {memory_target: "count"}} 0
+    %figure
+      %figcaption Measured memory over time
+      .memory-history{data: {memory_target: "history"}, role: "img", aria: {label: "Waiting for measurements"}}
+      .memory-axis.muted
+        %span= @recording ? "Start" : "30 min ago"
+        %span= @recording ? "End" : "Latest"
+      %details.memory-readings{hidden: @recording.present?}
+        %summary View individual readings
+        %ol{data: {memory_target: "readings"}, aria: {label: "Readings, newest first"}}
+    %p.memory-scope{data: {memory_target: "scope"}} Only processes visible to this web server are measured.
+  = ui_panel do
+    %h3 Top four by typical memory
+    %p.muted Ranked by median MB across available samples. A group appears only when measured.
+    %ol.memory-ranking{data: {memory_target: "ranking"}}
+  = ui_panel do
+    %h3 All process groups
+    %p.muted Shares use the measured total for each sample, not the dyno quota. Typical values are medians. A dash means no measurement.
+    - columns = ["Processes", (@recording ? "Selected" : "Latest"), (@recording ? "Share" : "Latest share"), "Typical", "Typical share"]
+    %table.memory-table{aria: {label: "Memory by process group"}}
+      %thead
+        %tr
+          %th{scope: "col"} Group
+          - columns.each do |column|
+            %th{scope: "col"}= column
+      %tbody
+        - ProcessMemory::GROUPS.each do |key, label|
+          %tr{data: {memory_target: "row", group: key}}
+            %th{scope: "row"}= label
+            - columns.each do |column|
+              %td{data: {label: column}} —
+    %p.muted Values use 1,024 KB per MB. Other includes unclassified child processes. Separate dynos, platform overhead and unreadable processes are excluded. Server sleep, restarts or missed measurements can leave gaps.
+  - if @recording
+    - if editable
+      = ui_panel do
+        = render "admin/memory/delete", recording: @recording
+  - else
+    = render "admin/memory/recordings"
+    = render "admin/memory/storage"

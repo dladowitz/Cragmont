@@ -21,7 +21,7 @@ class TripReportPolicy < ApplicationPolicy
 
   class Scope < ApplicationPolicy::Scope
     def resolve
-      return scope.all if user&.super_admin? || user&.trip_admin?
+      return scope.all if user&.site_admin_access? || user&.trip_admin?
       return scope.joins(:trip).where(trips: { campsite_coordinator_id: user.id, deleted_at: nil }) if user.present?
       scope.none
     end

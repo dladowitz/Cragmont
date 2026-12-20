@@ -35,7 +35,7 @@ class HowToPdf
 
   def draw_audience
     selected = Array(@content["permissions"])
-    @pdf.start_new_page if @pdf.cursor < 70
+    @pdf.start_new_page if @pdf.cursor < 95
     if @article.public_guide?
       @pdf.text "Applies to", size: 12, style: :bold
     else
@@ -46,9 +46,14 @@ class HowToPdf
     @pdf.move_down 9
     x = 0
     @article.role_options.each do |label|
+      width = 18 + @pdf.width_of(label, size: 12)
+      if x + width > @pdf.bounds.width
+        @pdf.move_down 22
+        x = 0
+      end
       draw_checkbox(x, @pdf.cursor, selected.include?(label))
       @pdf.text_box label, at: [ x + 18, @pdf.cursor ], size: 12, height: 16
-      x += 18 + @pdf.width_of(label, size: 12) + 22
+      x += width + 22
     end
     @pdf.move_down 15
   end

@@ -1,0 +1,16 @@
+= form_with url: admin_super_admins_path, class: "admin-form sensitive-admin-grant", data: {controller: "super-grant", action: "submit->super-grant#guard turbo:submit-end->super-grant#reset"} do
+  .field
+    = label_tag :super_user_id do
+      User
+      = required_marker
+    = select_tag :user_id, options_from_collection_for_select(accounts, :id, method(:admin_account_label)), id: "super_user_id", prompt: "Select a user", required: true, data: {super_grant_target: "picker"}
+  = ui_actions(kind: :form) do
+    = ui_button "Add Super Admin", variant: :primary, type: "button", aria: {haspopup: "dialog", controls: "super-grant-dialog"}, data: {action: "super-grant#open"}
+  %dialog#super-grant-dialog.confirmation-modal.admin-confirmation{aria: {labelledby: "super-grant-title", describedby: "super-grant-account super-grant-summary"}, data: {super_grant_target: "dialog", action: "close->super-grant#reset"}}
+    .confirmation-modal-content
+      %h2#super-grant-title Grant full admin access?
+      %strong.selected-account#super-grant-account{data: {super_grant_target: "account"}}
+      %p#super-grant-summary This person will have full access to website settings, payments and reimbursements. They’ll also be able to add other Super Admins.
+      = ui_actions(kind: :form) do
+        = ui_button "Cancel", variant: :secondary, type: "button", autofocus: true, data: {action: "super-grant#cancel"}
+        = ui_button "Add Super Admin", variant: :primary, type: "submit", data: {super_grant_target: "confirm", turbo_submits_with: "Adding…"}

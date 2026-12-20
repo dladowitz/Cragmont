@@ -227,7 +227,7 @@ module ApplicationHelper
   end
 
   def show_letter_opener_link?
-    Rails.env.development? || (Rails.env.staging? && respond_to?(:current_user) && current_user&.super_admin?)
+    Rails.env.development? || (Rails.env.staging? && respond_to?(:current_user) && current_user&.site_admin_access?)
   end
 
   def letter_opener_path

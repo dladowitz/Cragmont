@@ -5,6 +5,7 @@ class AdminJobsTest < ApplicationSystemTestCase
   include PaypalPayoutTestHelper
 
   test "payout pause reason and saved preferences are independent" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as users(:alex)
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true", PAYPAL_PAYOUTS_ENABLED: "false") do
       visit admin_jobs_path
@@ -36,6 +37,7 @@ class AdminJobsTest < ApplicationSystemTestCase
   end
 
   test "Backend and Support work across screen sizes and schedules persist" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as users(:alex)
     visit admin_trips_path
     [ 1440, 981, 760, 360 ].each do |width|
@@ -55,8 +57,8 @@ class AdminJobsTest < ApplicationSystemTestCase
       find(".admin-nav summary", text: "Backend").click
       assert_link "Analytics"
       click_link "Jobs"
-      assert_selector ".job-schedule", count: 5
-      assert_button "Run now", count: 5, disabled: :all
+      assert_selector ".job-schedule", count: 6
+      assert_button "Run now", count: 6, disabled: :all
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Overflow at #{width}"
       save_screenshot(Rails.root.join("tmp/screenshots/jobs-#{width}.png"))
     end

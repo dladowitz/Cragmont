@@ -69,6 +69,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
   end
 
   test "disabled PayPal checkout explains the Stripe fallback for club and individual settings" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     warning = "PayPal checkout is disabled or missing a configuration (check environment variables)."
     fallback = "New payments use Stripe even when PayPal is selected."
@@ -87,7 +88,8 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "super admins set the default, finance can only edit overrides, and changes are recorded" do
+  test "super admins set the default, finance needs technical access for overrides, and changes are recorded" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     get admin_payment_settings_path
     assert_select "input#payment_provider_stripe[checked]"
@@ -105,6 +107,9 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     patch admin_payment_provider_path, params: { payment_provider: "stripe" }
     assert_equal "paypal", SiteSetting.current.payment_provider
     patch admin_user_payment_provider_path(@user), params: { payment_provider: "stripe" }
+    assert_nil @user.reload.payment_provider
+    assign_role(finance, :technical_admin)
+    patch admin_user_payment_provider_path(@user), params: { payment_provider: "stripe" }
     assert_equal "stripe", @user.reload.payment_provider
     assert_equal finance.id, PaymentProviderChange.last.actor_id
     patch admin_user_payment_provider_path(@user), params: { payment_provider: "default" }
@@ -117,6 +122,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
   end
 
   test "wallet changes are audited independently and a card type is required" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     options = { payment_provider: "paypal", paypal_card_mode: "guest" }
     patch admin_payment_provider_path, params: options
@@ -162,6 +168,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
   end
 
   test "Venmo changes are validated and audited separately from wallet changes" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     options = { payment_provider: "paypal", paypal_card_mode: "guest" }
     patch admin_payment_provider_path, params: options
@@ -302,6 +309,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
       assert_select "[data-paypal-card-order-value='ORDER1'] #card-label", text: "Pay with Debit or Credit Card"
       assert_select ".campsite-checkout-total", text: /\$60.00/
       assert_not_includes response.body, ENV.fetch("PAYPAL_CLIENT_SECRET")
+      users(:alex).roles = [ roles(:platform_admin) ]
       log_in_as(users(:alex))
       get paypal_checkout_path("ORDER1")
       assert_response :not_found
@@ -339,6 +347,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
       description = @order_payload.dig("purchase_units", 0, "description")
       assert_equal description, @payment.paypal_item_description
       @site.trip.update!(name: "Renamed after checkout")
+      users(:alex).roles = [ roles(:platform_admin) ]
       log_in_as(users(:alex))
       get admin_trip_path(@site.trip)
       assert_select "dt", text: "PayPal item description"
@@ -414,6 +423,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     checkout do
       get paypal_checkout_return_path(token: "ORDER1")
       ENV["PAYPAL_CHECKOUT_ENABLED"] = "false"
+      users(:alex).roles = [ roles(:platform_admin) ]
       log_in_as(users(:alex))
       post refund_admin_trip_transaction_path(@site.trip, @payment), params: { refund: { amount: "10.00", reason: "Adjustment" } }
       refund = @payment.refunds.sole

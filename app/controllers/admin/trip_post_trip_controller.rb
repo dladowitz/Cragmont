@@ -3,7 +3,7 @@ class Admin::TripPostTripController < Admin::BaseController
 
   def show
     authorize @trip, :show?
-    @checklist = TripReadinessChecklist.new(@trip)
+    @checklist = TripReadinessChecklist.new(@trip, show_reimbursements: policy(CampsiteReimbursement).index?)
     @category = @checklist.post_trip_category
   end
 

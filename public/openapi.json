@@ -118,7 +118,7 @@
         "operationId": "createTrip",
         "security": [{ "adminSession": [], "csrfToken": [] }],
         "summary": "Create a trip",
-        "description": "Requires a trip admin or super admin. Requires name, location, start_date, and trip_type; camping trips also require end_date. Type-specific rules are enforced by the same model as the admin form. Optional gym_meetup_schedule can create repeated gym outings; created_trip_ids lists every created outing.",
+        "description": "Requires a trip admin, Site Admin or Super Admin. Requires name, location, start_date, and trip_type; camping trips also require end_date. Type-specific rules are enforced by the same model as the admin form. Optional gym_meetup_schedule can create repeated gym outings; created_trip_ids lists every created outing.",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["trip"], "properties": { "trip": { "$ref": "#/components/schemas/TripWrite" }, "gym_meetup_schedule": { "$ref": "#/components/schemas/GymMeetupSchedule" } } } } } },
         "responses": {
           "201": { "description": "Created trip", "content": { "application/json": { "schema": { "type": "object", "properties": { "trip": { "$ref": "#/components/schemas/Trip" }, "created_trip_ids": { "type": "array", "items": { "type": "integer" } } } } } } },
@@ -219,7 +219,7 @@
         "operationId": "createCampground",
         "security": [{ "adminSession": [], "csrfToken": [] }],
         "summary": "Create a campground when a reservation uses a new one",
-        "description": "Requires name and location; only a trip admin or super admin can create one.",
+        "description": "Requires name and location; only a trip admin, Site Admin or Super Admin can create one.",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["campground"], "properties": { "campground": { "$ref": "#/components/schemas/CampgroundWrite" } } } } } },
         "responses": {
           "201": { "description": "Created campground", "content": { "application/json": { "schema": { "type": "object", "properties": { "campground": { "$ref": "#/components/schemas/Campground" } } } } } },

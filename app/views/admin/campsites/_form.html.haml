@@ -76,7 +76,7 @@
                 .confirmation-modal-content
                   %div
                     %h2 Delete campsite?
-                    - if campsite.reimbursement_request
+                    - if policy(ReimbursementRequest).index? && campsite.reimbursement_request
                       %p The reimbursement request and its payment history will be kept. Removing this campsite will not reverse a payment.
                   = ui_actions(kind: :form) do
                     = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")

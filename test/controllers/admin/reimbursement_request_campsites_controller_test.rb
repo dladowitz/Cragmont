@@ -9,6 +9,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     @submission.update!(field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { users(:alex).id })
     @new_path = new_admin_reimbursement_request_campsite_path(@submission)
     @path = admin_reimbursement_request_campsite_path(@submission)
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
   end
 
@@ -222,6 +223,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     patch path, params: { version: @submission.review_version, review_changes: checks }
     assert_equal users(:sam), @submission.reload.last_confirmed_by
 
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     patch path, params: { version: @submission.review_version, review_changes: checks }
     assert_equal users(:sam), @submission.reload.last_confirmed_by

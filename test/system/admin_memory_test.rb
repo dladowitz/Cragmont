@@ -1,0 +1,212 @@
+require "application_system_test_case"
+
+class AdminMemoryTest < ApplicationSystemTestCase
+  setup do
+    users(:alex).roles = [ roles(:platform_admin) ]
+    log_in_as users(:alex)
+    visit admin_trips_path
+    find(".admin-nav summary", text: "Backend").click
+    click_link "Memory / Storage"
+    assert_selector ".memory [role=status]", text: "Monitoring disabled."
+    page.execute_script <<~JS
+      window.monitor = window.Stimulus.getControllerForElementAndIdentifier(document.querySelector(".memory"), "memory")
+    JS
+  end
+
+  teardown do
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "monitoring starts off and history survives navigation, disabling and reloading" do
+    assert_empty MemorySample.all
+    assert_selector "select#hours option:checked", text: /Ongoing/, visible: :all
+    click_button "Enable monitoring"
+    assert_text "Monitoring enabled · ongoing."
+    assert_selector ".memory-history span", count: 1
+    assert_selector "[data-group=web] td", text: "MB"
+    previous = find("[data-memory-target=total]").text
+    click_link "Trips", exact: true
+    assert_current_path admin_trips_path
+    visit admin_memory_path
+    assert_text "Monitoring enabled · ongoing."
+    assert_equal previous, find("[data-memory-target=total]").text
+    click_button "Disable monitoring"
+    assert_text "Monitoring disabled. Last sample"
+    page.refresh
+    assert_button "Enable monitoring"
+    assert_equal previous, find("[data-memory-target=total]").text
+    assert_equal 1, MemorySample.count
+  end
+
+  test "hidden tabs pause only browser requests and restore persisted readings on return" do
+    click_button "Enable monitoring"
+    assert_text "Monitoring enabled"
+    page.execute_script <<~JS
+      window.monitor = window.Stimulus.getControllerForElementAndIdentifier(document.querySelector(".memory"), "memory")
+      window.setVisibility = hidden => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: hidden })
+        document.dispatchEvent(new Event("visibilitychange"))
+      }
+      window.setVisibility(true)
+    JS
+    assert page.evaluate_script("window.monitor.timer === null")
+    assert MemoryRecording.active.exists?
+    assert_selector ".memory-history span", count: 1
+    recording = MemoryRecording.active.sole
+    recording.update!(started_at: 35.seconds.ago)
+    recording.memory_samples.update_all(captured_at: recording.started_at)
+    MemoryRecording.capture
+    page.execute_script("window.setVisibility(false); window.setVisibility(false)")
+    assert_selector "[data-memory-target=count]", exact_text: "2"
+    assert_equal 2, MemorySample.count
+    page.execute_script("window.previousTimer = window.monitor.timer; window.setVisibility(false)")
+    assert page.evaluate_script("window.previousTimer === window.monitor.timer")
+  end
+
+  test "ranks the four largest medians, reports sample shares and expires old measurements" do
+    page.execute_script <<~JS
+      const m = window.monitor
+      clearInterval(m.timer)
+      const readings = []
+      const now = Date.now()
+      function sample(at, values) {
+        const groups = {}
+        for (const [name, value] of Object.entries(values)) groups[name] = {kib: value * 1024, count: 1}
+        readings.push([at, {method: "pss_swap", groups}])
+      }
+      sample(now - 1800000, {web: 5000})
+      sample(now - 30000, {web: 100, worker: 200, supervisor: 50, scheduler: 30, dispatcher: 15, other: 5})
+      sample(now, {web: 300, worker: 100, supervisor: 50, scheduler: 30, dispatcher: 15, other: 5})
+      m.loadLive({active: true, as_of: now, readings})
+    JS
+    assert_selector ".memory-history span", count: 2
+    assert_selector ".memory-ranking li", count: 4
+    assert_selector ".memory-ranking li:first-child", text: "Web"
+    assert_selector ".memory-ranking li:nth-child(2)", text: "Background workers"
+    assert_selector "[data-memory-target=typical]", text: "450.0 MB"
+    assert_equal [ "1", "300.0 MB", "60.0%", "200.0 MB", "42.5%" ], all("[data-group=web] td").map(&:text)
+    [ 1440, 760, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "overflow at #{width}"
+      assert_selector ".memory-table tbody tr", count: 6
+      save_screenshot(Rails.root.join("tmp/screenshots/memory-#{width}.png"))
+    end
+  end
+
+  test "sparse and full histories label the latest bar without overlap and expose every value" do
+    page.execute_script("clearInterval(window.monitor.timer)")
+    [ 1, 3, 60 ].each do |count|
+      page.execute_script <<~JS
+        const m = window.monitor
+        const now = Date.now()
+        m.samples = Array.from({ length: #{count} }, (_, i) => ({ time: now - (#{count} - i - 1) * 30000, total: (500 + i) * 1024 }))
+        m.drawHistory(now)
+      JS
+      [ 1440, 760, 360 ].each do |width|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+        page.evaluate_async_script("const done = arguments[0]; requestAnimationFrame(() => requestAnimationFrame(() => done(true)))")
+        assert_selector ".memory-history span:last-child b", exact_text: "#{499 + count}.0 MB"
+        labels = all(".memory-history b", visible: true)
+        assert_operator labels.size, :>=, 2 if count == 60
+        labels.each_cons(2) { |a, b| assert_operator a.native.rect.x + a.native.rect.width, :<, b.native.rect.x }
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+        save_screenshot(Rails.root.join("tmp/screenshots/memory-full-#{width}.png")) if count == 60
+      end
+    end
+    find(".memory-readings summary").click
+    assert_selector ".memory-readings li", count: 60
+    assert_selector ".memory-readings li:first-child", text: "559.0 MB"
+    assert_selector ".memory-readings li:last-child", text: "500.0 MB"
+  end
+
+  test "timed monitoring can stop early, retain readings and delete with confirmation" do
+    assert_select "Duration", options: [ "Ongoing", "1 hour", "4 hours", "8 hours", "12 hours" ]
+    select "4 hours", from: "Duration"
+    click_button "Enable monitoring"
+    assert_text "Recording · 4 hours"
+    assert_text "Monitoring enabled · 4-hour recording"
+    assert_no_button "Enable monitoring"
+    click_button "Disable monitoring"
+    assert_text "Stopped early"
+    assert_text "Monitoring disabled. Last sample"
+    click_link "View recording"
+    assert_text "1 saved"
+    assert_selector "[data-memory-target=total]", text: "MB"
+    assert_selector "[data-group=web] td", text: "MB"
+    assert_no_button "Enable monitoring"
+    click_button "Delete recording"
+    within("dialog[open]") { click_button "Cancel" }
+    assert_button "Delete recording"
+    click_button "Delete recording"
+    within("dialog[open]") { click_button "Delete recording" }
+    assert_text "Recording and its samples deleted."
+    assert_button "Enable monitoring"
+    assert_empty MemorySample.all
+    assert_empty MemoryRecording.all
+  end
+
+  test "storage controls and a 12-hour recording work at desktop and mobile widths" do
+    fill_in "Verified plan limit", with: "5"
+    select "GB", from: "Unit"
+    click_button "Save limit"
+    assert_text "5,000,000,000 bytes"
+    assert_text "5 GB"
+    click_button "Reset to 1 GB"
+    assert_text "Reference limit restored to 1 GB"
+    start = 13.hours.ago.change(usec: 0)
+    recording = MemoryRecording.create!(started_at: start, ends_at: start + 12.hours)
+    MemorySample.insert_all!((0...1440).map do |i|
+      { memory_recording_id: recording.id, slot: i, captured_at: start + i * 30,
+        reading: { method: "pss_swap", groups: { web: { kib: 1024 * (100 + i), count: 1 }, worker: { kib: 102400, count: 1 } } } }
+    end)
+    [ 1440, 760, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+      visit admin_memory_path
+      page.refresh
+      find("#storage").evaluate_script("this.scrollIntoView()")
+      assert_text "Saved · 12 hours"
+      assert_selector ".recording-storage strong", text: /[0-9.]+ KB/
+      find(".recording-storage").evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+      save_screenshot(Rails.root.join("tmp/screenshots/recording-storage-#{width}.png"))
+      find("#storage").evaluate_script("this.scrollIntoView()")
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Storage overflow at #{width}"
+      save_screenshot(Rails.root.join("tmp/screenshots/storage-#{width}.png"))
+      click_link "View recording"
+      assert_text "1440 saved · 0 missing"
+      assert_selector ".memory-history span", count: 60
+      assert_selector "[data-memory-target=typical]", text: "919.5 MB"
+      assert_selector "[data-memory-target=total]", text: "1639.0 MB"
+      find("#reading-time option[value='0']", visible: :all).select_option
+      assert_selector "[data-memory-target=total]", text: "200.0 MB"
+      assert_selector "[data-group=web] td", text: "50.0%"
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Recording overflow at #{width}"
+      save_screenshot(Rails.root.join("tmp/screenshots/recording-#{width}.png"))
+    end
+    click_button "Delete recording"
+    within("dialog[open]") { click_button "Delete recording" }
+    assert_text "Recording and its samples deleted."
+    assert_empty MemorySample.where(memory_recording_id: recording.id)
+  end
+
+  test "failed refresh keeps previous readings and access loss clears them" do
+    click_button "Enable monitoring"
+    assert_text "Monitoring enabled"
+    page.execute_script <<~JS
+      window.monitor = window.Stimulus.getControllerForElementAndIdentifier(document.querySelector(".memory"), "memory")
+      window.originalFetch = window.fetch
+      window.fetch = async () => new Response(null, {status: 503})
+      window.monitor.poll()
+    JS
+    assert_text "Sample unavailable."
+    assert_selector "[data-memory-target=total]", text: "MB"
+    assert_selector "[data-memory-target=typical]", text: "MB"
+    page.execute_script("window.fetch = window.originalFetch; window.monitor.poll()")
+    assert_selector ".memory [role=status]", text: "Monitoring enabled"
+    page.execute_script("window.fetch = async () => new Response(null, {status: 403}); window.monitor.poll()")
+    assert_text "Access ended."
+    assert_no_selector ".memory-ranking li"
+    assert_selector "[data-memory-target=count]", exact_text: "0"
+  ensure
+    page.execute_script("if (window.originalFetch) window.fetch = window.originalFetch")
+  end
+end

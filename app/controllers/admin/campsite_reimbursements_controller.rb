@@ -4,6 +4,7 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
   REIMBURSEMENT_FILTERS = %w[unreimbursed reimbursed all].freeze
 
   def index
+    authorize CampsiteReimbursement
     @selected_reimbursement_filters = selected_reimbursement_filters
 
     campsites = Campsite

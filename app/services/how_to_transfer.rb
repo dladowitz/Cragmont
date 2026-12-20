@@ -19,7 +19,12 @@ class HowToTransfer
   end
 
   def self.pack(records)
-    data = JSON.generate(records.map { |record| snapshot(record) })
+    documents = records.map { |record| snapshot(record) }
+    # Original exports used Super Admin as the name of today's Site Admin.
+    if documents.any? { |doc| doc.fetch("permissions").include?("Super Admin") }
+      documents = { "version" => 2, "articles" => documents }
+    end
+    data = JSON.generate(documents)
     "#{Digest::SHA256.hexdigest(data)} #{Base64.strict_encode64(data)}"
   end
 
@@ -68,7 +73,20 @@ class HowToTransfer
     data = Base64.strict_decode64(encoded)
     raise Conflict unless checksum == Digest::SHA256.hexdigest(data)
 
-    JSON.parse(data)
+    documents = JSON.parse(data)
+    legacy = documents.is_a?(Array)
+    unless legacy
+      raise Conflict unless documents.is_a?(Hash) && documents["version"] == 2
+
+      documents = documents["articles"]
+    end
+    raise Conflict unless documents.is_a?(Array)
+
+    documents.each do |document|
+      raise Conflict unless document.is_a?(Hash) && document["permissions"].is_a?(Array)
+
+      document["permissions"] = HowTo.canonical_permissions(document["permissions"], legacy: legacy)
+    end
   end
   private_class_method :unpack
 

@@ -1,8 +1,11 @@
 class Role < ApplicationRecord
-  SLUGS = %w[super_admin finance_admin trip_admin].freeze
+  SLUGS = %w[super_admin finance_admin trip_admin technical_admin platform_admin].freeze
+  SENSITIVE_SLUGS = %w[technical_admin finance_admin platform_admin].freeze
   NAMES = {
-    "super_admin" => "Super Admin",
+    "super_admin" => "Site Admin",
+    "platform_admin" => "Super Admin",
     "finance_admin" => "Finance Admin",
+    "technical_admin" => "Technical Admin",
     "trip_admin" => "Trip Admin"
   }.freeze
 

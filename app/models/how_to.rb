@@ -1,7 +1,7 @@
 class HowTo < ApplicationRecord
   has_many :images, class_name: "HowToImage", dependent: :delete_all
 
-  ROLES = [ "Super admin", "Finance admin", "Trip admin", "Campsite coordinator" ].freeze
+  ROLES = [ "Super Admin", "Site Admin", "Finance admin", "Trip admin", "Technical admin", "Campsite coordinator" ].freeze
 
   AUDIENCES = [ "Member", "Non-member" ].freeze
 
@@ -21,6 +21,15 @@ class HowTo < ApplicationRecord
     SQL
   end
 
+  # Older transfers and forms open during the rename can still use the previous label.
+  def self.canonical_permissions(roles, legacy: false)
+    roles.map do |role|
+      next role if !legacy && role == "Super Admin"
+
+      /\Asuper[ -]admin\z/i.match?(role.to_s) ? "Site Admin" : role
+    end.uniq
+  end
+
   def role_options
     public_guide? ? AUDIENCES : ROLES
   end
@@ -35,7 +44,9 @@ class HowTo < ApplicationRecord
       id = images.find(step[:image_id]).id if step[:image_id].present? && step[:remove] != "1"
       { "text" => step[:text].to_s.strip, "image_id" => id }
     end
-    self.content = { "permissions" => Array(permissions).compact_blank.uniq, "title" => title.to_s.strip, "steps" => instructions }
+    roles = Array(permissions).compact_blank.uniq
+    roles = self.class.canonical_permissions(roles) unless public_guide?
+    self.content = { "permissions" => roles, "title" => title.to_s.strip, "steps" => instructions }
     invalid_content!("Add a title and instructions for each step.") if content["title"].blank? ||
       steps.empty? || content["steps"].any? { |step| step["text"].blank? }
 

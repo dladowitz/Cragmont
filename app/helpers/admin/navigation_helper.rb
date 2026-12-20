@@ -1,4 +1,8 @@
 module Admin::NavigationHelper
+  def admin_account_label(account)
+    "#{account.full_name} (#{account.email.presence || "User ##{account.id}"})"
+  end
+
   def admin_navigation_link(label, path)
     current = admin_section?(path) ? (current_page?(path) ? "page" : "location") : nil
     link_to label, path, aria: { current: current }
@@ -8,6 +12,8 @@ module Admin::NavigationHelper
     return true if request.path == path || request.path.start_with?("#{path}/")
 
     case path
+    when admin_sensitive_admins_path
+      controller_name == "sensitive_admins"
     when admin_content_path
       %w[content_pages trip_details_email_templates].include?(controller_name)
     when admin_help_requests_path
@@ -19,7 +25,7 @@ module Admin::NavigationHelper
     links = {}
     links["Payment Settings"] = admin_payment_settings_path if policy(SiteSetting).payment_settings?
     links["Reimbursement Requests"] = admin_reimbursement_requests_path if policy(ReimbursementRequest).index?
-    links["Campsite Reimbursements"] = admin_campsite_reimbursements_path
+    links["Campsite Reimbursements"] = admin_campsite_reimbursements_path if policy(CampsiteReimbursement).index?
     links
   end
 
@@ -27,7 +33,10 @@ module Admin::NavigationHelper
     backend = {}
     backend["Analytics"] = admin_analytics_path if policy(Trip).analytics?
     backend["Jobs"] = admin_jobs_path if policy(JobSchedule).index?
-    support = { "Help" => admin_help_requests_path, "How-To" => admin_how_tos_path }
+    backend["Memory / Storage"] = admin_memory_path if policy(ProcessMemory).show?
+    backend["Sensitive Admins"] = admin_sensitive_admins_path if policy(:sensitive_admin).index?
+    backend["Permissions"] = admin_permissions_path if policy(:permission).index?
+    support = current_user.general_admin_access? ? { "Help" => admin_help_requests_path, "How-To" => admin_how_tos_path } : {}
     { "Finances" => admin_finance_links, "Club" => admin_club_links, "Support" => support, "Backend" => backend }.reject { |_, links| links.empty? }
   end
 

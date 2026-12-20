@@ -115,7 +115,8 @@ class TripReadinessChecklist
     trip.present? && !trip.gym_outing? && (trip.sport_climbing? || trip.trad_climbing?)
   end
 
-  def initialize(trip)
+  def initialize(trip, show_reimbursements: true)
+    @show_reimbursements = show_reimbursements
     @trip = trip
     @completions_by_key = trip.trip_readiness_completions.index_by(&:task_key)
   end
@@ -353,6 +354,7 @@ class TripReadinessChecklist
       manual_task(:send_collected_money_to_treasurer, MANUAL_TASKS.fetch(:send_collected_money_to_treasurer)),
       manual_task(:send_photo_upload_reminder, MANUAL_TASKS.fetch(:send_photo_upload_reminder))
     ]
+    tasks.reject! { |task| task.key == "all_campsites_reimbursed" } unless @show_reimbursements
 
     tasks.reject { |task| trip.uses_day_trip_signups? && DAY_TRIP_EXCLUDED_TASKS.include?(task.key) }
   end

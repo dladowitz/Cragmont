@@ -6,8 +6,9 @@ class PaymentProvidersTest < ApplicationSystemTestCase
 
   RECONCILIATION_NOTE = "one shared reconciliation job that checks pending orders and refunds every 2½ minutes."
 
-  test "super admins can set and clear a payment override on mobile and desktop" do
+  test "super admins with technical access can set and clear a payment override on mobile and desktop" do
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true", PAYPAL_ADVANCED_CARDS_ENABLED: "true") do
+      users(:alex).roles << roles(:technical_admin)
       log_in_as(users(:alex))
       visit admin_payment_settings_path
       assert_text "PayPal Sandbox is active"

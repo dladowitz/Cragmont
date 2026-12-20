@@ -7,6 +7,7 @@ class CampsiteProcessingFeesTest < ApplicationSystemTestCase
   end
 
   test "member waiver and enabled fee are shown in the signup total" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     open_signup
     assert_text "Waived because you’re a Cragmont member."

@@ -10,7 +10,7 @@ class HelpRequestReply < ApplicationRecord
   validate :files_are_within_size_limit
 
   def admin_reply?
-    user.admin_access?
+    user.general_admin_access?
   end
 
   private

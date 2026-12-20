@@ -7,7 +7,7 @@
     %input#admin-nav-toggle.admin-nav-checkbox{type: "checkbox", aria: {label: "Toggle admin navigation menu"}, data: {navigation_target: "toggle"}}
     %label.admin-nav-toggle{for: "admin-nav-toggle"} Menu
     %nav.admin-nav{"aria-label" => "Admin navigation"}
-      = admin_navigation_link "Trips", admin_trips_path
+      = admin_navigation_link "Trips", admin_trips_path if policy(Trip).index?
       - admin_navigation_groups.each do |group, links|
         %details.public-nav-group{data: {navigation_target: "group"}}
           %summary= group

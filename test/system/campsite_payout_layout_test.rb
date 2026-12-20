@@ -10,6 +10,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       amount_cents: 10_000, paypal_environment: "sandbox", completed_at: Time.current,
       destination_identifier: "receipt@example.test", provider_batch_id: "TESTBATCH123",
       trip_name: site.trip.name, site_label: "Upper Pines site A12")
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     [ 1440, 360 ].each do |width|
       resize(width)
@@ -67,6 +68,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       destination_identifier: "+14155550123",
       trip_name: campsite.trip.name, site_label: "Upper Pines site A12", failure_code: "VALIDATION_ERROR",
       provider_debug_id: "TESTPAYPALREFERENCE")
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
 
     with_paypal_env do
@@ -204,6 +206,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
   end
 
   test "a member can save the phone number on their PayPal account" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     with_paypal_env do
       visit edit_profile_payout_destination_path
@@ -243,6 +246,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
   end
 
   test "a rejected Venmo handle shows an inline error and can be corrected" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit edit_profile_payout_destination_path
     choose "Venmo"
@@ -275,6 +279,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     campsite = campsites(:yosemite_a)
     campsite.update!(registration_fee: "84.25")
     identifier = "#{'a' * 54}@#{'b' * 49}.example"
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
 
     with_paypal_env do

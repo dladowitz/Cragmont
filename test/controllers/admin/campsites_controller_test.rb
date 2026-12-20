@@ -2,6 +2,7 @@ require "test_helper"
 
 class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
   setup do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
   end
 

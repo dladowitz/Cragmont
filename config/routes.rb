@@ -36,7 +36,7 @@ Rails.application.routes.draw do
 
   if Rails.env.development? || Rails.env.staging?
     letter_opener_access = lambda do |request|
-      Rails.env.development? || User.find_by(id: request.session[:user_id])&.super_admin?
+      Rails.env.development? || User.find_by(id: request.session[:user_id])&.site_admin_access?
     end
 
     constraints letter_opener_access do
@@ -111,7 +111,17 @@ Rails.application.routes.draw do
       get :preview, on: :member
       get "photos/:photo_id", action: :photo, on: :member, as: :photo
     end
-    root to: redirect("/admin/trips")
+    root to: "base#landing"
+    resources :permissions, only: :index
+    resources :sensitive_admins, only: :index
+    get "technical_admins", to: "sensitive_admins#index", as: :technical_admins
+    post "technical_admins", to: "sensitive_admins#add_technical"
+    post "super_admins", to: "sensitive_admins#add_super", as: :super_admins
+    post "financial_admins", to: "sensitive_admins#add_financial", as: :financial_admins
+    delete "super_admins/:user_id", to: "sensitive_admins#remove_super", as: :super_admin
+    delete "technical_admins/:user_id", to: "sensitive_admins#remove_technical", as: :technical_admin
+    delete "financial_admins/:user_id", to: "sensitive_admins#remove_financial", as: :financial_admin
+    get "finances/payment_settings/individual", to: "payment_providers#individual", as: :individual_payment_settings
     get "content", to: "content#index", as: :content
     get "finances/payment_settings", to: "finances#payment_settings", as: :payment_settings
     patch "finances/payment_provider", to: "payment_providers#update_default", as: :payment_provider
@@ -121,6 +131,12 @@ Rails.application.routes.draw do
     end
     get "finances", to: "finances#index", as: :finances
     get "analytics", to: "analytics#index", as: :analytics
+    get "memory", to: "memory#show", as: :memory
+    resources :memory_recordings, path: "memory/recordings", only: %i[create show destroy]
+    patch "memory/disable", to: "memory_recordings#disable", as: :disable_memory
+    patch "memory/limit", to: "memory#update_limit", as: :memory_limit
+    delete "memory/limit", to: "memory#clear_limit"
+    get "memory/sample", to: "memory#sample", as: :memory_sample, defaults: { format: :json }
     resources :reimbursement_requests, path: "finances/reimbursement_requests", only: %i[index edit update] do
       resource :campsite, only: %i[new create], controller: "reimbursement_request_campsites"
       member do

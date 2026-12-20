@@ -1,6 +1,6 @@
 # Admin analytics
 
-Super admins and trip admins can open **Analytics** or follow **Trip interest** from a trip. Both use the last 7, 30, or 90 days or six or nine months through yesterday and compare with the same number of preceding days.
+Super Admins, Site Admins and trip admins can open **Analytics** or follow **Trip interest** from a trip. Both use the last 7, 30, or 90 days or six or nine months through yesterday and compare with the same number of preceding days.
 
 ## Configuration
 

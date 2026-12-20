@@ -3,7 +3,7 @@
   .panel-header
     %div
       %h2 Help notification emails
-      %p.muted Super admins can add admins who want an email when help requests come in.
+      %p.muted Site Admins and Super Admins can add admins who want an email when help requests come in.
     = ui_link "Help requests", admin_help_requests_path, variant: :secondary
   = form_with model: [:admin, @subscriber], class: "admin-form help-subscriber-form" do |form|
     - if @subscriber.errors.any?

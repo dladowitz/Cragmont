@@ -4,7 +4,7 @@
     %div
       %h2 Help requests
       %p.muted Review issues, questions, and trip help requests from participants.
-    - if current_user.super_admin?
+    - if current_user.site_admin_access?
       = ui_link "Update Who Gets Notified on Requests", admin_help_notification_subscribers_path, variant: :secondary
   %details.trip-filter-disclosure
     %summary

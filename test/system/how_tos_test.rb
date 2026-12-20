@@ -21,9 +21,9 @@ class HowTosTest < ApplicationSystemTestCase
     end
     check_widths
     fill_in "Article title", with: "Route notes " * 6
-    assert_selector ".how-to-roles input[type=checkbox]", count: 4
+    assert_selector ".how-to-roles input[type=checkbox]", count: HowTo::ROLES.size
     assert_no_selector ".how-to-roles textarea, .how-to-roles input[type=text]"
-    %w[Super Finance Trip].each { |role| assert_unchecked_field "#{role} admin" }
+    HowTo::ROLES.each { |role| assert_unchecked_field role }
     assert_unchecked_field "Campsite coordinator"
     check "Trip admin"
     check "Campsite coordinator"
@@ -368,7 +368,7 @@ class HowTosTest < ApplicationSystemTestCase
     visit new_admin_how_to_path
     set_width(360)
     fill_in "Article title", with: "Unsaved title"
-    check "Super admin"
+    check "Site Admin"
     fill_in "Instructions", with: "Review the site"
     attach_file "Screenshot", Rails.root.join("test/fixtures/files/how_tos/site.png")
     check_screenshot_modal
@@ -567,8 +567,8 @@ class HowTosTest < ApplicationSystemTestCase
     [ 360, 760, 1440 ].each do |width|
       set_width(width)
       within "[role=group][aria-labelledby=how-to-permissions]" do
-        assert_selector "input[type=checkbox][disabled]", count: 4
-        assert_unchecked_field "Super admin", disabled: true
+        assert_selector "input[type=checkbox][disabled]", count: HowTo::ROLES.size
+        assert_unchecked_field "Site Admin", disabled: true
         assert_unchecked_field "Finance admin", disabled: true
         assert_checked_field "Trip admin", disabled: true
         assert_checked_field "Campsite coordinator", disabled: true

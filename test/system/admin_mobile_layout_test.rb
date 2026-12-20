@@ -2,6 +2,7 @@ require "application_system_test_case"
 
 class AdminMobileLayoutTest < ApplicationSystemTestCase
   setup do
+    users(:alex).roles = [ roles(:platform_admin) ]
     campsites(:yosemite_a).update!(registration_fee: "84.25")
     campsites(:yosemite_b).update!(registration_fee: "0")
     visit new_session_path

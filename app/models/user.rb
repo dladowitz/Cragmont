@@ -101,6 +101,15 @@ class User < ApplicationRecord
     role_slugs.include?(slug.to_s)
   end
 
+  # The historical super_admin slug is Site Admin. Never use it to grant Super Admin.
+  def platform_admin?
+    has_role?("platform_admin")
+  end
+
+  def site_admin_access?
+    role_slugs.intersect?(%w[super_admin platform_admin])
+  end
+
   def super_admin?
     has_role?("super_admin")
   end
@@ -113,8 +122,16 @@ class User < ApplicationRecord
     has_role?("trip_admin")
   end
 
+  def technical_admin?
+    has_role?("technical_admin")
+  end
+
   def admin_access?
-    super_admin? || finance_admin? || trip_admin? || coordinated_trips.exists?
+    general_admin_access? || technical_admin?
+  end
+
+  def general_admin_access?
+    site_admin_access? || finance_admin? || trip_admin? || coordinated_trips.exists?
   end
 
   def current_waiver_for_year(year)

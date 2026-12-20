@@ -11,6 +11,7 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
       registration_reimbursement_method: "venmo",
       registration_reimbursement_recorded_by: users(:alex)
     )
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
   end
 

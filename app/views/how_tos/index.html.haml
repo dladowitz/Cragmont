@@ -8,6 +8,6 @@
         %p.eyebrow Resources
         %h1 Public How-To Articles
         %p.muted Step-by-step articles for members and non-members using the Cragmont website.
-      - if current_user&.admin_access?
+      - if current_user&.general_admin_access?
         = ui_link "Manage public articles", admin_how_tos_path(section: "public"), variant: :secondary
     = render "search", path: how_tos_path, label: "Search articles"

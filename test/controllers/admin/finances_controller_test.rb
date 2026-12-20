@@ -6,6 +6,7 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "super admin can view the finances hub" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     get admin_finances_url
 
     assert_response :success
@@ -76,6 +77,7 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "only super admins can set processing fees independently" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     get admin_payment_settings_path
     assert_select "form[action=?] input[type=checkbox]", admin_processing_fees_path, count: 2
     settings = SiteSetting.current

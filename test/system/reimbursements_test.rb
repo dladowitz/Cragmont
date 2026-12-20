@@ -30,6 +30,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
   end
 
   test "finance can filter requests directly on mobile and keep the status on desktop" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit admin_reimbursement_requests_path
     browser = page.driver.browser
@@ -58,6 +59,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
   test "finance can cancel or deny a request and read the reason on its row" do
     record = users(:sam).reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
       arrival_date: "2026-07-01", checkout_date: "2026-07-03", fees_paid: "45.25")
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit edit_admin_reimbursement_request_path(record, status: "all")
     click_button "Deny Reimbursement"
@@ -110,6 +112,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
   test "incomplete confirmations explain the disabled payout on focus and hover" do
     users(:sam).reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
       arrival_date: "2026-07-01", checkout_date: "2026-07-03", fees_paid: "45.25")
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit admin_reimbursement_requests_path
     tooltip = find(".disabled-tooltip[aria-label='All fields must be confirmed']")
@@ -126,6 +129,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
     record = users(:sam).reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
       arrival_date: "2026-07-01", checkout_date: "2026-07-03", fees_paid: "144.00",
       field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { users(:alex).id })
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit admin_reimbursement_requests_path
     [ 1440, 1024, 360 ].each do |width|
@@ -147,6 +151,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
     trip = trips(:yosemite)
     record = users(:sam).reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
       arrival_date: trip.start_date, checkout_date: trip.end_date, fees_paid: "45.25")
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 360, height: 900, deviceScaleFactor: 1, mobile: false)
     visit admin_reimbursement_requests_path
@@ -187,6 +192,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
       campsite_number: "065", registration_number: "R-1", arrival_date: "2026-07-01", checkout_date: "2026-07-03",
       fees_paid: "144.00", field_confirmations: { "campground" => users(:alex).id, "location" => users(:alex).id })
     record.receipts.attach(io: File.open(Rails.root.join("public/icon.png")), filename: "receipt.png", content_type: "image/png")
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit edit_admin_reimbursement_request_path(record)
     assert_selector ".confirmation-row .currency-field span", text: "$"
@@ -215,6 +221,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
     tall_receipt = Vips::Image.black(500, 1800).write_to_buffer(".png")
     record.receipts.attach(io: StringIO.new(tall_receipt), filename: "receipt.png", content_type: "image/png")
     record.receipts.attach(io: StringIO.new(tall_receipt), filename: "second.png", content_type: "image/png")
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit admin_finances_path
     click_link "Reimbursement Requests"

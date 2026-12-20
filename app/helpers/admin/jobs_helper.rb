@@ -6,6 +6,8 @@ module Admin::JobsHelper
 
   def paypal_switch_status(schedule)
     name = PAYPAL_SWITCHES.fetch(schedule.key)
+    return name unless current_user.site_admin_access?
+
     state = case ENV[name]
     when "true" then "true"
     when "false" then "false"

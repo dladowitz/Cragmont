@@ -40,6 +40,9 @@
         %label.user-role-option
           = role_field.check_box(class: "user-role-checkbox")
           %span= role_field.text
+    %p.muted
+      View sensitive roles under
+      = link_to "Sensitive Admins", admin_sensitive_admins_path
   = ui_actions(kind: :form) do
     = form.submit
     = ui_link "Cancel", user.persisted? ? admin_user_path(user) : admin_users_path, variant: :secondary
