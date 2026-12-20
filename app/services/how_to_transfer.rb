@@ -8,7 +8,7 @@ class HowToTransfer
   STEP_COUNTS = [ 5, 4 ].freeze
 
   def self.snapshot(article)
-    raise Conflict unless article.published? && article.valid?
+    raise Conflict if article.public_guide? || !article.published? || !article.valid?
 
     steps = article.content.fetch("steps")
     raise Conflict unless steps.map { |s| s.fetch("image_id") }.uniq.size == steps.size && article.images.count == steps.size
@@ -35,11 +35,11 @@ class HowToTransfer
 
     HowTo.transaction do
       HowTo.connection.execute("LOCK TABLE how_tos IN SHARE ROW EXCLUSIVE MODE")
-      raise Conflict unless [ 0, 2 ].include?(HowTo.count)
+      raise Conflict unless [ 0, 2 ].include?(HowTo.admin_guides.count)
 
-      create = HowTo.none?
+      create = HowTo.admin_guides.none?
       documents.map do |doc|
-        article = create ? insert!(doc) : HowTo.where("content->>'title' = ?", doc.fetch("title")).sole
+        article = create ? insert!(doc) : HowTo.admin_guides.where("content->>'title' = ?", doc.fetch("title")).sole
         raise Conflict unless snapshot(article.reload) == doc
 
         [ article.id, article.images.count ]

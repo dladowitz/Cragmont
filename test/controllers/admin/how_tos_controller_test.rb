@@ -15,11 +15,12 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
     assert_equal @how_to, @how_to.images.first.how_to
     log_in_as users(:alex)
     get admin_how_tos_path
-    assert_select "h2", text: "How-To"
+    assert_select "h1", text: "Admin How-To Articles"
+    assert_select "h2", text: "Admin How-To Articles"
     assert_select "article h3 a[href=?]", preview_admin_how_to_path(@how_to), text: "Old"
     assert_select "article a[href=?]", edit_admin_how_to_path(@how_to), text: "Edit"
     assert_select "article a", text: "Preview draft", count: 0
-    assert_select ".panel-header p.muted", text: "How-To guides on using the Admin functions on this website"
+    assert_select ".panel-header p.muted", text: "How-To articles on using the Admin functions on this website"
     assert_select "a[aria-current=page]", text: "How-To"
   end
 

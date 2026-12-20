@@ -1,0 +1,6 @@
+- @content["steps"].each_with_index do |step, i|
+  %section.how-to-step
+    = content_tag (public_view ? :h2 : :h3), "Step #{i + 1}"
+    .how-to-copy.content-page-markdown= how_to_prose(step["text"], step_level: public_view ? 2 : 3)
+    - if step["image_id"]
+      = render "how_tos/screenshot", public_view: public_view, step: step, number: i + 1

@@ -15,7 +15,7 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav.public-nav details:first-child a[href='#{join_the_list_path}']", count: 0
     assert_select "nav.public-nav details:nth-child(2) summary", "Resources"
     assert_select "nav.public-nav details:nth-child(2) a" do |links|
-      assert_equal [ "Training", "Vendors", "News", "Upcoming Events" ], links.map(&:text)
+      assert_equal [ "Training", "Vendors", "News", "Upcoming Events", "How-To Articles" ], links.map(&:text)
     end
     assert_select "nav.public-nav details:nth-child(3) summary", "Club"
     assert_select "nav.public-nav details:nth-child(3) a[href='#{membership_path}']", "Membership"

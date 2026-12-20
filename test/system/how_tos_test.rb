@@ -9,7 +9,7 @@ class HowTosTest < ApplicationSystemTestCase
     click_link "How-To"
     assert_field "Search articles and drafts"
     check_widths
-    click_link "New article"
+    click_link "New admin article"
     assert_field "Article title"
     assert_selector "form.admin-form .form-actions", count: 2
     assert_link "Cancel", href: admin_how_tos_path, count: 2
@@ -65,14 +65,14 @@ class HowTosTest < ApplicationSystemTestCase
     [ 360, 760, 1440 ].each do |width|
       set_width(width)
       title = find(".how-to-article h2").native.rect
-      edit = find_link("Edit article").native.rect
+      edit = find_link("Edit", exact: true).native.rect
       draft = find_button("Set to draft").native.rect
       permissions = find("h3", text: "Permissions needed").native.rect
       assert_in_delta 8, edit.y - title.y - title.height, 1
       assert_in_delta edit.y, draft.y, 1
-      duplicate = find_button("Duplicate article").native.rect
+      duplicate = find_button("Duplicate").native.rect
       assert_in_delta draft.y, duplicate.y, 1 if width > 360
-      back = find_link("Back to How-To guides", href: admin_how_tos_path).native.rect
+      back = find_link("Back to all articles", href: admin_how_tos_path).native.rect
       assert_in_delta 24, permissions.y - back.y - back.height, 1
     end
     assert_selector ".how-to-step img"
@@ -149,11 +149,11 @@ class HowTosTest < ApplicationSystemTestCase
     original = HowTo.new
     original.save_content!(title: "Camp setup", permissions: [], version: 0, steps: [ { text: "Pitch tent" } ])
     visit preview_admin_how_to_path(original)
-    click_link "Back to How-To guides"
+    click_link "Back to all articles"
     assert_current_path admin_how_tos_path
     click_link "Camp setup"
     set_width(360)
-    click_button "Duplicate article"
+    click_button "Duplicate"
     assert_field "Article title", with: "Copy of Camp setup"
     assert_field "Instructions", with: "Pitch tent"
     assert_current_path edit_admin_how_to_path(HowTo.last)
@@ -257,7 +257,7 @@ class HowTosTest < ApplicationSystemTestCase
     assert_equal "Unsaved", article.reload.content["title"]
     assert_equal 1, article.images.count
     assert_not article.published?
-    click_link "Edit article"
+    click_link "Edit", exact: true
     assert_field "Article title"
     click_button "Publish"
     assert_button "Set to draft"
@@ -377,7 +377,7 @@ class HowTosTest < ApplicationSystemTestCase
     assert_button "Set to draft"
     set_width(1440)
     check_screenshot_modal
-    click_link "Edit article"
+    click_link "Edit", exact: true
     assert_field "Article title"
     fill_in "Article title", with: "Still editing"
     check_screenshot_modal
@@ -453,10 +453,10 @@ class HowTosTest < ApplicationSystemTestCase
           first("textarea[name$='[text]']").send_keys(:tab)
           assert_selector "input[type=file]:focus-visible"
         else
-          back = find_link("Back to How-To guides", href: admin_how_tos_path).native.rect
+          back = find_link("Back to all articles", href: admin_how_tos_path).native.rect
           row = find(".how-to-article > .actions").native.rect
-          edit = find_link("Edit article").native.rect
-          duplicate = find_button("Duplicate article").native.rect
+          edit = find_link("Edit", exact: true).native.rect
+          duplicate = find_button("Duplicate").native.rect
           assert_in_delta row.x, edit.x, 1
           assert_in_delta row.x + row.width, back.x + back.width, 1
           if width == 1440

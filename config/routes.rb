@@ -46,6 +46,9 @@ Rails.application.routes.draw do
 
   resource :registration, only: %i[new create]
   resource :session, only: %i[new create destroy]
+  resources :how_tos, path: "how-to", only: %i[index show] do
+    get "images/:image_id", action: :image, as: :image, on: :member
+  end
   resources :password_resets, only: %i[new create edit update], param: :token
   get "waiver_requests/:token", to: "waiver_requests#new", as: :waiver_request
   post "waiver_requests/:token", to: "waiver_requests#create"

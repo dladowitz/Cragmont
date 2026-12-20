@@ -9,7 +9,7 @@
       = fields.file_field :upload, accept: "image/png,image/jpeg", data: { action: "change->how-to#preview" }
     - if step["image_id"]
       = fields.hidden_field :image_id, value: step["image_id"]
-    = render "screenshot", step: step, number: index.to_i + 1
+    = render "how_tos/screenshot", public_view: false, step: step, number: index.to_i + 1
     = fields.hidden_field :remove, value: "0", class: "how-to-remove"
     = ui_button "Remove screenshot", class: "how-to-remove-screenshot", variant: :secondary, type: "button", hidden: !step["image_id"], data: { action: "how-to#clear" }
     = ui_actions(class: "how-to-step-actions") do

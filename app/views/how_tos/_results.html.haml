@@ -1,0 +1,5 @@
+- @how_tos.each do |article|
+  %article.resource-entry
+    %h2= link_to how_to_inline(article.content["title"]), how_to_path(article)
+- if @how_tos.empty?
+  %p.muted= params[:q].present? ? "No articles match. Try a shorter search." : "No articles have been published yet."

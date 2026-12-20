@@ -25,7 +25,8 @@ export default class extends Controller {
 
   async search() {
     const url = new URL(this.formTarget.action)
-    if (this.queryTarget.value) url.searchParams.set("q", this.queryTarget.value)
+    url.search = new URLSearchParams(new FormData(this.formTarget))
+    if (!this.queryTarget.value) url.searchParams.delete("q")
     const request = new AbortController()
     this.request = request
     this.errorTarget.hidden = true

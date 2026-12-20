@@ -18,8 +18,8 @@ class ResourcesControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav.public-nav > details", count: 3
     assert_select "nav.public-nav > details:nth-child(2) summary", "Resources"
     assert_select "nav.public-nav > details:nth-child(2) a" do |links|
-      assert_equal [ "Training", "Vendors", "News", "Upcoming Events" ], links.map(&:text)
-      assert_equal %w[training vendors news upcoming-events].map { |slug| "/resources/#{slug}" }, links.map { |link| link["href"] }
+      assert_equal [ "Training", "Vendors", "News", "Upcoming Events", "How-To Articles" ], links.map(&:text)
+      assert_equal %w[training vendors news upcoming-events].map { |slug| "/resources/#{slug}" } + [ how_tos_path ], links.map { |link| link["href"] }
     end
   end
 
