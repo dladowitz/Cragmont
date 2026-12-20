@@ -1,4 +1,6 @@
 class Admin::HowTosController < Admin::BaseController
+  include HowToDownloads
+
   before_action :load_how_to, except: %i[index new create]
 
   rescue_from ActiveRecord::StaleObjectError do

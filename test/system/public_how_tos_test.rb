@@ -22,6 +22,7 @@ class PublicHowTosTest < ApplicationSystemTestCase
     attach_file "Screenshot", Rails.root.join("test/fixtures/files/how_tos/site.png")
     first(:button, "Save article").click
     check_audiences
+    assert_link "Save as PDF", href: download_admin_how_to_path(HowTo.public_guides.sole)
     assert_no_link "View article"
     click_button "Publish"
     assert_selector ".how-to-article > .actions a.button", text: "View article"
@@ -76,6 +77,7 @@ class PublicHowTosTest < ApplicationSystemTestCase
     %w[first-child last-child].each do |position|
       within "article > .actions:#{position}" do
         assert_link "Back to all articles", href: how_tos_path
+        assert_link "Save as PDF", href: download_how_to_path(HowTo.public_guides.sole)
         if editor
           assert_link "Edit", exact: true, href: edit_admin_how_to_path(HowTo.public_guides.sole)
         else

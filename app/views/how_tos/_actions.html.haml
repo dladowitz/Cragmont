@@ -1,4 +1,5 @@
 = ui_actions do
   = ui_link "Back to all articles", how_tos_path, variant: :secondary
+  = ui_link "Save as PDF", download_how_to_path(@how_to), variant: :secondary, data: { turbo: false }
   - if can_edit
     = ui_link "Edit", edit_admin_how_to_path(@how_to), variant: :secondary

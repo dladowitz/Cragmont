@@ -10,6 +10,7 @@
       = ui_link "Edit", edit_admin_how_to_path(@how_to), variant: :secondary
       = render "status_action"
       = ui_button_to "Duplicate", duplicate_admin_how_to_path(@how_to), method: :post, variant: :secondary
+      = ui_link "Save as PDF", download_admin_how_to_path(@how_to), variant: :secondary, data: { turbo: false }
       - if @how_to.public_guide? && @how_to.published?
         = ui_link "View article", how_to_path(@how_to), variant: :secondary
       = ui_link "Back to all articles", admin_how_tos_path(section: ("public" if @how_to.public_guide?)), class: "how-to-back", variant: :secondary
