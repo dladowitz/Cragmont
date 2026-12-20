@@ -234,6 +234,31 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     end
   end
 
+  test "campsite URL sits under reservation cost and stacks below reservation number on phones" do
+    trip = trips(:yosemite)
+    [ new_admin_trip_campsite_path(trip), edit_admin_trip_campsite_path(trip, campsites(:yosemite_a)) ].each do |path|
+      visit path
+      fill_in "Campsite URL", with: "https://example.org/sites/#{"long-path" * 30}"
+      [ 360, 760, 884, 1440 ].each do |width|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+        cost = find("label[for='campsite_registration_fee']").native.rect
+        number = find("label[for='campsite_registration_number']").native.rect
+        url = find("label[for='campsite_campsite_url']").native.rect
+        assert_in_delta cost.x, url.x, 1
+        assert_operator url.y, :>, cost.y
+        assert_operator find_field("Notes").native.rect.y, :>, url.y
+        assert_in_delta find("#campsite_registration_number").native.rect.width, find_field("Campsite URL").native.rect.width, 1
+        if width <= 760
+          assert_operator url.y, :>, number.y
+        else
+          assert_in_delta number.y, url.y, 1
+          assert_operator url.x, :>, number.x
+        end
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      end
+    end
+  end
+
   test "form footers align on phones and album settings keep their checkbox beside the label" do
     create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     [ edit_admin_trip_campsite_path(trips(:yosemite), campsites(:yosemite_a)),

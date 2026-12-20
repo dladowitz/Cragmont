@@ -20,6 +20,8 @@ class Campsite < ApplicationRecord
 
   REIMBURSEMENT_METHODS = CampsiteReimbursementAttempt::METHODS
 
+  normalizes :campsite_url, with: ->(value) { value.strip.presence }
+
   before_destroy :preserve_reimbursement_history
   before_destroy :detach_canceled_signups
 
@@ -32,6 +34,7 @@ class Campsite < ApplicationRecord
     numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :registration_fee_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :registration_reimbursement_method, inclusion: { in: REIMBURSEMENT_METHODS.keys }, allow_blank: true
+  validate :campsite_url_is_http, if: -> { campsite_url.present? }
   validate :reimbursement_details_complete
   validate :car_capacity_can_cover_assigned_parking_spots
   validate :checkout_date_after_arrival_date
@@ -190,6 +193,12 @@ class Campsite < ApplicationRecord
   end
 
   private
+
+  def campsite_url_is_http
+    unless ApplicationController.helpers.safe_external_url(campsite_url)
+      errors.add(:campsite_url, "must be a valid http:// or https:// URL")
+    end
+  end
 
   def preserve_reimbursement_history
     if (message = deletion_blocked_message)

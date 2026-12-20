@@ -31,7 +31,7 @@
       .campsite-form-section
         .form-grid
           .field
-            = form.label :registered_by_id, "Registered by"
+            = form.label :registered_by_id, "Reserved by"
             .participant-picker.registered-by-picker{"data-controller" => "participant-picker", "data-participant-picker-placeholder-value" => "Unassigned", "data-action" => "keydown->participant-picker#keydown"}
               = form.hidden_field :registered_by_id, value: selected_registered_by_value, id: registered_by_field_id, data: { participant_picker_target: "input" }
               %button.participant-picker-button{type: "button", role: "combobox", aria: { expanded: "false", controls: "#{registered_by_field_id}-list", haspopup: "listbox" }, data: { participant_picker_target: "button", action: "participant-picker#toggle" }}
@@ -47,13 +47,16 @@
                         %span= option[:label]
                   %li.participant-picker-empty{hidden: true, data: { participant_picker_target: "empty" }} No participants found.
           .field
-            = form.label :registration_fee, "Registration cost (Cost to Cragmont to register)"
+            = form.label :registration_fee, "Reservation cost (generally paid by club member or participant)"
             .currency-field
               %span $
               = form.number_field :registration_fee, min: 0, step: 0.01, value: number_with_precision(campsite.registration_fee, precision: 2)
           .field
-            = form.label :registration_number
+            = form.label :registration_number, "Reservation number (required for recreation.gov campsites)"
             = form.text_field :registration_number
+          .field
+            = form.label :campsite_url, "Campsite URL"
+            = form.url_field :campsite_url
       .campsite-form-section
         .field
           = form.label :notes

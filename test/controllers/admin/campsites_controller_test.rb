@@ -22,7 +22,11 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
     assert_select "button.participant-picker-option[data-value='']", text: "Unassigned"
     assert_select "button.participant-picker-option[data-value='#{users(:alex).id}']", text: "Alex Rivera"
     assert_operator response.body.index("data-value=\"#{aaron.id}\""), :<, response.body.index("data-value=\"#{zoe.id}\"")
-    assert_select "label[for='campsite_registration_fee']", text: "Registration cost (Cost to Cragmont to register)"
+    assert_select "label[for='campsite_campsite_url']", text: "Campsite URL"
+    assert_select "input[type='url'][name='campsite[campsite_url]']:not([required])"
+    assert_select "label[for='campsite_registered_by_id']", text: "Reserved by"
+    assert_select "label[for='campsite_registration_fee']", text: "Reservation cost (generally paid by club member or participant)"
+    assert_select "label[for='campsite_registration_number']", text: "Reservation number (required for recreation.gov campsites)"
     assert_select "input[name='campsite[registration_fee]']"
     assert_select "input[name='campsite[registration_number]']"
     assert_select "input[name='campsite[arrival_date]'][min='2026-06-12'][max='2026-06-15'][data-controller='date-picker'][data-action*='click->date-picker#show'][data-action*='focus->date-picker#show']"
@@ -38,6 +42,7 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
           registration_fee: "84.25",
           registration_number: "YO-2026-A14",
           site_number: "A14",
+          campsite_url: " https://www.recreation.gov/camping/campsites/12345 ",
           arrival_date: "2026-06-13",
           checkout_date: "2026-06-15",
           participant_capacity: 8,
@@ -52,6 +57,7 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:sam), campsite.registered_by
     assert_equal 8425, campsite.registration_fee_cents
     assert_equal "YO-2026-A14", campsite.registration_number
+    assert_equal "https://www.recreation.gov/camping/campsites/12345", campsite.campsite_url
   end
 
   test "rejects campsite dates outside trip dates" do
@@ -83,6 +89,11 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1.visually-hidden"
     assert_select ".panel-header", text: /Yosemite Valley Spring/
     assert_select ".form-actions input[type='submit']"
+    assert_select "label[for='campsite_campsite_url']", text: "Campsite URL"
+    assert_select "input[type='url'][name='campsite[campsite_url]']:not([required])"
+    assert_select "label[for='campsite_registered_by_id']", text: "Reserved by"
+    assert_select "label[for='campsite_registration_fee']", text: "Reservation cost (generally paid by club member or participant)"
+    assert_select "label[for='campsite_registration_number']", text: "Reservation number (required for recreation.gov campsites)"
     assert_select ".registered-by-picker[data-controller='participant-picker']"
     assert_select "input[type='hidden'][name='campsite[registered_by_id]'][data-participant-picker-target='input'][value='#{campsites(:yosemite_a).registered_by_id}']"
     assert_select "button.participant-picker-button[role='combobox']", text: campsites(:yosemite_a).registered_by.full_name
@@ -103,6 +114,7 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
       assert_select ".registered-by-picker[data-controller='participant-picker']"
       assert_select "input[name='campsite[registration_fee]']"
       assert_select "input[name='campsite[registration_number]']"
+      assert_select ".form-grid > .field:nth-child(4) input#campsite_campsite_url"
     end
     assert_select ".campsite-form-section:nth-of-type(4)" do
       assert_select "textarea[name='campsite[notes]']"
@@ -159,6 +171,30 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:alex), campsites(:yosemite_a).registered_by
     assert_equal 9250, campsites(:yosemite_a).registration_fee_cents
     assert_equal "YO-2026-A12B", campsites(:yosemite_a).registration_number
+  end
+
+  test "edit a listing URL, preserve it on invalid input and clear it" do
+    site = campsites(:yosemite_a)
+    site.update!(campsite_url: "https://example.org/old")
+    path = admin_trip_campsite_path(site.trip, site)
+    url = "http://example.org/sites?id=42#details"
+    patch path, params: { campsite: { campsite_url: url } }
+    assert_redirected_to admin_trip_path(site.trip)
+    assert_equal url, site.reload.campsite_url
+
+    get edit_admin_trip_campsite_path(site.trip, site)
+    assert_select "input#campsite_campsite_url[value=?]", url
+    [ "javascript:alert(1)", "ftp://example.org/site", "https://", "/relative", "not a URL" ].each do |invalid|
+      patch path, params: { campsite: { campsite_url: invalid } }
+      assert_response :unprocessable_entity
+      assert_select ".form-errors", text: /must be a valid http/
+      assert_select "input#campsite_campsite_url[value=?]", invalid
+      assert_equal url, site.reload.campsite_url
+    end
+
+    patch path, params: { campsite: { campsite_url: "  " } }
+    assert_redirected_to admin_trip_path(site.trip)
+    assert_nil site.reload.campsite_url
   end
 
   test "can record campsite registration reimbursement" do
