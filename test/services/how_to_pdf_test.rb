@@ -13,7 +13,7 @@ class HowToPdfTest < ActiveSupport::TestCase
 
   test "admin role checkboxes and the start of a tall illustrated step share page one" do
     article = HowTo.new
-    roles = [ "Super admin", "Trip admin" ]
+    roles = [ "Super Admin", "Site Admin", "Trip admin", "Technical admin" ]
     instructions = (1..14).map { |n| "Check campsite #{n}." }.join("\n")
     article.save_content!(title: "Review campsite reservations", permissions: roles, version: 0,
       steps: [ { text: instructions, upload: StringIO.new(file_fixture("how_tos/site.png").binread) } ])

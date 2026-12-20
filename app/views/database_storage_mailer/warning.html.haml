@@ -1,0 +1,8 @@
+%h1 Database storage is above 75%
+%p The Cragmont #{Rails.env} database is using #{@percent} of its configured storage limit.
+%p
+  Used #{storage_size(@storage.used)} (#{number_with_delimiter(@storage.used)} bytes)
+  %br/
+  Limit #{storage_size(@storage.limit)} (#{number_with_delimiter(@storage.limit)} bytes)
+%p= link_to "Review database storage in Memory / Storage", @storage_url
+%p Sign in as a Site Admin. You’ll receive at most one storage alert per Pacific calendar day.

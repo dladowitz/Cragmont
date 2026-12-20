@@ -44,10 +44,11 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "super admins save a single job and the dynamic schedule changes" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     get admin_jobs_path
     assert_response :success
-    assert_select ".job-schedule", count: 5
+    assert_select ".job-schedule", count: 6
     assert_select ".admin-nav details", text: /Backend/ do
       assert_select "a[href=?]", admin_jobs_path
       assert_select "a[href=?]", admin_analytics_path
@@ -65,6 +66,7 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "unknown jobs and arbitrary schedules cannot be submitted" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     patch admin_job_path("PaypalPayoutJob"), params: changes
     assert_response :not_found
@@ -74,6 +76,8 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "Finance notes reflect the configured interval and paused state" do
+    assign_role(users(:alex), :technical_admin)
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     schedule = JobSchedule.for(JobSchedule::CHECKOUT)
     schedule.update!(interval: "30m")
@@ -85,11 +89,12 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "manual requests queue approved jobs without changing paused settings" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as users(:alex)
     SiteSetting.current.update!(payment_provider: "paypal")
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true", PAYPAL_PAYOUTS_ENABLED: "true") do
       get admin_jobs_path
-      assert_select ".job-schedule form[method=post] button", text: "Run now", count: 5
+      assert_select ".job-schedule form[method=post] button", text: "Run now", count: 6
       assert_select "#reconcile_paypal_checkout code", text: "PAYPAL_CHECKOUT_ENABLED=true"
       assert_select "#reconcile_paypal_payouts code", text: "PAYPAL_PAYOUTS_ENABLED=true"
       assert_select "#reconcile_paypal_checkout p", text: /Automatic schedule enabled every 2½ minutes. PayPal is the club default/
@@ -114,6 +119,7 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "Jobs shows only allowlisted Boolean states and never echoes invalid inputs" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as users(:alex)
     [
       [ "true", "false", "true", "false" ],
@@ -134,6 +140,7 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "checkout selections and provider gates control manual requests and displayed automatic status" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as users(:alex)
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true") do
       get admin_jobs_path
@@ -161,6 +168,7 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "calendar run is gated and consecutive clicks are suppressed for 30 seconds" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as users(:alex)
     original = ClubCalendarSync.method(:configured?)
     ClubCalendarSync.define_singleton_method(:configured?) { true }

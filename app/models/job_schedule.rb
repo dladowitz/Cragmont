@@ -18,6 +18,10 @@ class JobSchedule < ApplicationRecord
       title: "PayPal payout reconciliation", interval: "15m", class: "PaypalPayoutReconciliationJob",
       description: "Follows up on pending reimbursements and retries unsent notices. Pausing can delay payout updates and notifications."
     },
+    "check_database_storage" => {
+      title: "Database storage alerts", interval: "1h", class: "DatabaseStorageCheckJob",
+      description: "Checks the Memory / Storage limit. Above 75%, each Site Admin gets at most one email per Pacific calendar day. Pausing stops automatic checks. Run now can send alerts."
+    },
     "clear_solid_queue_finished_jobs" => {
       title: "Queue cleanup", interval: "1h", class: "QueueCleanupJob",
       description: "Removes old completed jobs from Solid Queue. Pausing lets queue records build up in the database."

@@ -1,0 +1,2 @@
+- label = recording.active? ? "Stop and delete" : "Delete recording"
+= render "admin/shared/confirm_removal", id: dom_id(recording, :delete), label: label, action: label, title: "Delete this recording?", message: "The recording from #{recording_window(recording)} and all its samples will be permanently deleted.", url: admin_memory_recording_path(recording)

@@ -13,6 +13,7 @@ In general make the verbage fun and engaging for rock climbers.
 ## Coding and Infrastructure Conventions
 - For page or UI work, read `docs/design-language.md` first and use its first-pass and responsive checks.
 - Prefer HAML for Rails views.
+- Never use native browser confirmation prompts, including `window.confirm`, `data-turbo-confirm`, or framework defaults that invoke them. Always use a well-designed, accessible in-app modal matching the site's dialog patterns. Identify the action and affected record, provide explicit confirm and Cancel controls, support keyboard focus and Escape, and prevent duplicate submissions.
 - Use `gh` for GitHub PR creation and merging. Do not use the GitHub connector unless explicitly asked.
 - When I say "Push to github" this means to commit the code. Push the branch to Github. Create a PR. Add a meaningful description of the changes. Watch for tests to pass. Then merge the PR. Lastly checkout main locally and then pull origin main.
 - Any time an input field is required mark it with a red *

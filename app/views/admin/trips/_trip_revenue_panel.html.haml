@@ -78,47 +78,50 @@
         %tr.trip-revenue-expense
           %td.admin-record-title
             %span.trip-revenue-line-label= line.campsite_label
-            %span.registration-fee-modal-trigger{"data-controller" => "modal"}
-              %button.reimbursement-status-link.trip-revenue-line-label{"data-action" => "modal#open", type: "button"} Registration Fee
-              %dialog.signup-modal.campsite-registration-reimbursement-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
-                .signup-modal-content
-                  %div
-                    %h2 Campsite registration fee
-                    %p= line.campsite_label
-                  %dl.details-list.transaction-details-list
+            - unless policy(CampsiteReimbursement).index?
+              %span Registration Fee
+            - else
+              %span.registration-fee-modal-trigger{"data-controller" => "modal"}
+                %button.reimbursement-status-link.trip-revenue-line-label{"data-action" => "modal#open", type: "button"} Registration Fee
+                %dialog.signup-modal.campsite-registration-reimbursement-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
+                  .signup-modal-content
                     %div
-                      %dt Site Name
-                      %dd= line.campsite.campground.name
-                    %div
-                      %dt Site Number
-                      %dd= line.campsite.site_number
-                    %div
-                      %dt Registered By
-                      %dd= line.campsite.registered_by&.full_name || "None"
-                    %div
-                      %dt Fees Paid
-                      %dd= format_cents(line.fee_cents)
-                    %div
-                      %dt Reimbursed
-                      %dd= line.campsite.registration_reimbursed? ? "Yes" : "No"
-                    %div
-                      %dt Date of Reimbursement
-                      %dd= line.campsite.reimbursement_completed_at&.strftime("%b %-d, %Y") || "None"
-                    %div
-                      %dt Reimbursed By
-                      %dd= attempt&.manual_sender_name || line.campsite.registration_reimbursed_by&.full_name || "None"
-                    %div
-                      %dt Reimbursement Method
-                      %dd= reimbursement_payment_method_label(line.campsite, attempt: attempt)
-                    %div
-                      %dt Recorded By
-                      %dd= attempt&.initiator_name || line.campsite.registration_reimbursement_recorded_by&.full_name || "None"
-                    - if policy(line.campsite.trip).reimburse_campsites?
+                      %h2 Campsite registration fee
+                      %p= line.campsite_label
+                    %dl.details-list.transaction-details-list
                       %div
-                        %dt Notes
-                        %dd= attempt&.manual_notes.presence || line.campsite.registration_reimbursement_notes.presence || "None"
-                  = ui_actions(kind: :form) do
-                    = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")
+                        %dt Site Name
+                        %dd= line.campsite.campground.name
+                      %div
+                        %dt Site Number
+                        %dd= line.campsite.site_number
+                      %div
+                        %dt Registered By
+                        %dd= line.campsite.registered_by&.full_name || "None"
+                      %div
+                        %dt Fees Paid
+                        %dd= format_cents(line.fee_cents)
+                      %div
+                        %dt Reimbursed
+                        %dd= line.campsite.registration_reimbursed? ? "Yes" : "No"
+                      %div
+                        %dt Date of Reimbursement
+                        %dd= line.campsite.reimbursement_completed_at&.strftime("%b %-d, %Y") || "None"
+                      %div
+                        %dt Reimbursed By
+                        %dd= attempt&.manual_sender_name || line.campsite.registration_reimbursed_by&.full_name || "None"
+                      %div
+                        %dt Reimbursement Method
+                        %dd= reimbursement_payment_method_label(line.campsite, attempt: attempt)
+                      %div
+                        %dt Recorded By
+                        %dd= attempt&.initiator_name || line.campsite.registration_reimbursement_recorded_by&.full_name || "None"
+                      - if policy(line.campsite.trip).reimburse_campsites?
+                        %div
+                          %dt Notes
+                          %dd= attempt&.manual_notes.presence || line.campsite.registration_reimbursement_notes.presence || "None"
+                    = ui_actions(kind: :form) do
+                      = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")
           %td
           %td
           %td{"data-label" => "Expense"}= "-#{format_cents(line.fee_cents)}"

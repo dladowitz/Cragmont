@@ -51,8 +51,20 @@ class ApplicationPolicy
 
   private
 
-  def super_admin?
-    user&.super_admin?
+  def site_admin_access?
+    user&.site_admin_access?
+  end
+
+  def platform_admin?
+    user&.platform_admin?
+  end
+
+  def backend_admin?
+    site_admin_access? || user&.technical_admin?
+  end
+
+  def manage_backend?
+    platform_admin? || user&.technical_admin?
   end
 
   def finance_admin?
@@ -68,10 +80,10 @@ class ApplicationPolicy
   end
 
   def global_trip_admin?
-    super_admin? || trip_admin?
+    site_admin_access? || trip_admin?
   end
 
   def global_finance_admin?
-    super_admin? || finance_admin?
+    platform_admin? || finance_admin?
   end
 end

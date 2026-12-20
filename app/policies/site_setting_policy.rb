@@ -1,13 +1,21 @@
 class SiteSettingPolicy < ApplicationPolicy
   def payment_settings?
-    global_finance_admin?
+    global_finance_admin? || user&.technical_admin?
+  end
+
+  def update_payment_provider?
+    manage_backend?
+  end
+
+  def update_processing_fees?
+    platform_admin?
   end
 
   def show?
-    super_admin?
+    site_admin_access?
   end
 
   def update?
-    super_admin?
+    site_admin_access?
   end
 end

@@ -77,6 +77,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
   end
 
   test "super admins can add an account and unchanged or invalid edits keep consent" do
+    users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     patch admin_user_payout_destination_url(@member), params: {
       payout_destination: { wallet: "venmo", venmo_recipient_type: "EMAIL", identifier: "new-wallet@example.test" }

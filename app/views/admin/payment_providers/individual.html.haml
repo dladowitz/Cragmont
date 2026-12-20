@@ -1,0 +1,9 @@
+= render "admin/shared/header", title: "Individual payment settings"
+= ui_panel do
+  .panel-header
+    %h2 Individual payment settings
+    = ui_link "Back to Payment Settings", admin_payment_settings_path, variant: :secondary
+  = form_with url: admin_individual_payment_settings_path, method: :get, class: "admin-form" do
+    = render "admin/shared/account_picker", accounts: @users, submit: "View settings"
+- if @participant
+  = render "admin/shared/payment_provider", participant: @participant, individual: true

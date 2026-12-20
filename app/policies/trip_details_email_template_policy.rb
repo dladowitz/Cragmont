@@ -1,17 +1,17 @@
 class TripDetailsEmailTemplatePolicy < ApplicationPolicy
   def index?
-    super_admin?
+    site_admin_access?
   end
 
   def edit?
-    super_admin?
+    site_admin_access?
   end
 
   def update?
-    super_admin?
+    site_admin_access?
   end
 
   def preview?
-    super_admin?
+    site_admin_access?
   end
 end

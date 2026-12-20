@@ -1,0 +1,8 @@
+- field_id = local_assigns.fetch(:picker_id, "user_id")
+.field
+  = label_tag field_id do
+    User
+    = required_marker
+  = select_tag :user_id, options_from_collection_for_select(accounts, :id, method(:admin_account_label), params[:user_id]), id: field_id, prompt: "Select a user", required: true
+= ui_actions(kind: :form) do
+  = ui_submit_tag submit, variant: :primary

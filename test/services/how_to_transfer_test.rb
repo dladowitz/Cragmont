@@ -8,16 +8,41 @@ class HowToTransferTest < ActiveSupport::TestCase
       steps = n.times.map do |i|
         { text: "**Step** #{i}", upload: StringIO.new(Vips::Image.black(30, n + i).pngsave_buffer) }
       end
-      article.save_content!(title: "Example #{n}", permissions: [ "Super admin" ], steps: steps, version: 0)
+      article.save_content!(title: "Example #{n}", permissions: [ "Site Admin" ], steps: steps, version: 0)
       article.publish!(version: article.lock_version)
       article
     end
     @payload = HowToTransfer.pack(@articles)
   end
 
+  test "new Super Admin and Site Admin remain distinct on transfer" do
+    article = @articles.first
+    article.update!(content: article.content.merge("permissions" => [ "Super Admin", "Site Admin" ]))
+    payload = HowToTransfer.pack([ article ])
+    article.destroy!
+    id = HowToTransfer.import_one!(payload).sole.first
+    assert_equal [ "Super Admin", "Site Admin" ], HowTo.find(id).content["permissions"]
+    assert_equal id, HowToTransfer.import_one!(payload).sole.first
+  end
+
+  test "legacy role labels survive checksum verification, imports and retries" do
+    documents = @articles.map { |article| HowToTransfer.snapshot(article) }
+    documents.first["permissions"] = [ "Super admin" ]
+    documents.last["permissions"] = [ "Super Admin" ]
+    pack = lambda do |docs|
+      data = JSON.generate(docs)
+      "#{Digest::SHA256.hexdigest(data)} #{Base64.strict_encode64(data)}"
+    end
+    @articles.each(&:destroy!)
+    imported = HowToTransfer.import!(pack.call(documents))
+    assert_equal imported, HowToTransfer.import!(pack.call(documents))
+    assert_equal [ imported.first ], HowToTransfer.import_one!(pack.call(documents.take(1)))
+    assert_equal @payload, HowToTransfer.pack(HowTo.order(:id))
+  end
+
   test "single article transfer remaps screenshots and preserves other articles on import and retry" do
     source, other = @articles
-    source.update!(content: source.content.merge("permissions" => [ "Super admin", "Finance admin" ]))
+    source.update!(content: source.content.merge("permissions" => [ "Site Admin", "Finance admin" ]))
     original = HowToTransfer.pack([ source ])
     other_version = other.lock_version
     previous_images = source.images.ids

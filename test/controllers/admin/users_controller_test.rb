@@ -68,7 +68,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select ".details-list dt", text: "Default Password"
     assert_select ".details-list dd", text: "No"
     assert_select ".details-list dt", text: "Roles"
-    assert_select ".details-list dd", text: "Super Admin"
+    assert_select ".details-list dd", text: "Site Admin"
     assert_select "h2", "Waivers"
     assert_select "button", text: "Send Waiver Signing Request"
     assert_select "dialog.admin-participant-link-modal" do
@@ -88,7 +88,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Yosemite Valley Spring"
   end
 
-  test "trip admins can view users without being offered super admin actions" do
+  test "trip admins can view users without being offered Site Admin actions" do
     users(:sam).roles << roles(:trip_admin)
     log_in_as(users(:sam))
     get admin_user_url(users(:alex))
@@ -273,11 +273,11 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "fieldset legend", text: "Roles"
-    assert_select "input[type='checkbox'][name='user[role_ids][]']", count: 3
+    assert_select "input[type='checkbox'][name='user[role_ids][]']", count: 2
   end
 
   test "can update user" do
-    finance_role = roles(:finance_admin)
+    trip_role = roles(:trip_admin)
 
     patch admin_user_url(users(:sam)), params: {
       user: {
@@ -286,13 +286,13 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
         email: users(:sam).email,
         phone: users(:sam).phone,
         member: users(:sam).member,
-        role_ids: [ finance_role.id ]
+        role_ids: [ trip_role.id ]
       }
     }
 
     assert_redirected_to admin_user_url(users(:sam))
     assert_equal "Samantha", users(:sam).reload.first_name
-    assert users(:sam).finance_admin?
+    assert users(:sam).trip_admin?
   end
 
   test "admin create requires password" do

@@ -185,7 +185,7 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal before, @how_to.reload.attributes
     assert_equal original_image, @how_to.images.sole.id
-    data[:permissions] = [ "Super admin" ]
+    data[:permissions] = [ "Site Admin" ]
     data[:steps]["0"] = { text: "Changed", image_id: original_image, remove: "1" }
     patch admin_how_to_path(@how_to), params: { intent: "save_as_draft", how_to: data.merge(version: -1) }
     assert_response :conflict
@@ -194,7 +194,7 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
     patch admin_how_to_path(@how_to), params: { intent: "save_as_draft", how_to: data }
     assert_response :success
     assert_not @how_to.reload.published?
-    assert_equal [ "Super admin" ], @how_to.content["permissions"]
+    assert_equal [ "Site Admin" ], @how_to.content["permissions"]
     assert_empty @how_to.images
     get admin_how_to_path(@how_to)
     assert_response :not_found
@@ -203,7 +203,7 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
   test "a coordinator can duplicate drafts and published articles with independent screenshots" do
     trips(:yosemite).update!(campsite_coordinator: users(:sam))
     log_in_as users(:sam)
-    @how_to.save_content!(title: "**Campsite** tips", permissions: [ "Trip admin", "Super admin" ], version: @how_to.lock_version,
+    @how_to.save_content!(title: "**Campsite** tips", permissions: [ "Trip admin", "Site Admin" ], version: @how_to.lock_version,
       steps: [ { text: "**First**", image_id: @how_to.images.sole.id }, { text: "Next" },
         { text: "[Last](https://example.com)", upload: file_fixture_upload(Rails.root.join("test/fixtures/files/how_tos/no.png"), "image/png") } ])
     2.times do |index|

@@ -1,0 +1,18 @@
+- permissions = policy(:sensitive_admin)
+- removable, role, route = { "super-admin" => [permissions.remove_super?, "Super Admin", :admin_super_admin_path], "technical" => [permissions.remove_technical?, "Technical Admin", :admin_technical_admin_path], "financial" => [permissions.manage_financial?, "Finance Admin", :admin_financial_admin_path] }.fetch(kind)
+%ul.sensitive-roster{class: "#{kind}-roster"}
+  - admins.each do |admin|
+    %li
+      %div
+        %strong= admin.full_name
+        %span.muted= admin.email.presence || "User ##{admin.id}"
+      - if removable
+        - action = "Remove #{role} access for #{admin_account_label(admin)}"
+        - if kind == "super-admin" && admins.size == 1
+          = ui_button "Remove", class: "removal-trigger", variant: :danger_secondary, disabled: true, aria: {label: action, describedby: "last-super-admin"}
+          %p#last-super-admin.last-admin-note.muted Add another Super Admin before removing the last one.
+        - else
+          - own_role = admin == current_user
+          - title = own_role ? "You are removing yourself" : "Remove #{role} access?"
+          - message = own_role ? "You’re removing the #{role} role from #{admin_account_label(admin)}." : "#{admin_account_label(admin)} will lose #{role} access. Their other roles will stay the same."
+          = render "admin/shared/confirm_removal", id: dom_id(admin, "remove-#{kind}"), label: "Remove", action: action, title: title, message: message, url: public_send(route, admin), self_removal: (self_removal_impact(kind) if own_role)

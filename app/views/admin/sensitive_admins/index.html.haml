@@ -1,0 +1,48 @@
+= render "admin/shared/header", title: "Sensitive Admins"
+= ui_panel do
+  .panel-header
+    %h2 Sensitive Admins
+    - if policy(:permission).index?
+      = ui_link "View permissions", admin_permissions_path, variant: :secondary
+  %section#super-admins
+    %h3 Super Admins
+    = render "caution", heading: "Full site access", message: "Super Admins have full control of the website, including payments and admin access. Only add people you trust with all of these responsibilities."
+    %p Super Admins can use every admin tool and grant all admin roles.
+    - if @super_admins[:admins].empty?
+      %p.muted A Site Admin can add the first Super Admin while this roster is empty.
+    - else
+      = render "roster", admins: @super_admins[:admins], kind: "super-admin"
+    - if @super_admins[:candidates]
+      = render "super_grant", accounts: @super_admins[:candidates]
+    - elsif @super_admins[:admins].any?
+      %p.muted Only a Super Admin can add or remove other Super Admins.
+
+= ui_panel do
+  %section#technical
+    %h3 Technical Admins
+    = render "caution", heading: "Technical access", message: "Technical Admins manage very sensitive settings. Do not add anyone into this unless they have a very strong grasp of backend web processes and finance payment processors."
+    %p Technical Admins manage Jobs, Memory / Storage and payment providers. They can also add other Technical Admins.
+    - if @technical[:admins].empty?
+      %p.muted A Site Admin can add the first Technical Admin while this roster is empty.
+    - else
+      = render "roster", admins: @technical[:admins], kind: "technical"
+    - if @technical[:candidates]
+      = form_with url: admin_technical_admins_path, class: "admin-form sensitive-admin-grant" do
+        = render "admin/shared/account_picker", accounts: @technical[:candidates], submit: "Add Technical Admin"
+    - else
+      %p.muted Only a Technical Admin or Super Admin can add or remove Technical Admins.
+
+= ui_panel do
+  %section#financial
+    %h3 Financial Admins
+    = render "caution", heading: "Financial responsibility", message: "Only add people as a Financial Admin if they are going to actively manage reimbursements and moving money."
+    %p Financial Admins have the Finance Admin role. They manage reimbursement requests, accounts and campsite payments.
+    - if @financial[:admins].empty?
+      %p.muted No Financial Admins yet.
+    - else
+      = render "roster", admins: @financial[:admins], kind: "financial"
+    - if @financial[:candidates]
+      = form_with url: admin_financial_admins_path, class: "admin-form sensitive-admin-grant" do
+        = render "admin/shared/account_picker", accounts: @financial[:candidates], submit: "Add Financial Admin", picker_id: "financial_user_id"
+    - else
+      %p.muted Only a Super Admin can add or remove Financial Admins.

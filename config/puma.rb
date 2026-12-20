@@ -44,3 +44,8 @@ end
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# Resume unfinished samples after a web restart without a separate worker.
+after_booted do
+  ::MemoryRecorder.start if defined?(::MemoryRecorder)
+end

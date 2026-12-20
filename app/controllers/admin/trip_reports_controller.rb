@@ -156,7 +156,7 @@ class Admin::TripReportsController < Admin::BaseController
 
   def set_trip_choices
     @trips = policy_scope(Trip).active.order(start_date: :desc)
-    @trips = @trips.where(campsite_coordinator: current_user) unless current_user.super_admin? || current_user.trip_admin?
+    @trips = @trips.where(campsite_coordinator: current_user) unless current_user.site_admin_access? || current_user.trip_admin?
   end
 
   def report_params

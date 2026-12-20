@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_235000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -333,6 +333,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
     t.index ["slug"], name: "index_content_pages_on_slug", unique: true
   end
 
+  create_table "database_storage_alerts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "last_sent_on"
+    t.index ["user_id"], name: "index_database_storage_alerts_on_user_id", unique: true
+  end
+
   create_table "day_trip_signup_minors", force: :cascade do |t|
     t.integer "age", null: false
     t.datetime "created_at", null: false
@@ -436,6 +442,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
     t.index ["key"], name: "index_job_schedules_on_key", unique: true
   end
 
+  create_table "memory_recordings", force: :cascade do |t|
+    t.datetime "started_at", null: false
+    t.datetime "ends_at"
+    t.datetime "stopped_at"
+    t.index "(1)", name: "one_rolling_memory_history", unique: true, where: "(ends_at IS NULL)"
+    t.index ["ends_at"], name: "index_memory_recordings_on_ends_at"
+  end
+
+  create_table "memory_samples", force: :cascade do |t|
+    t.bigint "memory_recording_id", null: false
+    t.integer "slot", null: false
+    t.datetime "captured_at", null: false
+    t.jsonb "reading", null: false
+    t.index ["memory_recording_id", "slot"], name: "index_memory_samples_on_memory_recording_id_and_slot", unique: true
+  end
+
   create_table "partner_companies", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description"
@@ -526,6 +548,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
   end
 
   create_table "site_settings", force: :cascade do |t|
+    t.bigint "database_limit_bytes"
     t.datetime "created_at", null: false
     t.text "day_trip_safety_reminder", default: "Climbing is dangerous. Everyone is responsible for checking their own knots, belay setup, anchors, gear, and decisions at the crag.", null: false
     t.text "liability_warning", default: "Cragmont is not a teaching organization. It's a social base camp. We create shared spaces to connect with other climbers. We hope you'll exchange knowledge and learn from one another. However, Cragmont does not test or vet members. It's up to you to decide what knowledge is correct and what might lead to danger. If you are new to climbing, the best way to help with these decisions is to take classes from professional guides.", null: false
@@ -938,6 +961,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
   add_foreign_key "class_signups", "users"
   add_foreign_key "climbing_partner_requests", "trips"
   add_foreign_key "climbing_partner_requests", "users"
+  add_foreign_key "database_storage_alerts", "users", on_delete: :cascade
   add_foreign_key "day_trip_signup_minors", "day_trip_signups"
   add_foreign_key "day_trip_signups", "day_trip_signups", column: "guest_of_day_trip_signup_id"
   add_foreign_key "day_trip_signups", "trips"
@@ -946,6 +970,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
   add_foreign_key "help_request_replies", "users"
   add_foreign_key "help_requests", "users"
   add_foreign_key "how_to_images", "how_tos"
+  add_foreign_key "memory_samples", "memory_recordings", on_delete: :cascade
   add_foreign_key "payout_destinations", "users", on_delete: :cascade
   add_foreign_key "reimbursement_requests", "campgrounds"
   add_foreign_key "reimbursement_requests", "campsites", on_delete: :nullify

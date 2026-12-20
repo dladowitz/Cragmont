@@ -35,9 +35,11 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def update
-    authorize @user
-
-    if @user.update(user_params_for_update)
+    saved = @user.with_lock do
+      authorize @user
+      @user.update(user_params_for_update)
+    end
+    if saved
       redirect_to admin_user_path(@user), notice: "User was updated."
     else
       render :edit, status: :unprocessable_entity
@@ -45,9 +47,11 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def destroy
-    authorize @user
-
-    if @user.destroy
+    deleted = @user.with_lock do
+      authorize @user
+      @user.destroy
+    end
+    if deleted
       redirect_to admin_users_path, flash: { danger: "User was deleted." }, status: :see_other
     else
       redirect_to admin_user_path(@user),
@@ -87,7 +91,7 @@ class Admin::UsersController < Admin::BaseController
 
   def set_roles
     Role.seed_defaults!
-    @roles = Role.order(:name)
+    @roles = Role.where.not(slug: Role::SENSITIVE_SLUGS).order(:name)
   end
 
   def waiver_request_token(user)
@@ -95,7 +99,13 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def user_params
-    params.require(:user).permit(:first_name, :last_name, :email, :phone, :member, :password, :password_confirmation, role_ids: [])
+    params.require(:user).permit(:first_name, :last_name, :email, :phone, :member, :password, :password_confirmation, role_ids: []).tap do |attributes|
+      if attributes.key?(:role_ids)
+        ids = @roles.where(id: attributes[:role_ids]).ids
+        ids.concat(@user.roles.where(slug: Role::SENSITIVE_SLUGS).ids) if @user&.persisted?
+        attributes[:role_ids] = ids
+      end
+    end
   end
 
   def user_params_for_update

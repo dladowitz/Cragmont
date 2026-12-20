@@ -13,7 +13,7 @@ class RoleTest < ActiveSupport::TestCase
       Role.seed_defaults!
     end
 
-    assert_equal "Super Admin", roles(:super_admin).reload.name
+    assert_equal "Site Admin", roles(:super_admin).reload.name
     assert_equal "Finance Admin", roles(:finance_admin).reload.name
     assert_equal "Trip Admin", roles(:trip_admin).reload.name
   end

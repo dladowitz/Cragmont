@@ -1,30 +1,34 @@
 class UserPolicy < ApplicationPolicy
   def index?
-    manage_reimbursement_account?
+    site_admin_access? || finance_admin?
   end
 
   def show?
-    user&.admin_access?
+    user&.general_admin_access?
   end
 
   def create?
-    super_admin?
+    site_admin_access?
   end
 
   def update?
-    super_admin?
+    platform_admin? || (site_admin_access? && !(record.is_a?(User) && record.role_slugs.intersect?(Role::SENSITIVE_SLUGS)))
   end
 
   def destroy?
-    super_admin?
+    update? && !(record.is_a?(User) && record.platform_admin?)
   end
 
   def assign_roles?
-    super_admin?
+    update?
+  end
+
+  def view_payment_provider?
+    global_finance_admin? || manage_payment_provider?
   end
 
   def manage_payment_provider?
-    global_finance_admin?
+    manage_backend?
   end
 
   def manage_reimbursement_account?

@@ -1,10 +1,10 @@
 class ContentPagePolicy < ApplicationPolicy
   def index?
-    super_admin? || trip_admin?
+    site_admin_access? || trip_admin?
   end
 
   def edit?
-    super_admin? || class_reminder_for_trip_admin?
+    site_admin_access? || class_reminder_for_trip_admin?
   end
 
   def update?
@@ -12,7 +12,7 @@ class ContentPagePolicy < ApplicationPolicy
   end
 
   def preview?
-    super_admin? || trip_admin?
+    site_admin_access? || trip_admin?
   end
 
   private

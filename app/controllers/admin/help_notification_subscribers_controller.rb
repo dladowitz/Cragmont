@@ -26,7 +26,7 @@ class Admin::HelpNotificationSubscribersController < Admin::BaseController
   private
 
   def require_super_admin
-    return if current_user&.super_admin?
+    return if current_user&.site_admin_access?
 
     raise Pundit::NotAuthorizedError
   end

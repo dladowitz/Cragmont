@@ -14,16 +14,18 @@ class RecurringJobSchedulerTest < ActiveSupport::TestCase
     end
   end
 
-  test "startup replaces legacy tasks once and preserves the five defaults" do
+  test "startup replaces legacy tasks once and preserves the six defaults" do
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true") do
       SolidQueue::RecurringTask.from_configuration(JobSchedule::CHECKOUT,
         class: "PaypalCheckoutReconciliationJob", schedule: "every minute").save!
       RecurringJobScheduler.sync_all
       tasks = SolidQueue::RecurringTask.dynamic.index_by(&:key)
-      assert_equal 6, tasks.size
+      assert_equal 7, tasks.size
       assert_empty SolidQueue::RecurringTask.static
       start = Time.utc(2026, 12, 1, 23, 58)
       midnight = start + 2.minutes
+      assert_equal midnight, tasks.fetch("check_database_storage").next_time_after(start)
+      assert_equal midnight + 1.hour, tasks.fetch("check_database_storage").next_time_after(midnight)
       assert_equal midnight + 12.minutes, tasks.fetch("clear_solid_queue_finished_jobs").next_time_after(start)
       assert_equal midnight + 4.hours, tasks.fetch("refresh_album_covers").next_time_after(start)
       assert_equal midnight, tasks.fetch("sync_club_calendar").next_time_after(start)
@@ -78,18 +80,18 @@ class RecurringJobSchedulerTest < ActiveSupport::TestCase
         scheduler = SolidQueue::Scheduler::RecurringSchedule.new([], dynamic_tasks_enabled: true)
         begin
           scheduler.schedule_tasks
-          assert_equal 6, scheduler.scheduled_tasks.size
+          assert_equal 7, scheduler.scheduled_tasks.size
           checkout = JobSchedule.for(JobSchedule::CHECKOUT)
           checkout.update!(interval: "10m")
           RecurringJobScheduler.sync(checkout.key)
           scheduler.reschedule_dynamic_tasks
-          assert_equal 5, scheduler.scheduled_tasks.size
+          assert_equal 6, scheduler.scheduled_tasks.size
           assert_not_includes scheduler.task_keys, "#{checkout.key}_offset"
           assert_equal "*/10 * * * *", scheduler.configured_tasks.find { |t| t.key == checkout.key }.schedule
           checkout.update!(interval: "150s")
           RecurringJobScheduler.sync(checkout.key)
           scheduler.reschedule_dynamic_tasks
-          assert_equal 6, scheduler.scheduled_tasks.size
+          assert_equal 7, scheduler.scheduled_tasks.size
           JobSchedule.all.each { |row| row.update!(enabled: false) }
           RecurringJobScheduler.sync_all
           scheduler.reschedule_dynamic_tasks

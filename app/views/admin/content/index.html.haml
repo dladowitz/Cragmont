@@ -7,7 +7,7 @@
       %p.muted Pick the content you want to update.
 
   .content-action-list
-    - if current_user.super_admin?
+    - if current_user.site_admin_access?
       = ui_link "Edit What to Expect on a Camping Trip", edit_admin_content_page_path("what_to_expect"), variant: :secondary
       = ui_link "Edit What to Expect on a Day Trip", edit_admin_content_page_path("day_trip_what_to_expect"), variant: :secondary
       = ui_link "Edit How to Think About Safety page", edit_admin_content_page_path("how_to_think_about_safety"), variant: :secondary

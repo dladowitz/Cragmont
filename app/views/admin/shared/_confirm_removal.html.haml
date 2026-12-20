@@ -1,0 +1,16 @@
+- impact = local_assigns[:self_removal]
+%div{data: {controller: "modal"}}
+  = ui_button label, class: "removal-trigger", variant: :danger_secondary, type: "button", aria: {label: action, haspopup: "dialog", controls: id}, data: {action: "modal#open"}
+  %dialog.confirmation-modal.admin-confirmation{id: id, aria: {labelledby: "#{id}-title", describedby: [("#{id}-warning" if impact), "#{id}-message", ("#{id}-impact" if impact)].compact.join(" ")}, data: {modal_target: "dialog", action: "click->modal#closeOnBackdrop"}}
+    .confirmation-modal-content
+      %h2{id: "#{id}-title"}= title
+      - if impact
+        %p.self-removal-warning{id: "#{id}-warning"} You may lose access to this page.
+      %p{id: "#{id}-message"}= message
+      - if impact
+        %div{id: "#{id}-impact"}
+          = render "admin/sensitive_admins/caution", heading: "You could lose access to many admin tools", message: "#{impact} Your other roles will stay the same."
+      = form_with url: url, method: :delete do |form|
+        = ui_actions(kind: :form) do
+          = ui_button "Cancel", variant: :secondary, type: "button", autofocus: true, data: {action: "modal#close"}
+          = ui_submit form, (impact ? "Remove myself" : label), variant: :danger, data: {turbo_submits_with: "Removing…"}

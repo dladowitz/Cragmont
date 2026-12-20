@@ -1,12 +1,23 @@
 class Admin::PaymentProvidersController < Admin::BaseController
+  def individual
+    authorize User, :manage_payment_provider?
+    @users = User.order(:first_name, :last_name, :id).select(:id, :first_name, :last_name, :email)
+    @participant = User.find(params[:user_id]) if params[:user_id].present?
+  end
+
   def update_default
-    change_provider(authorize(SiteSetting.current, :update?), admin_payment_settings_path)
+    change_provider(authorize(SiteSetting.current, :update_payment_provider?), admin_payment_settings_path)
   end
 
   def update_user
+    authorize User, :manage_payment_provider?
     user = User.find(params[:user_id])
-    authorize user, :manage_payment_provider?
-    change_provider(user, admin_user_path(user))
+    path = if params[:individual] || !policy(user).show?
+      admin_individual_payment_settings_path(user_id: user.id)
+    else
+      admin_user_path(user)
+    end
+    change_provider(user, path)
   end
 
   private

@@ -1,0 +1,38 @@
+= render "admin/shared/header", title: "Permissions"
+%main.permissions
+  = ui_panel do
+    %h2 Permissions
+    %p Compare what each role can do on its own. People with multiple roles get the combined permissions. A dash means the role alone doesn’t grant access.
+    %p Super Admins can use every admin tool. Only they can edit or delete profiles with sensitive roles. Technical Admins and Super Admins can add Technical Admins and change individual payment settings.
+    %p A Site Admin can add the first Super Admin and the first Technical Admin when each respective roster is empty. Only Super Admins can add more Super Admins or remove one. At least one must remain. Technical Admins and Super Admins can also remove Technical Admins.
+    %p
+      Only Super Admins can add or remove the Finance Admin role under
+      = link_to "Sensitive Admins", admin_sensitive_admins_path(anchor: "financial")
+  - Admin::PermissionsHelper::TASKS.each do |group, rows|
+    = ui_panel do
+      %h3{id: group.parameterize}= group
+      %table.admin-record-table{role: "table", aria: {labelledby: group.parameterize}}
+        %thead
+          %tr
+            %th{scope: "col"} Task
+            - Admin::PermissionsHelper::ROLE_LABELS.each do |label|
+              %th{scope: "col"}= label
+        %tbody
+          - rows.each do |task, *grants|
+            %tr
+              %td.admin-record-title{role: "rowheader"}= task
+              - grants.each_with_index do |grant, index|
+                %td{role: "cell", "data-label" => Admin::PermissionsHelper::ROLE_LABELS.fetch(index)}
+                  - if grant
+                    = grant
+                  - else
+                    %span.muted{aria: {hidden: "true"}} —
+                    %span.visually-hidden No access
+      - if group == "Finances"
+        %p.muted Recording a manual reimbursement tracks a payment already made. Sending a payment requires payouts to be available.
+      - if group == "Backend"
+        %p.muted Job runs still depend on provider settings. Storage alerts go to Site Admins with email addresses when usage exceeds 75%, at most once per Pacific calendar day.
+  = ui_panel do
+    %h3 Campsite coordinators
+    %p A coordinator is assigned to a specific trip. They can edit that trip, manage its campsites, participants, camping payments and trip emails, and work on its trip report. They can’t reassign the coordinator or delete the trip through that assignment.
+    %p Coordinators can also view user profiles and the campsite reimbursement list, export that list, handle Help requests and edit How-To articles. A coordinator who also has Finance Admin access can add a campsite from a reimbursement request to their assigned trip.
