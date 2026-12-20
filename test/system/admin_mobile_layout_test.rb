@@ -169,11 +169,21 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     select "All reimbursements", from: "View Reimbursements"
     assert_current_path(/reimbursement_status(?:%5B%5D|\[\])=all/i)
     assert_selector "#campsite-reimbursement-#{campsites(:yosemite_b).id}"
-    find("#campsite-reimbursement-#{campsites(:yosemite_a).id}").click_button("Record External Reimbursement")
+    find("#campsite-reimbursement-#{campsites(:yosemite_a).id}").click_button("Record manual reimbursement")
     within "dialog[open]" do
+      assert_selector "h2", exact_text: "Record manual reimbursement"
+      assert_equal [
+        "This is for reimbursements done outside of the Cragmont website.",
+        "This is done when sending via PayPal or Venmo from a personal account."
+      ], find("h2 + p").text.lines.map(&:strip)
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
       [ 344, 390, 1440 ].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+        description = find("h2 + p").native.rect
+        site = find(".signup-modal-content > p").native.rect
+        details = find(".transaction-details-list").native.rect
+        assert_in_delta (width <= 760 ? 16 : 20), site.y - description.y - description.height, 1
+        assert_in_delta (width <= 760 ? 16 : 20), details.y - site.y - site.height, 1
         all("label .required-marker", count: 3).each do |marker|
           assert_equal "inline", marker.native.css_value("display")
         end
