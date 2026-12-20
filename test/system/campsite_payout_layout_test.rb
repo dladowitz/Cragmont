@@ -91,7 +91,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       assert_text PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE, count: 1
       [ 320, 760, 761, 1280, 1440 ].each do |width|
         resize(width)
-        record = reimbursement.find_button("Record External Reimbursement")
+        record = reimbursement.find_button("Record manual reimbursement")
         assert_in_delta heading.native.rect.x, record.native.rect.x, 1
         assert_operator participants.native.rect.y + participants.native.rect.height, :<=, parking.native.rect.y
         assert_operator reimbursement.native.rect.y + reimbursement.native.rect.height, :<=, signup_mode.native.rect.y
@@ -117,7 +117,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
       end
 
-      reimbursement.click_button "Record External Reimbursement"
+      reimbursement.click_button "Record manual reimbursement"
       within("dialog[open]") { click_button "Cancel" }
       reimbursement.click_button "Failed", exact: true
       within "dialog[open]" do
@@ -294,7 +294,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         [ 360, 760, 1440 ].each do |width|
           resize(width)
           review = find("a.button.secondary", text: "Review & Send Reimbursement")
-          record = find("button.button.secondary", text: "Record External Reimbursement")
+          record = find("button.button.secondary", text: "Record manual reimbursement")
           assert_in_delta find("h4").native.rect.x, review.native.rect.x, 1
           assert_in_delta review.native.rect.x, record.native.rect.x, 1
           assert_in_delta review.native.rect.width, record.native.rect.width, 1
@@ -319,7 +319,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         [ 360, 760, 1440 ].each do |width|
           resize(width)
           review = find("a.button.secondary", text: "Review & Send Reimbursement")
-          record = find("button.button.secondary", text: "Record External Reimbursement")
+          record = find("button.button.secondary", text: "Record manual reimbursement")
           [ review, record ].each do |action|
             if width <= 760
               assert_operator action.native.rect.height, :>=, 44

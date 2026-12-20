@@ -220,7 +220,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#admin-campsite-#{unreimbursed_campsite.id} .campsite-fee-summary" do
       assert_select ".campsite-registration-fee-line", text: /\ARegistration cost:\s*\$25\z/
       assert_select ".campsite-reimbursement-line", text: /Reimbursed:\s*Not reimbursed/
-      assert_select "button.button.secondary", text: "Record External Reimbursement"
+      assert_select "button.button.secondary", text: "Record manual reimbursement"
       assert_select "form[action='#{record_registration_reimbursement_admin_trip_campsite_path(trips(:yosemite), unreimbursed_campsite)}'][method='post']" do
         assert_select "select[name='campsite[registration_reimbursed_by_id]']"
         assert_select "select[name='campsite[registration_reimbursement_method]']"

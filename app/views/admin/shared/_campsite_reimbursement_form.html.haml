@@ -3,10 +3,14 @@
   %dialog.signup-modal.campsite-registration-reimbursement-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
     .signup-modal-content
       %div
-        %h2 Record reimbursement
+        %h2= trigger_label
         %p
-          = campsite.campground.name
-          site #{campsite.site_number}
+          This is for reimbursements done outside of the Cragmont website.
+          %br
+          This is done when sending via PayPal or Venmo from a personal account.
+      %p
+        = campsite.campground.name
+        site #{campsite.site_number}
       %dl.details-list.transaction-details-list
         %div
           %dt Registered By
