@@ -63,7 +63,7 @@ gem "pundit", "~> 2.5"
 gem "prawn", "~> 2.5"
 
 # Collect card payments for trip signups.
-gem "stripe", "~> 21.1"
+gem "stripe", "~> 22.0"
 
 # Capture emails in non-production delivery environments.
 gem "letter_opener_web", "~> 3.0"
