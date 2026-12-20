@@ -6,9 +6,13 @@ class PaypalPayoutsClient < PaypalClient
     "SANDBOX_PHONE_UNAVAILABLE" => PHONE_SANDBOX_MESSAGE
   }.freeze
 
+  def self.payouts_flag_enabled?
+    ENV["PAYPAL_PAYOUTS_ENABLED"] == "true"
+  end
+
   def self.sending_enabled?
     configured? && (Rails.env.production? == (environment == "live")) &&
-      ENV["PAYPAL_PAYOUTS_ENABLED"] == "true" && ENV["PAYPAL_WEBHOOK_ID"].present?
+      payouts_flag_enabled? && ENV["PAYPAL_WEBHOOK_ID"].present?
   end
 
   def self.sandbox_warning(wallet, recipient_type, environment: self.environment)

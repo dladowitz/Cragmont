@@ -9,7 +9,7 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
     get admin_finances_url
 
     assert_response :success
-    assert_select ".admin-nav a[href='#{admin_finances_path}']", text: "Finances"
+    assert_select ".admin-nav summary", text: "Finances"
     assert_select "h2", "Finances"
     assert_select ".finance-action-list a[href='#{admin_campsite_reimbursements_path}']", text: "Campsite Reimbursements"
     assert_select ".finance-action-list button[disabled]", text: "Trip Profitability — Coming soon"
@@ -26,7 +26,7 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
       get admin_finances_url
 
       assert_response :success
-      assert_select ".admin-nav a[href='#{admin_finances_path}']", text: "Finances"
+      assert_select ".admin-nav summary", text: "Finances"
     end
   end
 
@@ -39,7 +39,7 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
     get admin_finances_url
 
     assert_response :success
-    assert_select ".admin-nav a[href='#{admin_finances_path}']", text: "Finances"
+    assert_select ".admin-nav summary", text: "Finances"
   end
 
   test "user without admin access cannot view the finances hub" do
@@ -52,14 +52,37 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Wow, that was a whipper. You do not have permission to access that page.", flash[:alert]
   end
 
-  test "only super admins can set processing fees independently" do
+  test "trip admins cannot open payment settings or reimbursement requests from Finances" do
+    assign_role(users(:sam), :trip_admin)
+    delete session_url
+    log_in_as(users(:sam))
     get admin_finances_path
+    assert_select ".admin-nav a[href=?]", admin_payment_settings_path, count: 0
+    assert_select ".admin-nav a[href=?]", admin_reimbursement_requests_path, count: 0
+    assert_select ".admin-nav a[href=?]", admin_campsite_reimbursements_path
+    get admin_payment_settings_path
+    assert_redirected_to root_path
+  end
+
+  test "finance admins can view payment settings without changing club defaults" do
+    assign_role(users(:sam), :finance_admin)
+    delete session_url
+    log_in_as(users(:sam))
+    get admin_payment_settings_path
+    assert_response :success
+    assert_select "h2", "Payment Settings"
+    assert_select "form[action=?]", admin_payment_provider_path, count: 0
+    assert_select "form[action=?]", admin_processing_fees_path, count: 0
+  end
+
+  test "only super admins can set processing fees independently" do
+    get admin_payment_settings_path
     assert_select "form[action=?] input[type=checkbox]", admin_processing_fees_path, count: 2
     settings = SiteSetting.current
     assert_not settings.charge_member_processing_fee?
     assert_not settings.charge_non_member_processing_fee?
     patch admin_processing_fees_path, params: { site_setting: { charge_member_processing_fee: "0", charge_non_member_processing_fee: "1" } }
-    assert_redirected_to admin_finances_path
+    assert_redirected_to admin_payment_settings_path
     assert settings.reload.charge_processing_fee_for?(users(:sam))
     assert_not settings.charge_processing_fee_for?(users(:alex))
     delete session_url

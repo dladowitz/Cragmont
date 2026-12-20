@@ -1446,3 +1446,18 @@ html:has(.how-to-enlarged[open]) { overflow: hidden; }
 @media (max-width: 760px) {
   #how-to-status .panel-header { flex-direction: column-reverse; align-items: flex-start; }
 }
+
+.job-schedule {
+  display: grid;
+  gap: 18px;
+  scroll-margin-top: 24px;
+}
+.job-schedule code { overflow-wrap: anywhere; }
+.job-schedule .checkbox-field { min-height: 44px; }
+@media (min-width: 800px) {
+  .job-schedule {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 32%);
+    align-items: center;
+    gap: 36px;
+  }
+}

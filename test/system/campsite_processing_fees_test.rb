@@ -11,7 +11,7 @@ class CampsiteProcessingFeesTest < ApplicationSystemTestCase
     open_signup
     assert_text "Waived because you’re a Cragmont member."
     assert_text "Total: $30.00"
-    visit admin_finances_path
+    visit admin_payment_settings_path
     check "site_setting_charge_member_processing_fee"
     click_button "Save processing fees"
     assert_text "Processing fees saved"

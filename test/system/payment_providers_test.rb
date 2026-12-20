@@ -9,7 +9,7 @@ class PaymentProvidersTest < ApplicationSystemTestCase
   test "super admins can set and clear a payment override on mobile and desktop" do
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true", PAYPAL_ADVANCED_CARDS_ENABLED: "true") do
       log_in_as(users(:alex))
-      visit admin_finances_path
+      visit admin_payment_settings_path
       assert_text "PayPal Sandbox is active"
       assert_no_selector ".paypal-options"
       assert_no_text RECONCILIATION_NOTE

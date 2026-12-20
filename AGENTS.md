@@ -22,6 +22,10 @@ In general make the verbage fun and engaging for rock climbers.
     - 'gh' for interactions with Github
      
 
+## Configuration privacy
+- Keep configuration checks presence-only. Never dump configuration, print credentials or secrets, or use prohibited configuration commands.
+- Only the super-admin Jobs page may display the Boolean states of `PAYPAL_CHECKOUT_ENABLED` and `PAYPAL_PAYOUTS_ENABLED`. Render fixed labels `true` and `false` only for those exact lowercase strings. Show `unset` for an absent variable and `invalid` for any other input. Never render raw values or accept arbitrary setting names. This exception does not authorize inspecting live settings or changing configuration.
+
 ## Validation
 - Run `rbenv exec ruby bin/rails test` before pushing code.
 - For focused changes, run the relevant targeted tests first, then the full suite before pushing.

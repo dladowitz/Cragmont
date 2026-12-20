@@ -23,10 +23,14 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "table.admin-trips-table"
     assert_select "h1.visually-hidden"
     assert_select ".admin-public-link", "Public View"
-    assert_select ".admin-nav a", text: "Trips"
-    assert_select ".admin-nav > a[href=?]", admin_users_path, text: "Users"
-    assert_select ".admin-nav details a[href=?]", admin_users_path, count: 0
-    assert_select ".admin-nav a[href='#{admin_content_path}']", text: "Content"
+    assert_select ".admin-nav > a", text: "Trips"
+    assert_select ".admin-nav > a[href=?]", admin_users_path, count: 0
+    assert_select ".admin-nav details", text: /Club/ do
+      assert_select "summary", text: "Club"
+      assert_select "a[href=?]", admin_trip_reports_path, text: "Trip Reports"
+      assert_select "a[href=?]", admin_users_path, text: "Users"
+    end
+    assert_select ".admin-nav a[href='#{admin_content_path}']", text: "Page Copy"
     assert_select ".admin-nav a", text: "Public View", count: 1
     assert_select ".admin-brand .site-name", text: /Cragmont/
     assert_select "#admin-nav-toggle[aria-label='Toggle admin navigation menu']"
@@ -89,7 +93,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "td", text: /Yosemite Valley Spring/, count: 0
     assert_select ".admin-nav a", text: "Campgrounds", count: 0
     assert_select ".admin-nav a", text: "Users", count: 0
-    assert_select ".admin-nav a", text: "Content", count: 0
+    assert_select ".admin-nav a", text: "Page Copy", count: 0
     assert_select ".admin-nav a", text: "Settings", count: 0
 
     get edit_admin_trip_url(trips(:jtree))

@@ -113,8 +113,12 @@ Rails.application.routes.draw do
     end
     root to: redirect("/admin/trips")
     get "content", to: "content#index", as: :content
+    get "finances/payment_settings", to: "finances#payment_settings", as: :payment_settings
     patch "finances/payment_provider", to: "payment_providers#update_default", as: :payment_provider
     patch "finances/processing_fees", to: "finances#update_processing_fees", as: :processing_fees
+    resources :jobs, only: %i[index update] do
+      post :run_now, on: :member
+    end
     get "finances", to: "finances#index", as: :finances
     get "analytics", to: "analytics#index", as: :analytics
     resources :reimbursement_requests, path: "finances/reimbursement_requests", only: %i[index edit update] do

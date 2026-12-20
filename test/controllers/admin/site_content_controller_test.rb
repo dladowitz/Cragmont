@@ -11,7 +11,7 @@ class Admin::SiteContentControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1.visually-hidden"
     assert_select "h2", "Edit Liability Warning"
-    assert_select "a[href='#{admin_content_path}']", text: "Back to Content"
+    assert_select "a[href='#{admin_content_path}']", text: "Back to Page Copy"
     assert_select "label[for='site_setting_liability_warning'] .required-marker", text: "*"
     assert_select "textarea[name='site_setting[liability_warning]'][required]", text: /Cragmont is not a teaching organization/
     assert_select "form[data-controller='markdown-preview']", count: 0
@@ -34,7 +34,7 @@ class Admin::SiteContentControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1.visually-hidden"
     assert_select "h2", "Edit Day Trip Safety Reminder"
-    assert_select "a[href='#{admin_content_path}']", text: "Back to Content"
+    assert_select "a[href='#{admin_content_path}']", text: "Back to Page Copy"
     assert_select "label[for='site_setting_day_trip_safety_reminder'] .required-marker", text: "*"
     assert_select "form[data-controller='markdown-preview'][data-markdown-preview-url-value='#{preview_admin_content_pages_path}']"
     assert_select "textarea[name='site_setting[day_trip_safety_reminder]'][required][data-markdown-preview-target='source']", text: /Climbing is dangerous/

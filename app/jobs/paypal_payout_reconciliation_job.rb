@@ -1,5 +1,9 @@
 class PaypalPayoutReconciliationJob < ApplicationJob
-  def perform
+  before_enqueue { throw :abort unless reconciliation_enabled?(arguments.first&.fetch(:manual, false)) }
+
+  def perform(manual: false)
+    return unless reconciliation_enabled?(manual)
+
     if PaypalPayoutsClient.configured?
       CampsiteReimbursementAttempt.automated.active.where(paypal_environment: PaypalPayoutsClient.environment).find_each do |attempt|
         if attempt.provider_batch_id || attempt.provider_item_id
@@ -13,5 +17,13 @@ class PaypalPayoutReconciliationJob < ApplicationJob
     CampsiteReimbursementNotice.where(delivered_at: nil).find_each do |notice|
       CampsiteReimbursementNoticeJob.perform_later(notice.id)
     end
+  end
+
+  private
+
+  def reconciliation_enabled?(manual)
+    return PaypalPayoutsClient.sending_enabled? if manual
+
+    PaypalPayoutsClient.payouts_flag_enabled? && JobSchedule.for(JobSchedule::PAYOUTS).enabled?
   end
 end

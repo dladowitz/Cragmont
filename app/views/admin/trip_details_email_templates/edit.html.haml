@@ -9,7 +9,7 @@
         Existing trip drafts and sent emails keep their own copies.
     = ui_actions do
       = ui_link "All templates", admin_trip_details_email_templates_path, variant: :secondary
-      = ui_link "Back to Content", admin_content_path, variant: :secondary
+      = ui_link "Back to Page Copy", admin_content_path, variant: :secondary
 
   = form_with model: [:admin, @template],
     url: admin_trip_details_email_template_path(@template),

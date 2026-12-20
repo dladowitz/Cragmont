@@ -74,7 +74,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     fallback = "New payments use Stripe even when PayPal is selected."
 
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "false") do
-      [ admin_finances_path, admin_user_path(@user) ].each do |path|
+      [ admin_payment_settings_path, admin_user_path(@user) ].each do |path|
         get path
         assert_response :success
         assert_select "p.warning-status", text: /#{Regexp.escape(warning)}/, count: 1 do
@@ -89,12 +89,12 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
 
   test "super admins set the default, finance can only edit overrides, and changes are recorded" do
     log_in_as(users(:alex))
-    get admin_finances_path
+    get admin_payment_settings_path
     assert_select "input#payment_provider_stripe[checked]"
     patch admin_payment_provider_path, params: { payment_provider: "paypal" }
     assert_response :bad_request
     patch admin_payment_provider_path, params: { payment_provider: "paypal", paypal_card_mode: "guest" }
-    assert_redirected_to admin_finances_path
+    assert_redirected_to admin_payment_settings_path
     assert_equal "paypal", SiteSetting.current.payment_provider
     assert_nil PaymentProviderChange.last.user_id
     patch admin_payment_provider_path, params: { payment_provider: "default" }

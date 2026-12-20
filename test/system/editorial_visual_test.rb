@@ -303,7 +303,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
       if width > 980
         nav = all(".admin-nav a, .admin-nav button, .admin-nav summary")
-        assert_selector ".admin-nav [aria-current=page]", text: "Trip Reports"
+        assert_selector ".admin-nav [aria-current=page]", text: "Trip Reports", visible: :all
         assert_in_delta brand.y + brand.height / 2.0, nav.first.native.rect.y + nav.first.native.rect.height / 2.0, 1
         assert_equal 1, nav.map { |link| link.native.rect.y }.uniq.size, "Navigation wraps at #{width}px"
       else
@@ -313,9 +313,9 @@ class EditorialVisualTest < ApplicationSystemTestCase
         find(".admin-nav-checkbox", visible: :all).send_keys(:space)
         assert_no_link "Settings"
         assert_button "Log out"
-        find(".admin-nav summary").send_keys(:return)
+        find(".admin-nav summary", text: "Club").send_keys(:return)
         assert_link "Campgrounds"
-        find(".admin-nav summary").send_keys(:escape)
+        find(".admin-nav summary", text: "Club").send_keys(:escape)
         assert_no_selector ".admin-nav details[open]"
         find(".admin-nav-checkbox", visible: :all).send_keys(:escape)
         assert_no_selector ".admin-nav"
