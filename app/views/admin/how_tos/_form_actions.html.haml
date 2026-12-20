@@ -1,3 +1,3 @@
 = ui_actions(kind: :form) do
   = ui_submit form, "Save article"
-  = ui_link "Cancel", admin_how_tos_path, variant: :secondary
+  = ui_link "Cancel", admin_how_tos_path(section: ("public" if @how_to.public_guide?)), variant: :secondary

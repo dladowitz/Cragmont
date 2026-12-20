@@ -1,4 +1,6 @@
 #how-to-status{data: { how_to_target: "status", published: @how_to.published?.to_s, version: @how_to.lock_version }}
+  - if @how_to.public_guide?
+    %p.eyebrow Public How-To
   .panel-header
     %h2= @how_to.persisted? ? "Edit article" : "New article"
     = ui_actions do

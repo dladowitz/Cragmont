@@ -6,14 +6,7 @@ class Admin::HowTosController < Admin::BaseController
   end
 
   def index
-    @how_tos = HowTo.order(updated_at: :desc)
-    query = params[:q].to_s.strip
-    if query.present?
-      term = "%#{HowTo.sanitize_sql_like(query)}%"
-      @how_tos = @how_tos.where(<<~SQL, term: term)
-        jsonb_path_query_array(content, '$.** ? (@.type() == "string")')::text ILIKE :term
-      SQL
-    end
+    @how_tos = guide_collection.search(params[:q].to_s)
     render partial: "results" if request.xhr?
   end
 
@@ -33,7 +26,7 @@ class Admin::HowTosController < Admin::BaseController
   end
 
   def new
-    @how_to = HowTo.new(content: { "steps" => [ {} ] })
+    @how_to = guide_collection.new(content: { "steps" => [ {} ] })
     render :edit
   end
 
@@ -41,7 +34,7 @@ class Admin::HowTosController < Admin::BaseController
   end
 
   def create
-    @how_to = HowTo.new
+    @how_to = guide_collection.new
     update
   end
 
@@ -80,6 +73,11 @@ class Admin::HowTosController < Admin::BaseController
   end
 
   private
+
+  def guide_collection
+    @public_guides = params[:section] == "public"
+    @public_guides ? HowTo.public_guides : HowTo.admin_guides
+  end
 
   def article_path
     @how_to.published? ? admin_how_to_path(@how_to) : preview_admin_how_to_path(@how_to)

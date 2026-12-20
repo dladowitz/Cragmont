@@ -1,0 +1,9 @@
+- audiences = Array(@content["permissions"])
+%strong#how-to-audience Applies to
+- if audiences.empty?
+  %p.muted Select Member, Non-member, or both before publishing.
+.how-to-role-options{role: "group", aria: { labelledby: "how-to-audience" }}
+  - HowTo::AUDIENCES.each do |audience|
+    %label.checkbox-field
+      %input{type: "checkbox", checked: audiences.include?(audience), disabled: true}
+      = audience

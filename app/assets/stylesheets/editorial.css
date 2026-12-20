@@ -1340,6 +1340,9 @@ table { max-width: 100%; }
 .card-input:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 main.how-tos { margin-inline: auto; max-width: 850px; overflow-wrap: anywhere; }
+.club-main.how-tos .report-filters .field { flex: 1 1 10rem; }
+.club-main.how-tos .report-filters input[type="search"] { width: 100%; }
+.club-main.how-tos .how-to-article > .actions:last-child { margin-block: 24px 0; }
 .how-to-article > .panel-header { gap: 8px; margin-bottom: 8px; }
 .how-to-article > .panel-header h2 { margin-bottom: 0; }
 .how-to-article > .actions { margin-bottom: 24px; }
@@ -1428,7 +1431,7 @@ html:has(.how-to-enlarged[open]) { overflow: hidden; }
 .how-to-note > strong + p.muted { margin: 4px 0 0; }
 .how-to-roles { min-width: 0; margin: 0; padding: 0; border: 0; }
 .how-to-roles legend { padding: 0; }
-.how-tos .how-to-step > h3,
+.how-tos .how-to-step > :is(h2, h3),
 .how-tos .admin-form label[for="how_to_title"],
 .how-tos .how-to-article > h3,
 .how-tos .how-to-roles legend,

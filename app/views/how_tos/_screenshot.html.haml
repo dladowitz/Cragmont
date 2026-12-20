@@ -1,4 +1,5 @@
-- path = image_admin_how_to_path(@how_to, step["image_id"]) if step["image_id"]
+- if step["image_id"]
+  - path = public_view ? image_how_to_path(@how_to, step["image_id"]) : image_admin_how_to_path(@how_to, step["image_id"])
 .how-to-viewer{data: { controller: "modal" }}
   %button.how-to-screenshot{type: "button", hidden: !path, aria: { label: "Enlarge screenshot for Step #{number}", haspopup: "dialog" }, data: { action: "modal#open" }}
     %img{src: path, alt: "Screenshot for Step #{number}", loading: "lazy"}

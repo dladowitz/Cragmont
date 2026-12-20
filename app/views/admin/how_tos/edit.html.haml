@@ -8,6 +8,8 @@
       %p Please reselect any new screenshots.
     = form_with model: [:admin, @how_to], class: "admin-form", multipart: true, data: { turbo: false } do |form|
       = render "form_actions", form: form
+      - if @how_to.public_guide? && @how_to.new_record?
+        = hidden_field_tag :section, "public"
       = form.hidden_field :version, value: @how_to.lock_version, data: { how_to_target: "version" }
       .field
         = required_label form, :title, "Article title"
@@ -15,12 +17,15 @@
       .how-to-note
         %fieldset.how-to-roles
           %legend
-            Permissions needed
+            = @how_to.public_guide? ? "Applies to" : "Permissions needed"
             %span{data: { how_to_target: "marker" }, hidden: !@how_to.published?}= required_marker
-          %p Roles allowed to do this work
-          %p.muted These checkboxes tell readers which roles can perform the task. They don’t change permissions on any page.
+          - if @how_to.public_guide?
+            %p.muted Choose one or both before publishing. Anyone can read published articles and see their screenshots without logging in.
+          - else
+            %p Roles allowed to do this work
+            %p.muted These checkboxes tell readers which roles can perform the task. They don’t change permissions on any page.
           .how-to-role-options
-            - HowTo::ROLES.each do |role|
+            - @how_to.role_options.each do |role|
               %label.checkbox-field
                 = check_box_tag "how_to[permissions][]", role, Array(@how_to.content["permissions"]).include?(role), id: "how_to_role_#{role.parameterize}", data: { how_to_target: "role", action: "change->how-to#requireRole" }
                 = role

@@ -3,7 +3,27 @@ class HowTo < ApplicationRecord
 
   ROLES = [ "Super admin", "Finance admin", "Trip admin", "Campsite coordinator" ].freeze
 
+  AUDIENCES = [ "Member", "Non-member" ].freeze
+
+  scope :admin_guides, -> { where(public_guide: false) }
+  scope :public_guides, -> { where(public_guide: true) }
+  scope :published_public, -> { public_guides.where(published: true) }
+
   validate :valid_permissions
+
+  def self.search(query)
+    articles = order(updated_at: :desc)
+    return articles if query.blank?
+
+    term = "%#{sanitize_sql_like(query.strip)}%"
+    articles.where(<<~SQL, term: term)
+      jsonb_path_query_array(content, '$.** ? (@.type() == "string")')::text ILIKE :term
+    SQL
+  end
+
+  def role_options
+    public_guide? ? AUDIENCES : ROLES
+  end
 
   def status
     published? ? "Published" : "Draft"
@@ -40,7 +60,7 @@ class HowTo < ApplicationRecord
     with_lock do
       data = content.deep_dup
       data["title"] = "Copy of #{data.fetch('title')}"
-      copy = self.class.create!(content: data, published: false)
+      copy = self.class.create!(content: data, published: false, public_guide: public_guide?)
       data.fetch("steps").each do |step|
         next unless step["image_id"]
 
@@ -66,11 +86,13 @@ class HowTo < ApplicationRecord
 
   def valid_permissions
     roles = content&.fetch("permissions", nil) || []
-    unless roles.is_a?(Array) && (roles - ROLES).empty?
+    unless roles.is_a?(Array) && (roles - role_options).empty?
       errors.add(:base, "Choose only the listed roles.")
       return
     end
-    errors.add(:base, "Save at least one role under Permissions needed before publishing.") if published? && roles.empty?
+    return unless published? && roles.empty?
+
+    errors.add(:base, public_guide? ? "Select Member, Non-member, or both before publishing." : "Save at least one role under Permissions needed before publishing.")
   end
 
   def discard_unused_images

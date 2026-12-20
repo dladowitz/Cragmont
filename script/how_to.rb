@@ -6,7 +6,7 @@ action, id, version, path = ARGV
 case action
 when "new", "revise"
   path = id if action == "new"
-  how_to = action == "new" ? HowTo.new : HowTo.find(id)
+  how_to = action == "new" ? HowTo.new : HowTo.admin_guides.find(id)
   source = Pathname(path).realpath
   data = YAML.safe_load_file(source, symbolize_names: true)
   steps = data.fetch(:steps).map do |step|
@@ -21,13 +21,13 @@ when "new", "revise"
   how_to.save_content!(title: data.fetch(:title), permissions: data[:permissions],
     steps: steps, version: action == "new" ? 0 : version)
 when "inspect"
-  how_to = HowTo.find(id)
+  how_to = HowTo.admin_guides.find(id)
   puts how_to.content.to_yaml
 when "publish"
-  how_to = HowTo.find(id)
+  how_to = HowTo.admin_guides.find(id)
   how_to.publish!(version: version)
 when "move-to-draft"
-  how_to = HowTo.find(id)
+  how_to = HowTo.admin_guides.find(id)
   how_to.move_to_draft!(version: version)
 else
   abort "Use new FILE, inspect ID, revise ID VERSION FILE publish ID VERSION or move-to-draft ID VERSION"
