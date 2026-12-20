@@ -33,7 +33,7 @@
                 %tr
                   %th{scope: "col"} Campground
                   %th{scope: "col"} Site Number
-                  %th{scope: "col"} Registered by
+                  %th{scope: "col"} Reserved by
                   %th{scope: "col"} Fees paid
                   %th{scope: "col"} Reimbursed
                   %th{scope: "col"} Reimbursed On
@@ -42,7 +42,7 @@
                   %tr{id: "campsite-reimbursement-#{campsite.id}", role: "row"}
                     %td.admin-record-title{role: "cell"}= campsite.campground.name
                     %td.admin-record-site{role: "cell", "data-label" => "Site"}= campsite.site_number
-                    %td{role: "cell", "data-label" => "Registered by"}= campsite.registered_by&.full_name || "None"
+                    %td{role: "cell", "data-label" => "Reserved by"}= campsite.registered_by&.full_name || "None"
                     %td{role: "cell", "data-label" => "Fees paid"}= format_cents(campsite.registration_fee_cents)
                     %td{role: "cell", "data-label" => "Reimbursed"}
                       .campsite-reimbursement-status

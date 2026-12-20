@@ -64,7 +64,8 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
     assert_select "table.campsite-reimbursement-table", count: 2
     assert_select "th", text: "Campground", count: 2
     assert_select "th", text: "Site Number", count: 2
-    assert_select "th", text: "Registered by", count: 2
+    assert_select "th[scope=col]", text: "Reserved by", count: 2
+    assert_select "td[data-label='Reserved by']", text: campsites(:yosemite_a).registered_by.full_name
     assert_select "th", text: "Fees paid", count: 2
     assert_select "th", text: "Reimbursed", count: 2
     assert_select "th", text: "Reimbursed On", count: 2

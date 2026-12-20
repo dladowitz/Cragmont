@@ -118,7 +118,10 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       end
 
       reimbursement.click_button "Record manual reimbursement"
-      within("dialog[open]") { click_button "Cancel" }
+      within "dialog[open]" do
+        assert_selector "dt", exact_text: "Reserved by"
+        click_button "Cancel"
+      end
       reimbursement.click_button "Failed", exact: true
       within "dialog[open]" do
         assert_text "VALIDATION_ERROR"

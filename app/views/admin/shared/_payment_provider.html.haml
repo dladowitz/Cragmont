@@ -26,7 +26,10 @@
     - if PaypalClient.environment == "sandbox"
       %p.muted PayPal Sandbox is active. PayPal checkouts use test funds.
   - else
-    %p.warning-status PayPal checkout is disabled or missing configuration. New payments use Stripe even when PayPal is selected.
+    %p.warning-status
+      PayPal checkout is disabled or missing a configuration (check environment variables).
+      %br
+      New payments use Stripe even when PayPal is selected.
   - if participant || policy(SiteSetting).update?
     = form_with url: (participant ? admin_user_payment_provider_path(participant) : admin_payment_provider_path), method: :patch, class: "admin-form", data: { controller: "payment-provider" } do
       %fieldset.radio-field.payout-wallet-options.checkout-options.provider-options{aria: { describedby: "provider-fees" }}
@@ -40,6 +43,8 @@
             %span= label
             - if (value == "default" ? default : value) == "stripe"
               %strong 2.9% + $0.30
+        %p.muted{hidden: selected != "paypal", data: { payment_provider_target: "reconciliation" }}
+          When PayPal checkout is enabled, saving PayPal as the provider enables one shared reconciliation job that checks pending orders and refunds every 2½ minutes.
       %fieldset.radio-field.payout-wallet-options.checkout-options.paypal-options{hidden: selected != "paypal", disabled: selected != "paypal", data: { payment_provider_target: "cards" }}
         %legend
           Card checkout
