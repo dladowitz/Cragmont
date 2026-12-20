@@ -17,6 +17,55 @@ class AdminMemoryTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "development previews the full storage layout without requesting a reading" do
+    visit admin_memory_path
+    [ 1440, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+      find("#upload-storage").evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+      within "#upload-storage" do
+        assert_text "Unavailable in development"
+        assert_text "5 GB"
+        assert_text "Staging and production share one Bucketeer bucket."
+        assert_selector ".memory-stats strong", text: "—", count: 3
+        assert_button "Refresh usage", disabled: true
+      end
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      assert_not page.evaluate_script("performance.getEntriesByType('resource').some(entry => entry.name.includes('/memory/upload_storage'))")
+      save_screenshot(Rails.root.join("tmp/screenshots/bucketeer-local-#{width}.png"))
+    end
+  end
+
+  test "shared bucket snapshots refresh independently and fit desktop and mobile" do
+    shared = BucketeerStorage.method(:hosted?)
+    original = BucketeerStorage.method(:measure)
+    BucketeerStorage.define_singleton_method(:measure) { nil }
+    BucketeerStorage.define_singleton_method(:hosted?) { true }
+    visit admin_memory_path
+    assert_text "Usage unavailable"
+    assert_text "Staging and production share one Bucketeer bucket. The usage shown here is the combined total for both environments."
+    assert_text "5 GB"
+    BucketeerStorage.define_singleton_method(:measure) do
+      { used: 1_250_000_000, remaining: 3_750_000_000, percent: 25, measured_at: Time.current.iso8601 }
+    end
+    [ 1440, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+      within "#upload-storage" do
+        click_button "Refresh usage"
+        assert_text "Measured"
+        assert_text "1.25 GB"
+        assert_text "3.75 GB"
+        assert_text "25.00%"
+      end
+      find("#upload-storage").evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      save_screenshot(Rails.root.join("tmp/screenshots/bucketeer-#{width}.png"))
+    end
+    assert_empty MemorySample.all
+  ensure
+    BucketeerStorage.define_singleton_method(:hosted?, shared) if shared
+    BucketeerStorage.define_singleton_method(:measure, original) if original
+  end
+
   test "monitoring starts off and history survives navigation, disabling and reloading" do
     assert_empty MemorySample.all
     assert_selector "select#hours option:checked", text: /Ongoing/, visible: :all
@@ -29,12 +78,12 @@ class AdminMemoryTest < ApplicationSystemTestCase
     assert_current_path admin_trips_path
     visit admin_memory_path
     assert_text "Monitoring enabled · ongoing."
-    assert_equal previous, find("[data-memory-target=total]").text
+    assert_selector "[data-memory-target=total]", exact_text: previous
     click_button "Disable monitoring"
     assert_text "Monitoring disabled. Last sample"
     page.refresh
     assert_button "Enable monitoring"
-    assert_equal previous, find("[data-memory-target=total]").text
+    assert_selector "[data-memory-target=total]", exact_text: previous
     assert_equal 1, MemorySample.count
   end
 

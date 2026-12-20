@@ -4,7 +4,7 @@ class SiteSettingPolicy < ApplicationPolicy
   end
 
   def update_payment_provider?
-    manage_backend?
+    platform_admin?
   end
 
   def update_processing_fees?

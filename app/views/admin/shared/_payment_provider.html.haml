@@ -1,3 +1,4 @@
+- editable = participant ? policy(participant).manage_payment_provider? : policy(SiteSetting).update_payment_provider?
 - settings = SiteSetting.current
 - default = settings.payment_provider
 - modes = PaymentProvider::CARD_MODES
@@ -21,7 +22,7 @@
   - if effective == "paypal"
     - methods = [modes[mode], ("PayPal wallet" if wallet_enabled), ("Venmo" if venmo_enabled)].compact
     %p.muted= "Checkout: #{methods.join(' + ')}"
-    - if mode == "advanced" && !PaypalCheckoutClient.advanced_cards? && !participant && !policy(SiteSetting).update_payment_provider?
+    - if mode == "advanced" && !PaypalCheckoutClient.advanced_cards? && !editable
       %p.warning-status Advanced Cards is disabled in this environment. Card checkout is unavailable.
   - if PaymentProvider.paypal_enabled?
     - if PaypalClient.environment == "sandbox"
@@ -31,11 +32,12 @@
       PayPal checkout is disabled or missing a configuration (check environment variables).
       %br
       New payments use Stripe even when PayPal is selected.
-  - if participant && !policy(participant).manage_payment_provider?
-    %p.muted= "Payment provider: #{options.fetch(selected)}"
-  - if !participant && policy(User).manage_payment_provider?
+  - unless editable
+    %p.muted= "#{participant ? 'Payment provider' : 'Club default'}: #{options.fetch(selected)}"
+    %p.muted Only Super Admins can change payment settings.
+  - if !participant && policy(User).individual_payment_settings?
     = ui_link "Individual payment settings", admin_individual_payment_settings_path, variant: :secondary
-  - if participant ? policy(participant).manage_payment_provider? : policy(SiteSetting).update_payment_provider?
+  - if editable
     = form_with url: (participant ? admin_user_payment_provider_path(participant) : admin_payment_provider_path), method: :patch, class: "admin-form", data: { controller: "payment-provider" } do
       = hidden_field_tag :individual, "1" if local_assigns[:individual]
       %fieldset.radio-field.payout-wallet-options.checkout-options.provider-options{aria: { describedby: "provider-fees" }}

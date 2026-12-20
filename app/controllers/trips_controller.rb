@@ -11,18 +11,14 @@ class TripsController < ApplicationController
     @trips = Trip.published_for_public.includes(:campsite_coordinator, :partner_company, :class_signups, :campsites)
   end
 
+  def public_past_trips
+    response.set_header("X-Robots-Tag", "noindex")
+    load_past_trips
+    render :past_trips
+  end
+
   def past_trips
-    archived_trips_scope = Trip.archived_for_public.includes(:campsite_coordinator, :partner_company, :class_signups, :campsites)
-
-    @archived_current_page = [ params[:archived_page].to_i, 1 ].max
-    @total_archived_trips = archived_trips_scope.count
-    @archived_total_pages = (@total_archived_trips.to_f / ARCHIVED_TRIPS_PER_PAGE).ceil
-    @archived_total_pages = 1 if @archived_total_pages.zero?
-    @archived_current_page = @archived_total_pages if @archived_current_page > @archived_total_pages
-
-    @archived_trips = archived_trips_scope
-      .offset((@archived_current_page - 1) * ARCHIVED_TRIPS_PER_PAGE)
-      .limit(ARCHIVED_TRIPS_PER_PAGE)
+    load_past_trips
   end
 
   def what_to_expect
@@ -71,6 +67,21 @@ class TripsController < ApplicationController
   end
 
   private
+
+  def load_past_trips
+    archived_trips_scope = Trip.archived_for_public
+    archived_trips_scope = archived_trips_scope.includes(:campsite_coordinator, :partner_company, :class_signups, :campsites) if user_signed_in?
+
+    @archived_current_page = [ params[:archived_page].to_i, 1 ].max
+    @total_archived_trips = archived_trips_scope.count
+    @archived_total_pages = (@total_archived_trips.to_f / ARCHIVED_TRIPS_PER_PAGE).ceil
+    @archived_total_pages = 1 if @archived_total_pages.zero?
+    @archived_current_page = @archived_total_pages if @archived_current_page > @archived_total_pages
+
+    @archived_trips = archived_trips_scope
+      .offset((@archived_current_page - 1) * ARCHIVED_TRIPS_PER_PAGE)
+      .limit(ARCHIVED_TRIPS_PER_PAGE)
+  end
 
   def set_trip
     @trip = Trip.visible_for_public.find(params[:id])

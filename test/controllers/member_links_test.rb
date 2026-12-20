@@ -9,8 +9,19 @@ class MemberLinksTest < ActionDispatch::IntegrationTest
       assert_equal "Tie in first: log in to see trips.", flash[:alert]
       assert_empty response.body
     end
+    trip = trips(:yosemite)
+    trip.update!(status: "archived")
     get past_trips_url
-    assert_redirected_to new_session_path(return_to: past_trips_path)
+    assert_response :success
+    assert_equal "noindex", response.headers["X-Robots-Tag"]
+    assert_select ".trip-card[href=?]", trip_path(trip), text: /Yosemite Valley Spring/
+    assert_select ".trip-card dt", text: /Participants|Sites|Open Spaces/, count: 0
+    assert_select ".archived-report-link", count: 0
+    assert_not_includes response.body, trip.description
+    assert_not_includes response.body, users(:alex).email
+    get trip_url(trip)
+    assert_redirected_to new_session_path(return_to: trip_path(trip))
+    trip.update!(status: "published")
     get trip_url(trips(:yosemite), complete_signup: "bogus")
     assert_redirected_to new_session_path(return_to: trip_path(trips(:yosemite)))
 

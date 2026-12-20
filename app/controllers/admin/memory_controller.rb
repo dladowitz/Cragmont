@@ -23,6 +23,13 @@ class Admin::MemoryController < Admin::BaseController
     redirect_to admin_memory_path(anchor: "storage"), notice: "Reference limit restored to 1 GB.", status: :see_other
   end
 
+  def upload_storage
+    authorize ProcessMemory, :show?
+    return head :not_found unless BucketeerStorage.hosted?
+
+    render json: BucketeerStorage.measure || { unavailable: true }
+  end
+
   def sample
     authorize ProcessMemory
     render json: MemoryRecording.snapshot

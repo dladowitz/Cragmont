@@ -44,9 +44,10 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     assert_select ".club-timeline", count: 0
   end
 
-  test "past trips has a members-only top-level page" do
+  test "past trips has a public top-level page" do
     get past_trips_url
-    assert_redirected_to new_session_path(return_to: past_trips_path)
+    assert_response :success
+    assert_select "h1", "Past Trips"
     log_in_as_member
     get past_trips_url
     assert_response :success

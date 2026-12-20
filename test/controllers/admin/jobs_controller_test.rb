@@ -76,7 +76,6 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "Finance notes reflect the configured interval and paused state" do
-    assign_role(users(:alex), :technical_admin)
     users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     schedule = JobSchedule.for(JobSchedule::CHECKOUT)

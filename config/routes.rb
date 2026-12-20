@@ -6,7 +6,7 @@ Rails.application.routes.draw do
   get "membership", to: "club#membership", as: :membership
   get "history", to: "club#history", as: :history
   get "join-the-list", to: "club#join_the_list", as: :join_the_list
-  get "past-trips", to: "trips#past_trips", as: :past_trips
+  get "past-trips", to: "trips#public_past_trips", as: :past_trips
   get "trip-reports", to: "club#trip_reports", as: :trip_reports
   get "trip-reports/:id", to: "trip_reports#show", as: :trip_report
   get "trip-reports/:id/photos/:photo_id", to: "trip_reports#photo", as: :photo_trip_report
@@ -136,6 +136,7 @@ Rails.application.routes.draw do
     patch "memory/disable", to: "memory_recordings#disable", as: :disable_memory
     patch "memory/limit", to: "memory#update_limit", as: :memory_limit
     delete "memory/limit", to: "memory#clear_limit"
+    get "memory/upload_storage", to: "memory#upload_storage", as: :memory_upload_storage, defaults: { format: :json }
     get "memory/sample", to: "memory#sample", as: :memory_sample, defaults: { format: :json }
     resources :reimbursement_requests, path: "finances/reimbursement_requests", only: %i[index edit update] do
       resource :campsite, only: %i[new create], controller: "reimbursement_request_campsites"

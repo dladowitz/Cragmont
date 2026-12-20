@@ -1,6 +1,25 @@
 require "application_system_test_case"
 
 class TripUiConsistencyTest < ApplicationSystemTestCase
+  test "visitors navigate the public archive while trip details require login" do
+    trip = trips(:yosemite)
+    trip.update!(status: "archived")
+    [ 1440, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 950, deviceScaleFactor: 1, mobile: width <= 760)
+      visit trips_path
+      find(".public-nav-toggle").click if has_css?(".public-nav-toggle", wait: 0)
+      find(".public-nav summary", text: "Trips", exact_text: true).click
+      click_link "Past Trips"
+      assert_current_path past_trips_path
+      assert_selector ".trip-card h2", text: trip.name
+      assert_fits_viewport
+      find(".trip-card[href='#{trip_path(trip)}']").click
+      assert_current_path new_session_path(return_to: trip_path(trip))
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "trip lists share card styling and every trip type keeps the same badge across pages" do
     visit new_session_path
     fill_in "Email", with: users(:alex).email

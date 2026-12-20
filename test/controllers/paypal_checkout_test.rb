@@ -88,7 +88,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "super admins set the default, finance needs technical access for overrides, and changes are recorded" do
+  test "only super admins set the default and individual overrides and changes are recorded" do
     users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     get admin_payment_settings_path
@@ -109,6 +109,10 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     patch admin_user_payment_provider_path(@user), params: { payment_provider: "stripe" }
     assert_nil @user.reload.payment_provider
     assign_role(finance, :technical_admin)
+    patch admin_user_payment_provider_path(@user), params: { payment_provider: "stripe" }, as: :json
+    assert_response :forbidden
+    assert_nil @user.reload.payment_provider
+    assign_role(finance, :platform_admin)
     patch admin_user_payment_provider_path(@user), params: { payment_provider: "stripe" }
     assert_equal "stripe", @user.reload.payment_provider
     assert_equal finance.id, PaymentProviderChange.last.actor_id

@@ -1,0 +1,25 @@
+= ui_panel do
+  - hosted = BucketeerStorage.hosted?
+  - connection = hosted ? {controller: "upload-storage", upload_storage_url_value: admin_memory_upload_storage_path} : {}
+  %section#upload-storage{data: connection}
+    %h3 Bucketeer storage
+    .sensitive-caution
+      %div
+        %strong Shared storage
+        %p Staging and production share one Bucketeer bucket. The usage shown here is the combined total for both environments.
+    .memory-stats
+      %div
+        %span Used
+        %strong{data: {upload_storage_target: "used"}} —
+      %div
+        %span Hobbyist plan limit
+        %strong= storage_size(BucketeerStorage::LIMIT)
+      %div
+        %span Percent used
+        %strong{data: {upload_storage_target: "percent"}} —
+      %div
+        %span{data: {upload_storage_target: "label"}} Remaining
+        %strong{data: {upload_storage_target: "remaining"}} —
+    %p.muted{aria: {live: "polite"}, data: {upload_storage_target: "status"}}= hosted ? "Checking usage…" : "Unavailable in development"
+    = ui_button "Refresh usage", type: "button", variant: :secondary, disabled: !hosted, data: {action: "upload-storage#refresh", upload_storage_target: "button"}
+    %p.muted In staging and production, this snapshot totals current files across the whole bucket when you open this page or refresh usage. It excludes earlier versions and unfinished uploads. Bucketeer’s daily average may differ.

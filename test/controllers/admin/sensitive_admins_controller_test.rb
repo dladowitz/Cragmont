@@ -198,21 +198,50 @@ class Admin::SensitiveAdminsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".admin-nav a[href=?]", admin_analytics_path
   end
 
-  test "technical payment settings do not expose fees or user management" do
+  test "technical admins can inspect providers but cannot change defaults overrides or fees" do
     assign_role(@sam, :technical_admin)
     log_in_as @sam
+    @alex.update!(payment_provider: "paypal", paypal_card_mode: "guest")
     get admin_payment_settings_path
     assert_select "a[href=?]", admin_individual_payment_settings_path
+    assert_select "p", text: "Club default: Stripe"
     assert_select "form[action=?]", admin_processing_fees_path, count: 0
-    patch admin_processing_fees_path, as: :json
-    assert_response :forbidden
-    patch admin_payment_provider_path, params: { payment_provider: "stripe" }
-    assert_redirected_to admin_payment_settings_path
+    assert_select "form[action=?]", admin_payment_provider_path, count: 0
     get admin_individual_payment_settings_path(user_id: @alex.id)
-    assert_select "form[action=?]", admin_user_payment_provider_path(@alex)
-    patch admin_user_payment_provider_path(@alex), params: { payment_provider: "stripe" }
-    assert_redirected_to admin_individual_payment_settings_path(user_id: @alex.id)
-    assert_equal "stripe", @alex.reload.payment_provider
+    assert_response :success
+    assert_select "p", text: "Payment provider: PayPal"
+    assert_select "form[action=?]", admin_user_payment_provider_path(@alex), count: 0
+    before = SiteSetting.current.attributes
+    assert_no_difference "PaymentProviderChange.count" do
+      patch admin_processing_fees_path, params: { site_setting: { charge_member_processing_fee: "1", charge_non_member_processing_fee: "1" } }, as: :json
+      assert_response :forbidden
+      patch admin_payment_provider_path, params: { payment_provider: "paypal", paypal_card_mode: "guest" }, as: :json
+      assert_response :forbidden
+      [ "default", "stripe", "paypal" ].each do |provider|
+        patch admin_user_payment_provider_path(@alex), params: { payment_provider: provider, individual: "1", paypal_card_mode: "guest", paypal_venmo_enabled: "1" }, as: :json
+        assert_response :forbidden
+      end
+    end
+    assert_equal before, SiteSetting.current.reload.attributes
+    assert_equal "paypal", @alex.reload.payment_provider
+    assert_not @alex.paypal_venmo_enabled?
+  end
+
+  test "technical role alone cannot waive campsite payments on addition or waitlist moves" do
+    assign_role(@sam, :technical_admin)
+    log_in_as @sam
+    trip = trips(:yosemite)
+    data = { campsite_signup: { campsite_id: campsites(:yosemite_a).id, user_id: @sam.id,
+      participant_account_status: "existing", waive_payment: "1", waived_reason_type: "other", waived_reason: "Test" } }
+    assert_no_difference [ "CampsiteSignup.count", "CampsiteSignupPayment.count" ] do
+      post admin_trip_campsite_signups_path(trip), params: data, as: :json
+      assert_response :forbidden
+      patch move_to_campsite_admin_trip_campsite_signup_path(trip, 1), params: data, as: :json
+      assert_response :forbidden
+    end
+    assign_role(@sam, :trip_admin)
+    assert TripPolicy.new(@sam, trip).manage_participants?
+    assert_not SiteSettingPolicy.new(@sam, SiteSetting).update_processing_fees?
   end
 
   test "finance has read only individual settings and cannot grant access" do
