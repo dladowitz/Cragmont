@@ -75,3 +75,10 @@
   .memory .memory-controls > *, .memory-entry > *, .memory-entry form, .memory-entry .button { width: 100%; }
 }
 .memory #upload-storage button { margin-block: 10px; }
+.memory-allowance { margin: 20px 0; }
+.memory-allowance [aria-live] { font-weight: 600; margin-bottom: 6px; }
+.memory-allowance .at-limit { color: var(--danger); }
+.memory-history { position: relative; }
+.memory-history span.at-limit { background: var(--danger); }
+.memory-history span b { z-index: 2; }
+.memory-limit { position: absolute; inset-inline: 0; border-top: 2px dashed var(--text); z-index: 1; pointer-events: none; }

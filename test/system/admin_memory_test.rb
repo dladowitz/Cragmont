@@ -142,6 +142,50 @@ class AdminMemoryTest < ApplicationSystemTestCase
     end
   end
 
+  test "live and saved readings retain their own dyno allowance, overages and process shares" do
+    assert_text "100% is the dyno’s RAM allowance"
+    assert_text "Sustained or severe overuse can lead to a restart."
+    page.execute_script <<~JS
+      const m = window.monitor
+      clearInterval(m.timer)
+      const now = Date.now()
+      window.samples = [256, 512, 768].map((used, i) => [now - (2-i)*30000, {
+        method: "pss_swap", quota_bytes: 512*1048576, dyno_bytes: used*1048576,
+        groups: {web: {count: 1, kib: 102400}}
+      }])
+      window.showSamples = n => m.loadLive({active: true, as_of: now, readings: window.samples.slice(0,n)})
+      window.showSamples(1)
+    JS
+    assert_text "50.0% · 256.0 MB below limit"
+    page.execute_script("window.showSamples(2)")
+    assert_text "100.0% · At limit"
+    page.execute_script("window.showSamples(3)")
+    assert_text "150.0% · 256.0 MB over limit"
+    assert_selector "[data-group=web] td", text: "100.0%"
+    assert_selector ".memory-history span.at-limit", count: 2
+    assert_text "Dashed line = 100% of RAM (512.0 MB)"
+    [ 1440, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+      find(".memory-allowance").evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      assert page.evaluate_script("document.querySelector('.memory-limit').getBoundingClientRect().width > 180")
+      save_screenshot(Rails.root.join("tmp/screenshots/quota-#{width}.png"))
+    end
+    start = 2.hours.ago
+    recording = MemoryRecording.create!(started_at: start, ends_at: start + 1.hour)
+    [ {}, { quota_bytes: 256.megabytes }, { quota_bytes: 512.megabytes, dyno_bytes: 768.megabytes } ].each_with_index do |fields, slot|
+      recording.memory_samples.create!(slot: slot, captured_at: start + slot.minutes,
+        reading: fields.merge(method: "pss", groups: { web: { kib: 131072, count: 1 } }))
+    end
+    visit admin_memory_recording_path(recording)
+    assert_text "150.0% · 256.0 MB over limit"
+    find("#reading-time option[value='1']", visible: :all).select_option
+    assert_text "Process estimate · 128.0 MB of 256.0 MB · 50.0%"
+    assert_text "Swap is unavailable"
+    find("#reading-time option[value='0']", visible: :all).select_option
+    assert_text "RAM allowance unavailable for this reading."
+  end
+
   test "sparse and full histories label the latest bar without overlap and expose every value" do
     page.execute_script("clearInterval(window.monitor.timer)")
     [ 1, 3, 60 ].each do |count|

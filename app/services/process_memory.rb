@@ -11,13 +11,21 @@ class ProcessMemory
   }.freeze
   class Unavailable < StandardError; end
 
-  def initialize(proc_root: "/proc", pid: Process.pid, platform: RUBY_PLATFORM)
+  def initialize(proc_root: "/proc", pid: Process.pid, platform: RUBY_PLATFORM, dyno: nil)
     @root = proc_root
     @pid = pid
     @platform = platform
+    @dyno = dyno || (DynoMemory.new if Rails.env.production? || Rails.env.staging?)
   end
 
   def sample
+    reading = process_sample
+    @dyno && @platform.include?("linux") ? reading.merge(@dyno.sample) : reading
+  end
+
+  private
+
+  def process_sample
     if @platform.include?("darwin")
       rss = IO.popen([ "/bin/ps", "-p", @pid.to_s, "-o", "rss=" ], err: File::NULL, &:read)
       return web_only(Integer(rss.strip, 10), :mac_rss)
@@ -45,8 +53,6 @@ class ProcessMemory
   rescue SystemCallError, ArgumentError
     raise Unavailable
   end
-
-  private
 
   # Linux records children per thread. Follow only this web process's descendants.
   def process_tree

@@ -50,6 +50,37 @@ class ProcessMemoryTest < ActiveSupport::TestCase
     assert_equal({ method: :linux_rss, groups: { web: { kib: 12345, count: 1 } }, skipped: 0 }, @reader.sample)
   end
 
+  test "v1 readings retain the allowance at capture time and reject unlimited values" do
+    process(100, 200)
+    FileUtils.mkdir_p("#{@root}/memory")
+    quota = "#{@root}/memory/memory.limit_in_bytes"
+    File.write(quota, 512.megabytes)
+    File.write("#{@root}/memory/memory.memsw.usage_in_bytes", 768.megabytes)
+    reader = ProcessMemory.new(proc_root: @root, pid: 100, platform: "linux", dyno: DynoMemory.new(root: @root))
+    first = reader.sample
+    assert_equal 768.megabytes, first[:dyno_bytes]
+    File.write(quota, 1.gigabyte)
+    assert_equal 1.gigabyte, reader.sample[:quota_bytes]
+    assert_equal 512.megabytes, first[:quota_bytes]
+    File.write(quota, 9223372036854771712)
+    assert_nil reader.sample[:quota_bytes]
+    assert_nil reader.sample[:dyno_bytes]
+  end
+
+  test "v2 includes swap exactly once and falls back when unavailable" do
+    reader = DynoMemory.new(root: @root)
+    assert_empty reader.sample
+    File.write("#{@root}/memory.max", 1.gigabyte)
+    File.write("#{@root}/memory.current", 500.megabytes)
+    assert_equal({ quota_bytes: 1.gigabyte }, reader.sample)
+    File.write("#{@root}/memory.swap.current", 250.megabytes)
+    assert_equal 750.megabytes, reader.sample[:dyno_bytes]
+    %w[max 0 -1 invalid].each do |value|
+      File.write("#{@root}/memory.max", value)
+      assert_empty reader.sample
+    end
+  end
+
   private
 
   def process(pid, pss, role: nil, children: [])

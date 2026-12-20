@@ -20,8 +20,8 @@ const mb = value => value == null ? "—" : (value / 1024).toFixed(1) + " MB"
 const share = value => value == null ? "—" : value.toFixed(1) + "%"
 
 export default class extends Controller {
-  static targets = ["enable", "disable", "recordingId", "status", "scope", "total", "typical", "count", "row", "ranking", "history", "readings", "picker"]
-  static values = { url: String, saved: Boolean }
+  static targets = ["quota", "legend", "enable", "disable", "recordingId", "status", "scope", "total", "typical", "count", "row", "ranking", "history", "readings", "picker"]
+  static values = { url: String, saved: Boolean, allowance: Number }
 
   connect() {
     this.samples = []
@@ -99,7 +99,9 @@ export default class extends Controller {
       groups[key] = { kib: group.kib, count: group.count }
     }
     if (!total) throw new Error()
-    return { time, groups, total, data }
+    const limit = Number.isSafeInteger(data.quota_bytes) && data.quota_bytes > 0 ? data.quota_bytes / 1024 : null
+    const dyno = Number.isSafeInteger(data.dyno_bytes) && data.dyno_bytes > 0 ? data.dyno_bytes / 1024 : null
+    return { time, groups, total, data, limit, dyno }
   }
 
   loadLive({active, id, hours, as_of: time, readings}) {
@@ -132,7 +134,7 @@ export default class extends Controller {
     }
     const options = this.saved.map((s, index) => {
       const time = new Date(s.time).toISOString().slice(11, 19)
-      return new Option(time + " UTC · " + mb(s.total), index)
+      return new Option(time + " UTC · " + mb(s.dyno ?? s.total) + (s.limit ? " · " + share(100 * (s.dyno ?? s.total) / s.limit) : ""), index)
     })
     this.pickerTarget.replaceChildren(...options.reverse())
     this.selectReading()
@@ -159,7 +161,22 @@ export default class extends Controller {
     this.scopeTarget.textContent = notes.join(" ")
   }
 
+  quotaText(sample) {
+    if (!sample && !this.savedValue && this.allowanceValue > 0) return "RAM allowance at page load · " + mb(this.allowanceValue / 1024)
+    if (!sample?.limit) return "RAM allowance unavailable for this reading."
+    const used = sample.dyno ?? sample.total
+    const delta = used - sample.limit
+    const amount = Math.abs(delta) < 102.4 ? "<0.1 MB" : mb(Math.abs(delta))
+    const state = delta === 0 ? "At limit" : delta > 0 ? amount + " over limit" : amount + " below limit"
+    const source = sample.dyno ? "Dyno including swap" : "Process estimate"
+    return source + " · " + mb(used) + " of " + mb(sample.limit) + " · " + share(100 * used / sample.limit) + " · " + state
+  }
+
   render(current, time) {
+    this.quotaTarget.textContent = this.quotaText(current)
+    const delta = current?.limit ? (current.dyno ?? current.total) - current.limit : null
+    this.quotaTarget.classList.toggle("at-limit", delta !== null && delta >= 0)
+
     if (!this.savedValue) this.samples = this.samples.filter(s => s.time > time - windowMs).slice(-60)
     this.totalTarget.textContent = mb(current?.total)
     this.typicalTarget.textContent = mb(median(this.samples.map(s => s.total)))
@@ -196,29 +213,50 @@ export default class extends Controller {
     const chart = this.historyTarget
     chart.replaceChildren()
     this.readingsTarget.replaceChildren()
-    const peak = Math.max(0, ...this.samples.map(s => s.total))
+    const values = this.samples.map(s => ({...s, usage: s.dyno ?? s.total}))
+    const peak = Math.max(0, ...values.map(s => s.usage))
+    const limits = new Set(values.map(s => s.limit))
+    const scale = Math.max(peak, ...values.map(s => s.limit || 0))
+    const notes = []
+    if (values.some(s => s.dyno)) notes.push("Dyno readings include cache and swap.")
+    if (values.some(s => !s.dyno)) notes.push("Where dyno totals are unavailable, bars use measured processes only.")
+    if (values.some(s => s.limit)) notes.push("Dashed line = 100% of RAM" + (limits.size === 1 ? " (" + mb(values[0].limit) + ")." : " at the time of each reading."))
+    if (values.some(s => !s.limit)) notes.push("No limit comparison for readings without a recorded allowance.")
+    this.legendTarget.textContent = notes.join(" ")
+
     chart.setAttribute("aria-label", peak ? "Total memory, peak " + mb(peak) : "No measurements")
     const columns = new Map()
-    for (const sample of this.samples) {
+    for (const sample of values) {
       const slot = this.savedValue
         ? Math.min(60, 1 + Math.floor(60 * (sample.time - this.started) / Math.max(1, this.ends - this.started)))
         : Math.max(1, 60 - Math.round((time - sample.time) / period))
-      if (!columns.has(slot) || columns.get(slot).total < sample.total) columns.set(slot, sample)
+      if (!columns.has(slot) || columns.get(slot).usage < sample.usage) columns.set(slot, sample)
       if (!this.savedValue) {
         const reading = document.createElement("li")
-        reading.textContent = new Date(sample.time).toLocaleTimeString() + " · " + mb(sample.total)
+        reading.textContent = new Date(sample.time).toLocaleTimeString() + " · " + mb(sample.usage) + " · " + this.quotaText(sample)
         this.readingsTarget.prepend(reading)
       }
     }
     for (const [slot, sample] of columns) {
       const bar = document.createElement("span")
       bar.style.gridColumn = slot
-      bar.style.height = 100 * sample.total / peak + "%"
+      bar.style.height = 100 * sample.usage / scale + "%"
+      if (sample.limit && sample.usage >= sample.limit) bar.classList.add("at-limit")
+
       const label = document.createElement("b")
-      label.textContent = mb(sample.total)
+      label.textContent = mb(sample.usage)
       bar.append(label)
-      bar.title = new Date(sample.time).toLocaleTimeString() + " · " + label.textContent
+      bar.title = new Date(sample.time).toLocaleTimeString() + " · " + label.textContent + " · " + this.quotaText(sample)
       chart.append(bar)
+    }
+    for (const [slot, sample] of columns) {
+      if (!sample.limit) continue
+      const line = document.createElement("i")
+      line.className = "memory-limit"
+      line.style.gridColumn = limits.size === 1 ? "1 / -1" : slot
+      line.style.bottom = 100 * sample.limit / scale + "%"
+      chart.prepend(line)
+      if (limits.size === 1) break
     }
     this.placeLabels()
   }
