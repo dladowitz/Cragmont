@@ -20,26 +20,7 @@
         .content-page-editor
           .content-page-editor-field
             = form.text_area :body, rows: 24, required: true, data: { markdown_preview_target: "source", action: "input->markdown-preview#queuePreview" }
-            %aside.markdown-formatting-guide{"aria-label" => "Markdown formatting reference"}
-              .markdown-formatting-heading
-                %h3 Markdown quick reference
-                = link_to "Full Markdown Reference", "https://www.markdownguide.org/extended-syntax/", target: "_blank", rel: "noopener"
-              %ul
-                %li
-                  %code ## Heading
-                  %span creates a section heading
-                %li
-                  %code **bold text**
-                  %span creates bold text
-                %li
-                  %code *italic text*
-                  %span creates italic text
-                %li
-                  %code - List item
-                  %span creates a bulleted list
-                %li
-                  %code [Link text](https://example.com)
-                  %span creates a link
+            = render "admin/shared/markdown_quick_reference"
           .content-page-preview-panel
             .content-page-preview-header
               %h3 Preview

@@ -89,6 +89,15 @@ Rails.application.routes.draw do
   end
 
   namespace :admin do
+    resources :how_tos, path: "how-to", except: :destroy do
+      member do
+        get :preview
+        post :publish
+        post :duplicate
+        post :move_to_draft
+        get "images/:image_id", action: :image, as: :image
+      end
+    end
     resources :trip_reports, except: :destroy do
       patch :publish, on: :member
       patch :hide, on: :member

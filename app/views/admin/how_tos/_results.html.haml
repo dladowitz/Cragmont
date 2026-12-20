@@ -1,0 +1,9 @@
+- @how_tos.each do |how_to|
+  %article.report-management-row
+    %div
+      %h3= link_to how_to_inline(how_to.content["title"]), how_to.published? ? admin_how_to_path(how_to) : preview_admin_how_to_path(how_to)
+      = ui_badge how_to.status, tone: how_to.published? ? :success : :draft
+    = ui_actions do
+      = ui_link "Edit", edit_admin_how_to_path(how_to), variant: :secondary
+- if @how_tos.empty?
+  %p= params[:q].present? ? "No articles match. Try a shorter search." : "No articles yet. Write the first one."

@@ -1,0 +1,45 @@
+- title = @how_to.persisted? ? "Edit article" : "New article"
+= render "admin/shared/header", title: title
+%main.how-tos{data: { controller: "how-to", action: "input->how-to#fitText" }}
+  = ui_panel do
+    = render "editor_status"
+    - if @how_to.errors.any?
+      %p{role: "alert"}= @how_to.errors.full_messages.to_sentence
+      %p Please reselect any new screenshots.
+    = form_with model: [:admin, @how_to], class: "admin-form", multipart: true, data: { turbo: false } do |form|
+      = render "form_actions", form: form
+      = form.hidden_field :version, value: @how_to.lock_version, data: { how_to_target: "version" }
+      .field
+        = required_label form, :title, "Article title"
+        = form.text_area :title, rows: 1, value: @how_to.content["title"], required: true
+      .how-to-note
+        %fieldset.how-to-roles
+          %legend
+            Permissions needed
+            %span{data: { how_to_target: "marker" }, hidden: !@how_to.published?}= required_marker
+          %p Roles allowed to do this work
+          %p.muted These checkboxes tell readers which roles can perform the task. They don’t change permissions on any page.
+          .how-to-role-options
+            - HowTo::ROLES.each do |role|
+              %label.checkbox-field
+                = check_box_tag "how_to[permissions][]", role, Array(@how_to.content["permissions"]).include?(role), id: "how_to_role_#{role.parameterize}", data: { how_to_target: "role", action: "change->how-to#requireRole" }
+                = role
+      .how-to-note
+        %strong Screenshots help with clarity
+        %p.muted Paste a screenshot into a step or choose a PNG or JPEG up to 8 MB and 20 megapixels. Remove personal information.
+      = render "admin/shared/markdown_quick_reference", introduction: "You can use Markdown for rich formatting in text fields."
+      %template{data: { how_to_target: "template" }}
+        = render "step", step: {}, index: "INDEX"
+      %div{data: { how_to_target: "list" }}
+        - @how_to.content["steps"].each_with_index do |step, index|
+          = render "step", step: step, index: index
+      = ui_button "Add step", variant: :secondary, type: "button", data: { action: "how-to#add" }
+      = render "form_actions", form: form
+    %dialog#how-to-remove-step.confirmation-modal{aria: { labelledby: "remove-step-title", describedby: "remove-step-details" }, data: { how_to_target: "removal", action: "close->how-to#finishRemoval" }}
+      .confirmation-modal-content
+        %h2#remove-step-title{data: { how_to_target: "removalTitle" }}
+        %p#remove-step-details This removes the instructions and any screenshot for this step. The change takes effect when you save the article.
+        %form{method: "dialog"}
+          = ui_actions(kind: :form) do
+            = ui_button "Cancel", variant: :secondary, type: "submit", value: "cancel", autofocus: true
+            = ui_button "Remove step", variant: :danger, type: "submit", value: "remove"

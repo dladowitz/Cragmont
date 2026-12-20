@@ -16,6 +16,7 @@
       = admin_navigation_link "Help", admin_help_requests_path
       - if policy(User).index?
         = admin_navigation_link "Users", admin_users_path
+      = admin_navigation_link "How-To", admin_how_tos_path
       - management = admin_management_links
       - if management.any?
         %details.public-nav-group{data: {navigation_target: "group"}}

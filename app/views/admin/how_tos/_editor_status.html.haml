@@ -1,0 +1,17 @@
+#how-to-status{data: { how_to_target: "status", published: @how_to.published?.to_s, version: @how_to.lock_version }}
+  .panel-header
+    %h2= @how_to.persisted? ? "Edit article" : "New article"
+    = ui_actions do
+      = ui_badge @how_to.status, tone: @how_to.published? ? :success : :draft
+      - if @how_to.published?
+        = ui_button "Set to draft", type: "button", variant: :secondary, data: { action: "how-to#saveAsDraft" }
+      - elsif @how_to.persisted?
+        = render "status_action", editor: true
+  %p{role: "status"}
+    - if @how_to.published?
+      Save article updates the published article immediately. Set to draft saves your edits and takes the article offline in one step.
+    - elsif @how_to.persisted?
+      Saving keeps this article in draft. Publish uses the last saved content and leaves your unsaved edits here.
+    - else
+      New articles start as drafts. Save the article before publishing.
+  #how-to-status-error{role: "alert"}

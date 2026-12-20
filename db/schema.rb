@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_053000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -409,6 +409,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_053000) do
     t.index ["reason"], name: "index_help_requests_on_reason"
     t.index ["status"], name: "index_help_requests_on_status"
     t.index ["user_id"], name: "index_help_requests_on_user_id"
+  end
+
+  create_table "how_to_images", force: :cascade do |t|
+    t.bigint "how_to_id", null: false
+    t.binary "png", null: false
+    t.index ["how_to_id"], name: "index_how_to_images_on_how_to_id"
+  end
+
+  create_table "how_tos", force: :cascade do |t|
+    t.jsonb "content", null: false
+    t.boolean "published", default: false, null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "partner_companies", force: :cascade do |t|
@@ -920,6 +934,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_053000) do
   add_foreign_key "help_request_replies", "help_requests"
   add_foreign_key "help_request_replies", "users"
   add_foreign_key "help_requests", "users"
+  add_foreign_key "how_to_images", "how_tos"
   add_foreign_key "payout_destinations", "users", on_delete: :cascade
   add_foreign_key "reimbursement_requests", "campgrounds"
   add_foreign_key "reimbursement_requests", "campsites", on_delete: :nullify

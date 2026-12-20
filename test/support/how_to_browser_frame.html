@@ -1,0 +1,41 @@
+<style>
+  :host { display:block; font: 16px Arial,sans-serif; color:#25282c; }
+  :host([wide]) { font-size:20px; }
+  .tabs, .tab, .toolbar, .address { display:flex; align-items:center; }
+  .tabs { background:#dbe3ef; padding:0 1em; height:2.65em; gap:.5em; }
+  .tabs i { width:.76em; height:.76em; border-radius:50%; box-shadow:inset 0 0 0 1px #0001; }
+  .tab { background:white; border-radius:.75em .75em 0 0; height:2.25em; align-self:end;
+    width:14em; margin:0 .35em 0 .85em; gap:.5em; padding:0 .8em; position:relative; }
+  .tab::before, .tab::after { content:""; position:absolute; bottom:0; width:.6em; height:.6em; }
+  .tab::before { left:-.6em; border-bottom-right-radius:100%; box-shadow:.25em .25em white; }
+  .tab::after { right:-.6em; border-bottom-left-radius:100%; box-shadow:-.25em .25em white; }
+  .tab img { width:1.1em; height:1.1em; }
+  .tab span { font-size:.86em; flex:1; }
+  .toolbar { padding:.42em .85em; gap:1.05em; background:white; border-bottom:1px solid #cdd2d8; }
+  .address { flex:1; gap:.55em; background:#edf2fa; border-radius:2em; height:2.3em; padding:0 .85em 0 .3em; }
+  .address span { font-size:1.12em; white-space:nowrap; flex:1; }
+  .address svg:first-child { background:white; border-radius:50%; padding:.24em; }
+  svg { width:1.12em; height:1.12em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+<div class="tabs">
+  <i style="background:#ff5f57"></i><i style="background:#ffbd2e"></i><i style="background:#28c840"></i>
+  <div class="tab">
+    <img src="/icon.svg" alt=""><span>Cragmont Climbing</span>
+    <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
+  </div>
+  <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>
+  <svg style="margin-left:auto" viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg>
+</div>
+<div class="toolbar">
+  <svg viewBox="0 0 24 24"><path d="M20 12H4l7-7M4 12l7 7"/></svg>
+  <svg style="opacity:.35" viewBox="0 0 24 24"><path d="M4 12h16l-7-7M20 12l-7 7"/></svg>
+  <svg viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0a8.2 8.2 0 1 0 0 5"/></svg>
+  <div class="address">
+    <svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+    <span></span>
+    <svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 1-5 5 1 7-6-3.4-6 3.4 1-7-5-5 7-1Z"/></svg>
+  </div>
+  <svg viewBox="0 0 24 24"><path d="M3 6h6a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4h-6a3 3 0 0 0-6 0H3v-5a3 3 0 0 0 0-6Z"/></svg>
+  <svg style="width:1.55em;height:1.55em" viewBox="0 0 24 24" stroke="none"><circle cx="12" cy="12" r="12" fill="#c7dbfa"/><path fill="#275fa9" d="M4 19q8-11 16 0a11 11 0 0 1-16 0"/><circle cx="12" cy="9" r="4" fill="#275fa9"/></svg>
+  <svg viewBox="0 0 24 24" style="stroke-width:4"><path d="M12 5v0m0 7v0m0 7v0"/></svg>
+</div>
