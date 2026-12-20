@@ -68,6 +68,25 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "disabled PayPal checkout explains the Stripe fallback for club and individual settings" do
+    log_in_as(users(:alex))
+    warning = "PayPal checkout is disabled or missing a configuration (check environment variables)."
+    fallback = "New payments use Stripe even when PayPal is selected."
+
+    with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "false") do
+      [ admin_finances_path, admin_user_path(@user) ].each do |path|
+        get path
+        assert_response :success
+        assert_select "p.warning-status", text: /#{Regexp.escape(warning)}/, count: 1 do
+          assert_select "br", count: 1 do |breaks|
+            assert_equal warning, breaks.first.previous_sibling.text.strip
+            assert_equal fallback, breaks.first.next_sibling.text.strip
+          end
+        end
+      end
+    end
+  end
+
   test "super admins set the default, finance can only edit overrides, and changes are recorded" do
     log_in_as(users(:alex))
     get admin_finances_path
@@ -358,6 +377,28 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a reconciliation queued before checkout is disabled skips pending orders" do
+    checkout do
+      PaypalCheckoutReconciliationJob.perform_later
+      ENV["PAYPAL_CHECKOUT_ENABLED"] = "false"
+      assert_no_enqueued_jobs do
+        perform_enqueued_jobs(only: PaypalCheckoutReconciliationJob)
+      end
+      assert @payment.reload.pending?
+    end
+  end
+
+  test "a queued reconciliation skips pending orders after the last PayPal assignment is removed" do
+    checkout do
+      PaypalCheckoutReconciliationJob.perform_later
+      @user.update!(payment_provider: nil)
+      assert_no_enqueued_jobs do
+        perform_enqueued_jobs(only: PaypalCheckoutReconciliationJob)
+      end
+      assert @payment.reload.pending?
+    end
+  end
+
   test "an abandoned checkout releases its spot without a capture" do
     checkout do
       travel 31.minutes do
@@ -377,6 +418,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
       post refund_admin_trip_transaction_path(@site.trip, @payment), params: { refund: { amount: "10.00", reason: "Adjustment" } }
       refund = @payment.refunds.sole
       assert refund.pending?
+      assert_no_enqueued_jobs { PaypalCheckoutReconciliationJob.perform_now }
       assert_equal 5000, @payment.reload.remaining_refundable_amount_cents
       assert_equal 5810, @payment.net_amount_cents
       2.times { PaypalRefundJob.perform_now(refund.id) }

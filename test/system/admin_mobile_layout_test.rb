@@ -172,6 +172,7 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     find("#campsite-reimbursement-#{campsites(:yosemite_a).id}").click_button("Record manual reimbursement")
     within "dialog[open]" do
       assert_selector "h2", exact_text: "Record manual reimbursement"
+      assert_selector "dt", exact_text: "Reserved by"
       assert_equal [
         "This is for reimbursements done outside of the Cragmont website.",
         "This is done when sending via PayPal or Venmo from a personal account."
