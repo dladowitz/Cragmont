@@ -3,7 +3,7 @@
 = render "admin/shared/header", title: "Memory / Storage"
 - editable = policy(ProcessMemory).manage?
 - url = @recording ? admin_memory_recording_path(@recording, format: :json) : admin_memory_sample_path
-%main.memory{data: {controller: "memory", action: "visibilitychange@document->memory#sync", memory_url_value: url, memory_saved_value: @recording.present?}}
+%main.memory{data: {controller: "memory", action: "visibilitychange@document->memory#sync", memory_url_value: url, memory_allowance_value: @allowance, memory_saved_value: @recording.present?}}
   = ui_panel do
     .memory-heading
       %h2= @recording ? "Memory recording" : "Memory / Storage"
@@ -37,16 +37,21 @@
         %p.muted You can view readings and recordings. Technical Admins and Super Admins can manage monitoring and storage limits.
     .memory-stats
       %div
-        %span= @recording ? "Selected total" : "Latest total"
+        %span= @recording ? "Selected process total" : "Latest process total"
         %strong{data: {memory_target: "total"}} —
       %div
-        %span Typical total
+        %span Typical process total
         %strong{data: {memory_target: "typical"}} —
       %div
         %span Samples
         %strong{data: {memory_target: "count"}} 0
+    .memory-allowance
+      %h3 Dyno memory
+      %p{data: {memory_target: "quota"}, aria: {live: "polite"}} RAM allowance unavailable for this reading.
+      %p.muted 100% is the dyno’s RAM allowance. On Heroku dynos that support swap, some memory can move to slower disk space, so total usage can exceed the allowance. This can slow the site. Sustained or severe overuse can lead to a restart.
     %figure
       %figcaption Measured memory over time
+      %p.muted{data: {memory_target: "legend"}}
       .memory-history{data: {memory_target: "history"}, role: "img", aria: {label: "Waiting for measurements"}}
       .memory-axis.muted
         %span= @recording ? "Start" : "30 min ago"
