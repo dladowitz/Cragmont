@@ -14,6 +14,10 @@ class ClubCalendarSync
     end
   end
 
+  def self.configured?
+    calendar_id.present? && OAUTH_KEYS.all? { |key| ENV[key].present? }
+  end
+
   def self.run
     id = calendar_id
     credentials = ENV.values_at(*OAUTH_KEYS)

@@ -8,21 +8,11 @@
     %label.admin-nav-toggle{for: "admin-nav-toggle"} Menu
     %nav.admin-nav{"aria-label" => "Admin navigation"}
       = admin_navigation_link "Trips", admin_trips_path
-      - if policy(TripReport).index?
-        = admin_navigation_link "Trip Reports", admin_trip_reports_path
-      = admin_navigation_link "Finances", admin_finances_path
-      - if policy(Trip).analytics?
-        = admin_navigation_link "Analytics", admin_analytics_path
-      = admin_navigation_link "Help", admin_help_requests_path
-      - if policy(User).index?
-        = admin_navigation_link "Users", admin_users_path
-      = admin_navigation_link "How-To", admin_how_tos_path
-      - management = admin_management_links
-      - if management.any?
+      - admin_navigation_groups.each do |group, links|
         %details.public-nav-group{data: {navigation_target: "group"}}
-          %summary Manage
+          %summary= group
           .public-nav-dropdown
-            - management.each do |label, path|
+            - links.each do |label, path|
               = admin_navigation_link label, path
       = link_to "Public View", root_path, class: "admin-public-link"
       = ui_button_to "Log out", session_path, method: :delete, variant: :secondary

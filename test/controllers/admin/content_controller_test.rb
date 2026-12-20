@@ -9,9 +9,9 @@ class Admin::ContentControllerTest < ActionDispatch::IntegrationTest
     get admin_content_url
 
     assert_response :success
-    assert_select "h1.visually-hidden"
-    assert_select ".admin-nav a[href='#{admin_content_path}']", text: "Content"
-    assert_select "h2", "Content for FAQs, Safety, Liability and Emails"
+    assert_select "h1.visually-hidden", "Page Copy"
+    assert_select ".admin-nav a[href='#{admin_content_path}']", text: "Page Copy"
+    assert_select "h2", "Page Copy"
     assert_select ".content-action-list a[href='#{edit_admin_content_page_path("what_to_expect")}']", text: "Edit What to Expect on a Camping Trip"
     assert_select ".content-action-list a[href='#{edit_admin_content_page_path("day_trip_what_to_expect")}']", text: "Edit What to Expect on a Day Trip"
     assert_select ".content-action-list a[href='#{edit_admin_content_page_path("how_to_think_about_safety")}']", text: "Edit How to Think About Safety page"
@@ -40,7 +40,7 @@ class Admin::ContentControllerTest < ActionDispatch::IntegrationTest
     get admin_content_url
 
     assert_response :success
-    assert_select ".admin-nav a[href='#{admin_content_path}']", text: "Content"
+    assert_select ".admin-nav a[href='#{admin_content_path}']", text: "Page Copy"
     assert_select ".content-action-list a[href='#{edit_admin_content_page_path("class_reminder")}']", text: "Edit Class Reminder"
     assert_select ".content-action-list a[href='#{edit_admin_content_page_path("what_to_expect")}']", count: 0
     assert_select ".content-action-list a[href='#{admin_trip_details_email_templates_path}']", count: 0

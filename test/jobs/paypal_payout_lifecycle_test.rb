@@ -258,6 +258,10 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
       fake_paypal(handler) do
         PaypalPayoutJob.perform_now(attempt.id)
         assert_equal "processing", attempt.reload.status
+        PaypalPayoutReconciliationJob.perform_later
+        ENV["PAYPAL_PAYOUTS_ENABLED"] = "false"
+        assert_no_enqueued_jobs { perform_enqueued_jobs(only: PaypalPayoutReconciliationJob) }
+        ENV["PAYPAL_PAYOUTS_ENABLED"] = "true"
         assert_enqueued_with(job: PaypalPayoutSyncJob, args: [ { attempt_id: attempt.id } ]) { PaypalPayoutReconciliationJob.perform_now }
         PaypalPayoutSyncJob.perform_now(attempt_id: attempt.id)
         assert_equal "held", attempt.reload.status

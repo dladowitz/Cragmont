@@ -44,7 +44,11 @@
             - if (value == "default" ? default : value) == "stripe"
               %strong 2.9% + $0.30
         %p.muted{hidden: selected != "paypal", data: { payment_provider_target: "reconciliation" }}
-          When PayPal checkout is enabled, saving PayPal as the provider enables one shared reconciliation job that checks pending orders and refunds every 2½ minutes.
+          - checkout = JobSchedule.for(JobSchedule::CHECKOUT)
+          - if checkout.enabled?
+            When PayPal checkout is enabled, saving PayPal as the provider enables one shared reconciliation job that checks pending orders and refunds every #{checkout.interval_label}.
+          - else
+            The shared PayPal reconciliation job is paused. Pending orders and refunds may need manual follow-up.
       %fieldset.radio-field.payout-wallet-options.checkout-options.paypal-options{hidden: selected != "paypal", disabled: selected != "paypal", data: { payment_provider_target: "cards" }}
         %legend
           Card checkout

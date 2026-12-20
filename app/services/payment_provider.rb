@@ -26,6 +26,11 @@ module PaymentProvider
     ENV["PAYPAL_CHECKOUT_ENABLED"] == "true"
   end
 
+  def self.paypal_selection
+    return :club if SiteSetting.current.payment_provider == "paypal"
+    :individual if User.exists?(payment_provider: "paypal")
+  end
+
   def self.paypal_enabled?
     paypal_checkout_flag_enabled? && PaypalCheckoutClient.configured? &&
       (Rails.env.production? == (PaypalCheckoutClient.environment == "live")) && ENV["PAYPAL_WEBHOOK_ID"].present?

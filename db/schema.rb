@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -425,6 +425,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_130000) do
     t.integer "lock_version", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "job_schedules", force: :cascade do |t|
+    t.string "key", null: false
+    t.boolean "enabled", default: true, null: false
+    t.string "interval", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_job_schedules_on_key", unique: true
   end
 
   create_table "partner_companies", force: :cascade do |t|

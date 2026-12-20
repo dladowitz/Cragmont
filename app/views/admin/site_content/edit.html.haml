@@ -1,4 +1,4 @@
-= render "admin/shared/header", title: "Content"
+= render "admin/shared/header", title: "Page Copy"
 
 = ui_panel do
   .panel-header
@@ -6,7 +6,7 @@
       %h2= "Edit #{@content_config.fetch(:title)}"
       %p.muted= @content_config.fetch(:description)
     = ui_actions do
-      = ui_link "Back to Content", admin_content_path, variant: :secondary
+      = ui_link "Back to Page Copy", admin_content_path, variant: :secondary
 
   - form_data = @content_config.fetch(:markdown) ? { controller: "markdown-preview", markdown_preview_url_value: preview_admin_content_pages_path } : {}
   = form_with model: @site_setting, url: admin_site_content_path(@content_key), method: :patch, class: "admin-form", data: form_data do |form|

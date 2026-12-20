@@ -6,6 +6,7 @@ class HowTosTest < ApplicationSystemTestCase
   test "write, illustrate, preview and publish from the admin menu" do
     log_in_as users(:alex)
     visit admin_trips_path
+    find(".admin-nav summary", text: "Support").click
     click_link "How-To"
     assert_field "Search articles and drafts"
     check_widths
@@ -54,7 +55,7 @@ class HowTosTest < ApplicationSystemTestCase
     end
     all(:button, "Save article", count: 2).last.click
     assert_button "Publish"
-    assert_selector ".admin-nav a[aria-current=location]", text: "How-To"
+    assert_selector ".admin-nav a[aria-current=location]", text: "How-To", visible: :all
     check_read_only_roles
     assert_selector ".how-to-step img", count: 2
     assert_equal "Check access", first(".how-to-step p").text
@@ -169,17 +170,19 @@ class HowTosTest < ApplicationSystemTestCase
       assert_selector ".admin-brand .admin-mode-label", text: "Admin"
       mobile = width <= 980
       find(".admin-nav-toggle").click if mobile
-      assert_selector ".admin-nav a[aria-current=page]", text: "How-To"
-      assert_selector ".admin-nav summary", text: "Manage"
+      assert_selector ".admin-nav a[aria-current=page]", text: "How-To", visible: :all
+      assert_selector ".admin-nav summary", text: "Club"
       assert_link "Public View"
       assert_button "Log out"
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Overflow at #{width}"
       unless mobile
         assert_equal 1, all(".admin-nav a, .admin-nav button, .admin-nav summary").map { |item| item.native.rect.y }.uniq.size
       end
-      find(".admin-nav summary").click
-      %w[Content Partners Campgrounds].each { |label| assert_link label }
-      find(".admin-nav summary").send_keys(:escape)
+      find(".admin-nav summary", text: "Club").click
+      assert_link "Users", href: admin_users_path
+      assert_link "Trip Reports", href: admin_trip_reports_path
+      [ "Page Copy", "Partners", "Campgrounds" ].each { |label| assert_link label }
+      find(".admin-nav summary", text: "Club").send_keys(:escape)
       find(".admin-nav-toggle").click if mobile
     end
   end

@@ -1,6 +1,6 @@
 class Admin::PaymentProvidersController < Admin::BaseController
   def update_default
-    change_provider(authorize(SiteSetting.current, :update?), admin_finances_path)
+    change_provider(authorize(SiteSetting.current, :update?), admin_payment_settings_path)
   end
 
   def update_user

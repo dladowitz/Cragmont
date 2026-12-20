@@ -15,6 +15,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1.visually-hidden"
     assert_select "h2", "User directory"
+    assert_select ".admin-nav details a[aria-current=page][href=?]", admin_users_path, text: "Users"
     assert_select "th", text: "Default Password"
     assert_select "a", text: "Alex Rivera"
     assert_select "tr", text: /Alex Rivera/ do
@@ -57,6 +58,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
 
   test "can view user details" do
     get admin_user_url(users(:alex))
+    assert_select ".admin-nav details a[aria-current=location][href=?]", admin_users_path, text: "Users"
 
     assert_response :success
     assert_select "h1.visually-hidden"

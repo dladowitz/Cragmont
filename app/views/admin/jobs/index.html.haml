@@ -1,0 +1,39 @@
+= render "admin/shared/header", title: "Jobs"
+
+= ui_panel do
+  %h2 Jobs
+  %p Change how often recurring jobs run. Saving a schedule affects future runs only. Run now queues a single run without saving changes, even when the schedule is paused.
+  - if Rails.env.development?
+    %p.muted Local schedules do not run automatically. Run now can start a real job.
+  - else
+    %p.muted The scheduler checks for changes every five seconds. Times are in UTC.
+
+- @schedules.each do |schedule|
+  - definition = schedule.definition
+  = ui_panel do
+    %section.job-schedule{id: schedule.key, aria: { labelledby: "#{schedule.key}_heading" }}
+      %div
+        %h3{id: "#{schedule.key}_heading"}= definition.fetch(:title)
+        %p= definition.fetch(:description)
+        - blocked = schedule.provider_block
+        - reason = blocked || ManualJobRun.new(schedule).unavailable_reason
+        - if [JobSchedule::CHECKOUT, JobSchedule::PAYOUTS].include?(schedule.key)
+          %p{class: schedule.enabled? && !blocked ? "muted" : "warning-status"}= automatic_job_status(schedule, blocked)
+          %p.muted
+            Environment variable
+            %code= paypal_switch_status(schedule)
+        %p.muted= "Default: #{schedule.default_label}"
+        - if reason && !blocked
+          %p.muted= "Run now unavailable. #{reason}"
+        = ui_button_to "Run now", run_now_admin_job_path(schedule.key), method: :post, variant: :secondary, disabled: reason.present?, data: { turbo_submits_with: "Queuing…" }
+      = form_with model: schedule, url: admin_job_path(schedule.key), method: :patch, namespace: schedule.key, class: "admin-form" do |form|
+        = form.label :enabled, class: "checkbox-field" do
+          = form.check_box :enabled
+          = schedule.key == JobSchedule::PAYOUTS ? "Enable when payouts are available" : "Enabled"
+        .field
+          = form.label :interval do
+            Run every
+            = required_marker
+          = form.select :interval, JobSchedule::INTERVALS.invert, {}, required: true
+        = ui_actions(kind: :form) do
+          = ui_submit_tag "Save schedule", variant: :primary

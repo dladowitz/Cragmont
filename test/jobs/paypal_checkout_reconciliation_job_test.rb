@@ -6,7 +6,7 @@ class PaypalCheckoutReconciliationJobTest < ActiveSupport::TestCase
 
   test "checkout runs every 150 seconds across hour boundaries" do
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true") do
-      each_schedule do |tasks|
+      with_schedule do |tasks|
         checkout = tasks.select { |task| task.class_name == "PaypalCheckoutReconciliationJob" }
         assert_equal 2, checkout.size
         checkout.each { |task| assert task.valid?, task.errors.full_messages.join(", ") }
@@ -24,9 +24,9 @@ class PaypalCheckoutReconciliationJobTest < ActiveSupport::TestCase
   test "disabled or unset checkout leaves only payout reconciliation scheduled for PayPal" do
     [ "false", nil ].each do |flag|
       with_paypal_env(PAYPAL_CHECKOUT_ENABLED: flag) do
-        each_schedule do |tasks|
+        with_schedule do |tasks|
           assert_not_includes tasks.map(&:class_name), "PaypalCheckoutReconciliationJob"
-          assert_equal "every 15 minutes", tasks.find { |task| task.class_name == "PaypalPayoutReconciliationJob" }.schedule
+          assert_equal "*/15 * * * *", tasks.find { |task| task.class_name == "PaypalPayoutReconciliationJob" }.schedule
         end
       end
     end
@@ -38,9 +38,9 @@ class PaypalCheckoutReconciliationJobTest < ActiveSupport::TestCase
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "true") do
       settings = SiteSetting.current
       user = users(:sam)
-      each_schedule do |tasks, index|
+      with_schedule do |tasks|
         task = tasks.find { |entry| entry.class_name == "PaypalCheckoutReconciliationJob" }
-        time = Time.utc(2026, 12, 1, 11, 55) + index.hours
+        time = Time.utc(2026, 12, 1, 11, 55)
         tick = -> { task.enqueue(at: time += 5.minutes) }
 
         assert_no_difference [ "SolidQueue::Job.count", "SolidQueue::RecurringExecution.count" ], &tick
@@ -62,13 +62,8 @@ class PaypalCheckoutReconciliationJobTest < ActiveSupport::TestCase
 
   private
 
-  def each_schedule
-    config = ActiveSupport::ConfigurationFile.parse(Rails.root.join("config/recurring.yml"))
-    %w[production staging].each_with_index do |environment, index|
-      tasks = config.fetch(environment).map do |key, options|
-        SolidQueue::RecurringTask.from_configuration(key, **options.symbolize_keys)
-      end
-      yield tasks, index
-    end
+  def with_schedule
+    RecurringJobScheduler.sync_all
+    yield SolidQueue::RecurringTask.dynamic.to_a
   end
 end

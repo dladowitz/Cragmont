@@ -13,7 +13,6 @@ class PaypalCheckoutReconciliationJob < ApplicationJob
   private
 
   def reconciliation_enabled?
-    PaymentProvider.paypal_checkout_flag_enabled? &&
-      (SiteSetting.current.payment_provider == "paypal" || User.exists?(payment_provider: "paypal"))
+    PaymentProvider.paypal_checkout_flag_enabled? && PaymentProvider.paypal_selection.present?
   end
 end
