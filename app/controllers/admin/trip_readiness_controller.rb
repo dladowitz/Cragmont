@@ -3,7 +3,7 @@ class Admin::TripReadinessController < Admin::BaseController
 
   def show
     authorize @trip, :show?
-    @checklist = TripReadinessChecklist.new(@trip, show_reimbursements: policy(CampsiteReimbursement).index?)
+    @checklist = TripReadinessChecklist.new(@trip, show_reimbursements: policy(@trip).view_campsite_reimbursements?)
     @categories = @checklist.readiness_categories
     @completed_count = @checklist.completed_count_for(@categories)
     @total_count = @checklist.total_count_for(@categories)
@@ -11,7 +11,7 @@ class Admin::TripReadinessController < Admin::BaseController
 
   def update
     authorize @trip, :update?
-    authorize CampsiteReimbursement, :index? if task_key == "all_campsites_reimbursed"
+    authorize @trip, :view_campsite_reimbursements? if task_key == "all_campsites_reimbursed"
 
     if @trip.deleted?
       respond_with_failure("Wow, that was a whipper. Restore this trip before changing readiness tasks.")
@@ -61,7 +61,7 @@ class Admin::TripReadinessController < Admin::BaseController
   end
 
   def readiness_response_payload(message:)
-    checklist = TripReadinessChecklist.new(@trip.reload, show_reimbursements: policy(CampsiteReimbursement).index?)
+    checklist = TripReadinessChecklist.new(@trip.reload, show_reimbursements: policy(@trip).view_campsite_reimbursements?)
     category = checklist.categories.find { |candidate| candidate.tasks.any? { |task| task.key == task_key } }
     task = category.tasks.find { |candidate| candidate.key == task_key }
 

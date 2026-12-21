@@ -193,6 +193,21 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
     end
   end
 
+  test "an assignment only grants reimbursement details for that trip" do
+    actor = users(:sam)
+    actor.roles = [ roles(:super_admin) ]
+    trips(:yosemite).update!(campsite_coordinator: actor)
+    log_in_as(actor)
+    get admin_trip_path(trips(:yosemite))
+    assert_select ".campsite-fee-summary .campsite-registration"
+    assert_select ".trip-reimbursement-summary"
+    assert_select ".admin-nav a[href=?]", admin_campsite_reimbursements_path, count: 0
+    get admin_trip_path(trips(:jtree))
+    assert_select ".trip-reimbursement-summary, .campsite-fee-summary", count: 0
+    get admin_campsite_reimbursements_path(format: :csv)
+    assert_response :forbidden
+  end
+
   test "finance access allows viewing and exporting even when assigned to a trip" do
     actor = users(:sam)
     actor.roles = [ roles(:trip_admin), roles(:finance_admin) ]

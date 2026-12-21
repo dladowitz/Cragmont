@@ -41,6 +41,10 @@ class TripPolicy < ApplicationPolicy
     global_trip_admin? || finance_admin? || assigned_campsite_coordinator?
   end
 
+  def view_campsite_reimbursements?
+    record.camping? && (global_finance_admin? || trip_admin? || assigned_campsite_coordinator?)
+  end
+
   def reimburse_campsites?
     record.camping? && !record.deleted? && global_finance_admin?
   end

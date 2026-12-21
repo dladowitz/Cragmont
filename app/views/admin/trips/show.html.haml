@@ -85,7 +85,7 @@
 = ui_panel(class: "trip-management-panel") do
   .trip-management-header
     %h2 Manage
-    - if @trip.camping? && policy(CampsiteReimbursement).index?
+    - if policy(@trip).view_campsite_reimbursements?
       .trip-reimbursement-summary
         %strong Campsite Fees Reimbursed:
         = ui_badge(("#{@reimbursed_campsites_count} of #{reimbursable_campsites_count}"), class: reimbursement_status_class)
@@ -408,7 +408,7 @@
                 - else
                   %p.muted No confirmed participants yet.
               = render "parking_spots", trip: @trip, campsite: campsite, assignment_signups: @parking_assignment_signups, read_only: @trip.deleted? || !policy(@trip).manage_participants?
-              - if policy(@trip).manage_payments? && policy(CampsiteReimbursement).index?
+              - if policy(@trip).view_campsite_reimbursements?
                 - reimbursement_title_id = "campsite-reimbursement-title-#{campsite.id}"
                 %section.campsite-fee-summary{aria: { labelledby: reimbursement_title_id }}
                   %h4{id: reimbursement_title_id} Campsite Registration & Reimbursements
