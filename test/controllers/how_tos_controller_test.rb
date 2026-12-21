@@ -43,6 +43,24 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "attachments remain behind article routes and an unavailable file fails closed" do
+    image = @guest.images.first
+    path = image_how_to_path(@guest, image)
+    png = image.png
+    StoreHowToImageJob.perform_now(image.id)
+    assert_nil image.reload.png
+    get path
+    assert_response :success
+    assert_equal png, response.body.b
+    assert_includes response.headers["Cache-Control"], "no-store"
+    image.screenshot.blob.delete
+    get path
+    assert_response :service_unavailable
+    @guest.move_to_draft!(version: @guest.lock_version)
+    get path
+    assert_response :not_found
+  end
+
   test "private, detached and mismatched screenshots are never served" do
     @member.move_to_draft!(version: @member.lock_version)
     [ @internal, @draft, @member ].each do |article|

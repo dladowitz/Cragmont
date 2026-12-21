@@ -36,6 +36,19 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "admin-only attachments stay private and keep their original image path" do
+    image = @how_to.images.first
+    png = image.png
+    StoreHowToImageJob.perform_now(image.id)
+    get @image
+    assert_redirected_to new_session_path
+    log_in_as users(:alex)
+    get @image
+    assert_response :success
+    assert_equal png, response.body.b
+    assert_includes response.headers["Cache-Control"], "no-store"
+  end
+
   test "anonymous and ordinary members cannot access articles or images" do
     2.times do
       [ admin_how_tos_path, preview_admin_how_to_path(@how_to), edit_admin_how_to_path(@how_to), @image ].each do |path|

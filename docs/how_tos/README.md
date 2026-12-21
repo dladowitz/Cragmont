@@ -84,3 +84,13 @@ The transaction checks transport integrity, validates the images and roles, assi
 Only on an explicit publication request, verify the selected local article ID, title, published status, roles, image count and lock version. Hold `HowToTransfer.pack([article])` in memory and compare it with the current locked record before sending. Never regenerate a reviewed article from an earlier YAML draft. Keep private bundles out of files, logs, terminal output, command arguments and Git.
 
 After deploying the importer, send the packed line and newline over private stdin to a non-TTY one-off process running `bin/rails runner script/import_how_tos.rb publish-one`. This mode supports a single illustrated admin article with one screenshot per step. It creates a published admin copy with new local IDs, checks the saved text, roles and all screenshot bytes, and returns only the verified ID and screenshot count. An exact retry is read-only. A conflicting title, draft or different content stops the transaction. Resolve conflicts in the admin editor.
+
+## Screenshot storage
+
+The public and admin image routes check article access before serving bytes. Keep using those routes in articles. Staging and production use the shared Bucketeer bucket with separate environment prefixes and random file names.
+
+Each new screenshot is initially saved with its article. After commit, Solid Queue uploads it to Active Storage, downloads it for a byte comparison and clears the temporary PNG only after verification. Failed uploads leave the database copy readable. Removing a screenshot schedules its file for deletion. Duplicating an article creates independent screenshots.
+
+After deploying, run `bin/rails how_to_images:backfill` in the target environment. It processes one screenshot at a time, verifies existing attachments on retries and retains every legacy PNG as a fallback. Rerun to confirm the verified count and zero failures. The original database space remains allocated in this phase.
+
+Before rolling back to a release without attachment support, pause article edits and let screenshot jobs finish. Run `bin/rails how_to_images:restore` on the attachment-aware release and confirm success before reverting. It restores missing database copies without removing any attachments.
