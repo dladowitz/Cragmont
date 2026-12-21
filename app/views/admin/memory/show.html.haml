@@ -49,10 +49,26 @@
       %h3 Dyno memory
       %p{data: {memory_target: "quota"}, aria: {live: "polite"}} RAM allowance unavailable for this reading.
       %p.muted 100% is the dyno’s RAM allowance. On Heroku dynos that support swap, some memory can move to slower disk space, so total usage can exceed the allowance. This can slow the site. Sustained or severe overuse can lead to a restart.
+    %h3= @recording ? "Selected interval" : "Latest interval"
+    %p.muted{data: {memory_target: "interval"}}
+    .memory-stats
+      - ["RAM", "Swap", "Net swap change", "Pages in / out", "Page requests", "Median response", "P95 response", "Median DB time", "P95 DB time"].each do |label|
+        %div
+          %span= label
+          %strong{data: {memory_target: "metric"}} —
+    %p.muted Times cover Rails processing for HTML GET requests since the previous sample, excluding this dashboard. Database time is the total query time per request. P95 is the time at or below which 95% of requests finished. With fewer than 20 requests it shows the slowest one.
+    %p.muted Pages in / out counts memory pages moved from and to swap when reported. Net change alone can hide movement in both directions. A dash means unavailable.
     %figure
       %figcaption Measured memory over time
       %p.muted{data: {memory_target: "legend"}}
       .memory-history{data: {memory_target: "history"}, role: "img", aria: {label: "Waiting for measurements"}}
+      - [["RAM used", "ram"], ["Swap used", "swap"], ["Pages in", "pswpin"], ["Pages out", "pswpout"], ["Response · P95", "response"], ["Database · P95", "database"]].each do |label, key|
+        .memory-track{data: {memory_target: "track", key: key}}
+          .memory-heading
+            %span= label
+            %small.muted
+          .memory-bars{role: "img", aria: {label: label}}
+      %p.muted The charts share a timeline. Each row shows its own peak per time slot. Peaks in the same slot may come from different readings.
       .memory-axis.muted
         %span= @recording ? "Start" : "30 min ago"
         %span= @recording ? "End" : "Latest"

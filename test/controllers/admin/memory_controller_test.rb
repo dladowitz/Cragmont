@@ -22,7 +22,7 @@ class Admin::MemoryControllerTest < ActionDispatch::IntegrationTest
     end
     assert response.parsed_body.fetch("active")
     data = response.parsed_body.fetch("readings").sole.last
-    assert_empty data.keys - %w[method groups skipped incomplete_tree roles_unavailable]
+    assert_empty data.keys - %w[method groups skipped incomplete_tree roles_unavailable process_ram_kib]
     assert_empty data.fetch("groups").keys - ProcessMemory::GROUPS.keys.map(&:to_s)
     data.fetch("groups").each_value do |entry|
       assert_equal %w[count kib], entry.keys.sort

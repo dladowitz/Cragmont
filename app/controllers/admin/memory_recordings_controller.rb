@@ -19,6 +19,7 @@ class Admin::MemoryRecordingsController < Admin::BaseController
     MemoryRecording.transaction do
       recording = MemoryRecording.active.lock.find_by(id: params[:recording_id])
       recording&.update!(stopped_at: Time.current)
+      PAGE_TIMINGS.stop if recording
     end
     redirect_to admin_memory_path, status: :see_other
   end

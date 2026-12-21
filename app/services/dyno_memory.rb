@@ -19,12 +19,29 @@ class DynoMemory
       total = resident + swap if resident && swap
     else
       total = bytes("memory/memory.memsw.usage_in_bytes")
+      resident = bytes("memory/memory.usage_in_bytes")
+      swap = total - resident if total && resident && total >= resident
     end
 
-    { quota_bytes: limit, dyno_bytes: total&.positive? ? total : nil }.compact
+    { quota_bytes: limit, dyno_bytes: total&.positive? ? total : nil,
+      ram_bytes: resident, swap_bytes: swap }.compact.merge(swap_counters)
   end
 
   private
+
+  def swap_counters
+    file = limit_file == "memory.max" ? "memory.stat" : "memory/memory.stat"
+    counters = {}
+    File.foreach(File.join(@root, file)) do |line|
+      key, value = line.split
+      next unless %w[pswpin pswpout].include?(key) && value&.match?(/\A\d+\z/)
+
+      counters[key.to_sym] = value.to_i
+    end
+    counters
+  rescue SystemCallError
+    {}
+  end
 
   def limit_file
     File.file?(File.join(@root, "memory.max")) ? "memory.max" : "memory/memory.limit_in_bytes"

@@ -82,3 +82,16 @@
 .memory-history span.at-limit { background: var(--danger); }
 .memory-history span b { z-index: 2; }
 .memory-limit { position: absolute; inset-inline: 0; border-top: 2px dashed var(--text); z-index: 1; pointer-events: none; }
+
+.memory-track { margin: 12px 0; }
+.memory-bars {
+  display: grid;
+  grid-template-columns: repeat(60, 1fr);
+  gap: 1px;
+  align-items: end;
+  height: 48px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.memory-bars span { grid-row: 1; background: var(--accent); min-height: 2px; }
+.memory [data-memory-target="metric"] { font-size: 1.2rem; overflow-wrap: anywhere; }

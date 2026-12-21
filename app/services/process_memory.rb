@@ -48,7 +48,8 @@ class ProcessMemory
       entry[:count] += 1
       entry[:kib] += values.fetch("Pss") + (include_swap ? values.fetch("SwapPss") : 0)
     end
-    { method: include_swap ? :pss_swap : :pss, groups: groups, skipped: pids.size - readings.size,
+    { process_ram_kib: readings.values.sum { |v| v.fetch("Pss") },
+      method: include_swap ? :pss_swap : :pss, groups: groups, skipped: pids.size - readings.size,
       incomplete_tree: !!@incomplete_tree, roles_unavailable: !!@roles_unavailable }
   rescue SystemCallError, ArgumentError
     raise Unavailable
