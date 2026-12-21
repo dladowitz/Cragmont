@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_235000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_073000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -420,7 +420,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_235000) do
 
   create_table "how_to_images", force: :cascade do |t|
     t.bigint "how_to_id", null: false
-    t.binary "png", null: false
+    t.binary "png"
     t.index ["how_to_id"], name: "index_how_to_images_on_how_to_id"
   end
 

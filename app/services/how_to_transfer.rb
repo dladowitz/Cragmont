@@ -13,8 +13,8 @@ class HowToTransfer
     raise Conflict unless steps.map { |s| s.fetch("image_id") }.uniq.size == steps.size && article.images.count == steps.size
 
     article.content.sort.to_h.merge("steps" => steps.map do |step|
-      image = article.images.find(step.fetch("image_id"))
-      { "text" => step.fetch("text"), "png" => Base64.strict_encode64(image.png) }
+      png = article.image_bytes(step.fetch("image_id"))
+      { "text" => step.fetch("text"), "png" => Base64.strict_encode64(png) }
     end)
   end
 

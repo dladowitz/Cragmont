@@ -79,7 +79,7 @@ class HowToPdf
     html = Nokogiri::HTML5.fragment(@helpers.how_to_prose(step.fetch("text")))
     runs = fragments(html)
     runs.pop while runs.last && runs.last[:text].blank?
-    png = @article.images.find(step["image_id"]).png if step["image_id"]
+    png = @article.image_bytes(step["image_id"]) if step["image_id"]
     width, height = image_size(png) if png
     # Start the first instructions under the title, even for an illustrated step.
     # Keep later steps together when they fit on a fresh page.

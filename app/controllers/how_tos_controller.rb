@@ -12,11 +12,11 @@ class HowTosController < ApplicationController
   end
 
   def image
-    image = @how_to.images.find(params[:image_id])
+    image = @how_to.images.select(:id).find(params[:image_id])
     raise ActiveRecord::RecordNotFound unless @content.fetch("steps").any? { |step| step["image_id"] == image.id }
 
     no_store
-    send_data image.png, type: "image/png", disposition: "inline"
+    send_data image.image_bytes, type: "image/png", disposition: "inline"
   end
 
   private

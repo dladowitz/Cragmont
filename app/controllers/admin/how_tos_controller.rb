@@ -24,7 +24,8 @@ class Admin::HowTosController < Admin::BaseController
   end
 
   def image
-    send_data @how_to.images.find(params[:image_id]).png, type: "image/png", disposition: "inline"
+    no_store
+    send_data @how_to.image_bytes(params[:image_id]), type: "image/png", disposition: "inline"
   end
 
   def new
@@ -62,7 +63,7 @@ class Admin::HowTosController < Admin::BaseController
   def duplicate
     copy = @how_to.duplicate_as_draft!
     redirect_to edit_admin_how_to_path(copy), notice: "On belay! Your draft copy is ready.", status: :see_other
-  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound, HowToImage::StorageError
     redirect_to article_path, alert: "Couldn’t copy the article and all its screenshots. No draft was created.", status: :see_other
   end
 

@@ -1,5 +1,5 @@
 class HowTo < ApplicationRecord
-  has_many :images, class_name: "HowToImage", dependent: :delete_all
+  has_many :images, class_name: "HowToImage", dependent: :destroy
 
   ROLES = [ "Super Admin", "Site Admin", "Finance admin", "Trip admin", "Technical admin", "Campsite coordinator" ].freeze
 
@@ -41,7 +41,7 @@ class HowTo < ApplicationRecord
   def save_content!(title:, permissions:, steps:, version:, set_to_draft: false)
     check_version!(version)
     instructions = steps.map do |step|
-      id = images.find(step[:image_id]).id if step[:image_id].present? && step[:remove] != "1"
+      id = images.select(:id).find(step[:image_id]).id if step[:image_id].present? && step[:remove] != "1"
       { "text" => step[:text].to_s.strip, "image_id" => id }
     end
     roles = Array(permissions).compact_blank.uniq
@@ -67,6 +67,11 @@ class HowTo < ApplicationRecord
     end
   end
 
+  def image_bytes(image_id)
+    # Skip the legacy binary column unless the attachment is unavailable.
+    images.select(:id).find(image_id).image_bytes
+  end
+
   def duplicate_as_draft!
     with_lock do
       data = content.deep_dup
@@ -75,8 +80,7 @@ class HowTo < ApplicationRecord
       data.fetch("steps").each do |step|
         next unless step["image_id"]
 
-        source = images.find(step["image_id"])
-        step["image_id"] = copy.images.create!(png: source.png).id
+        step["image_id"] = copy.images.create!(png: image_bytes(step["image_id"])).id
       end
       copy.update!(content: data)
       copy
@@ -108,7 +112,7 @@ class HowTo < ApplicationRecord
 
   def discard_unused_images
     ids = content["steps"].pluck("image_id").compact
-    images.where.not(id: ids).delete_all
+    images.where.not(id: ids).destroy_all
   end
 
   def check_version!(version)
