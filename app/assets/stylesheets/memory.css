@@ -106,3 +106,8 @@
   overflow-wrap: anywhere;
 }
 .memory-pages small { grid-column: 1 / -1; color: var(--muted); }
+
+#largest-tables { margin-block: 24px; }
+#largest-tables h4 { margin: 0; }
+#largest-tables tbody th { overflow-wrap: anywhere; text-transform: none; }
+#largest-tables tbody td:first-of-type { font-weight: 700; }

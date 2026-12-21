@@ -4,6 +4,7 @@ class Admin::MemoryController < Admin::BaseController
     @active = MemoryRecording.active.first
     @recordings = MemoryRecording.timed.with_storage_bytes.order(started_at: :desc).load
     @storage = DatabaseStorage.measure
+    @largest_tables = @storage.largest_tables
     @allowance = DynoMemory.new.allowance if Rails.env.production? || Rails.env.staging?
   end
 

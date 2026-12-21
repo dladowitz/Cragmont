@@ -82,13 +82,18 @@ class Admin::MemoryRecordingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#storage", text: /Essential-0/
     assert_select "#storage", text: /does not measure production usage/
     assert_select "#storage strong", text: "1 GB"
+    assert_select "#largest-tables p", text: /These tables use .*% of the database/
+    assert_select "#largest-tables tbody tr", count: 10 do
+      assert_select "th[scope=row]", count: 10
+      assert_select "td[data-label='Share of DB']", text: /%/, count: 10
+    end
     patch admin_memory_limit_path, params: { amount: "10", unit: "GB" }
     assert_equal 10_000_000_000, SiteSetting.current.database_limit_bytes
     follow_redirect!
     assert_select "#storage", text: /10 GB/
     patch admin_memory_limit_path, params: { amount: "-2", unit: "GiB" }
     assert_equal 10_000_000_000, SiteSetting.current.database_limit_bytes
-    assert_no_queries_match(/pg_database_size/) { get admin_memory_sample_path }
+    assert_no_queries_match(/pg_database_size|pg_stat_user_tables/) { get admin_memory_sample_path }
     delete admin_memory_limit_path
     assert_nil SiteSetting.current.database_limit_bytes
   end

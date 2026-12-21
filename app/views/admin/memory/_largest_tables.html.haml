@@ -1,0 +1,29 @@
+%section#largest-tables
+  %h4#largest-tables-title Top 10 tables by size
+  - if @largest_tables.nil?
+    %p.warning-status Table sizes are unavailable.
+  - elsif @largest_tables.empty?
+    %p.muted No application tables found.
+  - else
+    - if @storage.used&.positive? && @largest_tables.all? { |row| row["total_bytes"] }
+      - combined = @largest_tables.sum { |row| row["total_bytes"] }
+      %p= "These tables use #{compact_storage_size(combined)} (#{database_share(combined, @storage.used)} of the database)."
+    %p.muted Totals include data and indexes. Shares use the full database size, including PostgreSQL system storage.
+    %table.memory-table{aria: {labelledby: "largest-tables-title"}}
+      %thead
+        %tr
+          %th{scope: "col"} Table
+          %th{scope: "col"} Total
+          %th{scope: "col"} Data
+          %th{scope: "col"} Indexes
+          %th{scope: "col"} Share of DB
+      %tbody
+        - @largest_tables.each do |row|
+          - total = row.fetch("total_bytes")
+          - indexes = row.fetch("index_bytes")
+          %tr
+            %th{scope: "row"}= row["schema_name"] == "public" ? row["table_name"] : "#{row['schema_name']}.#{row['table_name']}"
+            %td{data: {label: "Total"}}= compact_storage_size(total)
+            %td{data: {label: "Data"}}= compact_storage_size(total && indexes && total - indexes)
+            %td{data: {label: "Indexes"}}= compact_storage_size(indexes)
+            %td{data: {label: "Share of DB"}}= database_share(total, @storage.used)

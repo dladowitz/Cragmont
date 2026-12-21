@@ -3,7 +3,13 @@ module Admin::MemoryHelper
     [ recording.started_at, recording.stopped_at || recording.ends_at ].map { |time| time.utc.strftime("%b %-d, %Y %H:%M:%S") }.join(" – ") + " UTC"
   end
 
-  def recording_storage_size(bytes)
+  def database_share(bytes, used)
+    return "—" unless bytes && used&.positive?
+
+    number_to_percentage(100.0 * bytes / used, precision: 2)
+  end
+
+  def compact_storage_size(bytes)
     return storage_size(bytes) unless bytes&.between?(1_000, 999_999)
 
     "#{number_with_precision(bytes.fdiv(1_000), precision: 2, strip_insignificant_zeros: true)} KB"

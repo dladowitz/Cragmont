@@ -15,6 +15,23 @@ class DatabaseStorage
     new(nil, nil, SiteSetting.current.database_limit_bytes)
   end
 
+  # Only the admin storage panel needs this breakdown. Use relation OIDs so
+  # tables with the same name in different schemas are measured separately.
+  def largest_tables
+    ApplicationRecord.connection.select_all(<<~SQL).to_a
+      SELECT t.schemaname AS schema_name, t.relname AS table_name,
+             pg_total_relation_size(t.relid) AS total_bytes,
+             pg_indexes_size(t.relid) AS index_bytes
+      FROM pg_stat_user_tables t
+      JOIN pg_class c ON c.oid = t.relid
+      WHERE c.relkind = 'r' AND c.relpersistence <> 't'
+      ORDER BY total_bytes DESC NULLS LAST, t.schemaname, t.relname
+      LIMIT 10
+    SQL
+  rescue ActiveRecord::StatementInvalid
+    nil
+  end
+
   def self.bytes(amount, unit)
     return unless UNITS.key?(unit) && amount.is_a?(String) && amount.match?(/\A\d{1,12}(?:\.\d{1,6})?\z/)
 
