@@ -50,10 +50,12 @@ class HowTo < ApplicationRecord
     invalid_content!("Add a title and instructions for each step.") if content["title"].blank? ||
       steps.empty? || content["steps"].any? { |step| step["text"].blank? }
 
-    uploads = steps.map do |step|
+    uploads = steps.map.with_index(1) do |step, number|
       next unless step[:upload].present?
 
-      HowToImage.encode(step[:upload]) || invalid_content!("Choose PNG or JPEG screenshots up to 8 MB and 20 megapixels each.")
+      HowToImage.encode(step[:upload]) || invalid_content!("Step #{number} needs a valid PNG or JPEG screenshot.")
+    rescue ArticleImage::LimitExceeded => error
+      invalid_content!("Step #{number}. #{error.message}")
     end
     transaction do
       save! if new_record?

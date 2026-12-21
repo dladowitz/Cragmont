@@ -439,6 +439,21 @@ body.trips-index-page .trips-index-panel > .panel-header { flex-wrap: wrap; }
 .report-crop-preview { aspect-ratio: 16 / 9; }
 .report-crop-preview img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--ui-radius); }
 .resource-list { margin: 0; padding: 0; list-style: none; }
+.resources-page .content-page-markdown img { display: block; max-width: 100%; height: auto; margin-block: 12px; }
+#article-image img { max-height: 24vh; max-width: 100%; margin-inline: auto; }
+#article-image [role="alert"] { color: var(--danger); }
+.resource-form .content-page-editor-field { min-width: 0; gap: 10px; }
+.resource-form .report-formatting, .resource-form #article-tip { margin: 0; }
+.resource-form .content-page-preview-header h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.resource-form .content-page-preview { margin: 0; overflow-wrap: anywhere; }
+.resource-form .content-page-preview:empty::before { content: "Your article will appear here."; color: var(--muted); }
+@media (min-width: 901px) {
+  .resource-form .content-page-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .resource-form .content-page-editor { grid-template-columns: minmax(0, 1fr); }
+  .resource-form .content-page-preview { min-height: 100px; }
+}
 .resource-entry { padding: 20px 0; border-top: 1px solid var(--line); }
 .resource-entry h2 { margin: 0 0 6px; font-size: 1.4rem; font-weight: 500; overflow-wrap: anywhere; }
 .resource-entry .report-meta { margin: 0; overflow-wrap: anywhere; }
@@ -514,8 +529,8 @@ body.trips-index-page .trips-index-panel > .panel-header { flex-wrap: wrap; }
 
 label, legend { font-weight: 500; }
 .required-marker { color: var(--danger); font-weight: 700; }
-.field :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
-input:not([type="submit"]):not([type="checkbox"]):not([type="radio"]),
+.field :is(input:not([type="checkbox"], [type="file"]):not([type="radio"]), select, textarea),
+input:not([type="submit"], [type="file"]):not([type="checkbox"]):not([type="radio"]),
 select, textarea {
   min-height: 48px;
   border-color: #7f9289;
@@ -1442,17 +1457,6 @@ html:has(.how-to-enlarged[open]) { overflow: hidden; }
   font-size: 1rem;
   font-weight: 400;
 }
-.how-tos .how-to-step input[type="file"] {
-  min-height: 44px;
-  width: 100%; padding: 0; border: 0; background: transparent;
-  font: inherit; color: var(--text); cursor: pointer;
-}
-.how-tos .how-to-step input[type="file"]::file-selector-button {
-  margin-right: 10px; border: 1px solid var(--accent); border-radius: var(--ui-radius);
-  background: transparent; color: var(--accent); font-family: inherit; cursor: pointer;
-}
-.how-tos .how-to-step input[type="file"]::file-selector-button:hover { background: #e7eee9; }
-.how-tos .how-to-step input[type="file"]::file-selector-button,
 .how-tos :is(.how-to-article, .admin-form, #how-to-status) .button {
   min-height: 44px;
   padding: 8px 12px;

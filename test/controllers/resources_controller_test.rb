@@ -13,6 +13,97 @@ class ResourcesControllerTest < ActionDispatch::IntegrationTest
     { resource: { kind: "link", category: "vendors", title: "Local gear shop", url: "https://gear.example.com" }.merge(overrides) }
   end
 
+  test "article preview respects author permissions and published link rules" do
+    post preview_resources_path, params: { body: "Hello" }
+    assert_redirected_to new_session_path(return_to: new_resource_path)
+    log_in_as @riley
+    post preview_resources_path(resource_id: @article.id), params: { body: "Hello" }, as: :json
+    assert_response :forbidden
+    log_in_as users(:sam)
+    assert_no_changes -> { @article.reload.body } do
+      post preview_resources_path(resource_id: @article.id), params: { body: "**Hello** [Club](https://example.org/path)" }
+      assert_response :success
+      assert_select "strong", "Hello"
+      assert_select "a[rel='noopener nofollow ugc'][target='_blank']", "Club"
+    end
+  end
+
+  test "uploads stay scoped to their editor until published and survive cleanup once attached" do
+    log_in_as users(:sam)
+    assert_enqueued_with(job: PurgeUnusedResourceImageJob) do
+      post image_resources_path(resource_id: @article.id), params: {
+        image: file_fixture_upload("how_tos/site.png", "image/png")
+      }
+    end
+    assert_response :success
+    ref = response.parsed_body.fetch("reference")
+    blob = ActiveStorage::Blob.find_by!(key: ResourceImages::PREFIX + ref)
+    body = "![](#{ref})\n\n![Remote](https://example.org/photo.jpg)"
+    log_in_as users(:alex)
+    post preview_resources_path, params: { body: body }
+    assert_select "img", count: 0
+    post resources_path, params: { resource: { title: "Copied", category: "news", kind: "article", body: body } }
+    assert_response :unprocessable_entity
+    assert_not Resource.exists?(title: "Copied")
+
+    log_in_as users(:sam)
+    patch resource_path(@article), params: { resource: { body: body } }
+    assert_redirected_to resource_category_path("training")
+    PurgeUnusedResourceImageJob.perform_now(blob.id)
+    assert_equal blob, @article.reload.images.blobs.sole
+    assert_equal "image/webp", blob.content_type
+    assert_equal body, @article.body
+    delete session_path
+    get resource_article_path("training", @article)
+    assert_select ".club-copy img", count: 1
+    assert_select ".club-copy img[alt=''][src=?]", rails_blob_path(blob, disposition: "inline")
+    log_in_as users(:sam)
+    patch resource_path(@article), params: { resource: { body: "Updated" } }
+    assert_redirected_to resource_category_path("training")
+    assert_empty @article.reload.images
+  end
+
+  test "image uploads enforce permissions and validate file contents" do
+    post image_resources_path
+    assert_response :redirect
+    log_in_as @riley
+    post image_resources_path, as: :json
+    assert_response :forbidden
+    log_in_as users(:alex)
+    assert_no_difference "ActiveStorage::Blob.count" do
+      post image_resources_path, params: { image: file_fixture_upload("help-note.txt", "image/png") }
+      assert_response :unprocessable_entity
+    end
+  end
+
+  test "resource images distinguish high resolution from large files" do
+    log_in_as users(:alex)
+    pixels = Vips::Image.black(6000, 4000).pngsave_buffer
+    assert_operator pixels.bytesize, :<, 8.megabytes
+    upload = Rack::Test::UploadedFile.new(StringIO.new(pixels), "image/png", true, original_filename: "large.png")
+    post image_resources_path, params: { image: upload }
+    assert_response :unprocessable_entity
+    message = response.parsed_body.fetch("error")
+    assert_includes message, "within the 8 MB limit"
+    assert_includes message, "resolution (6000 × 4000 pixels) exceeds 20 megapixels"
+    assert_includes message, "Reduce the width or height"
+
+    large_file = StringIO.new("a" * (8.megabytes + 1))
+    upload = Rack::Test::UploadedFile.new(large_file, "image/png", true, original_filename: "heavy.png")
+    post image_resources_path, params: { image: upload }
+    assert_response :unprocessable_entity
+    assert_includes response.parsed_body.fetch("error"), "file is over 8 MB"
+    assert_not_includes response.parsed_body.fetch("error"), "megapixels"
+  end
+
+  test "abandoned image uploads are purged" do
+    log_in_as users(:alex)
+    post image_resources_path, params: { image: file_fixture_upload("how_tos/site.png", "image/png") }
+    blob = ActiveStorage::Blob.find_by!(key: ResourceImages::PREFIX + response.parsed_body.fetch("reference"))
+    PurgeUnusedResourceImageJob.perform_now(blob.id)
+    assert_not ActiveStorage::Blob.exists?(blob.id)
+  end
+
   test "navigation has a Resources dropdown between Trips and Club" do
     get resource_category_path("training")
     assert_select "nav.public-nav > details", count: 3

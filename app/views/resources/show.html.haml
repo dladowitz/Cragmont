@@ -9,5 +9,5 @@
       By #{@resource.user.public_name} ·
       = time_tag @resource.created_at.to_date, @resource.created_at.to_date.to_fs(:long)
     .club-copy.content-page-markdown
-      = render_content_page_markdown(@resource.body, rel: Resource::LINK_REL)
+      = render_resource_article(@resource)
     = render "actions", resource: @resource

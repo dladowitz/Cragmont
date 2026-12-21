@@ -155,9 +155,11 @@ export default class extends Controller {
   preview(event) {
     const step = event.target.closest("section")
     const file = event.target.files[0]
-    const valid = !file || ["image/png", "image/jpeg"].includes(file.type)
-    event.target.setCustomValidity(valid ? "" : "Choose a PNG or JPEG screenshot.")
-    if (!valid) {
+    let error = ""
+    if (file && !["image/png", "image/jpeg"].includes(file.type)) error = "Choose a PNG or JPEG screenshot."
+    else if (file?.size > 8 * 1024 * 1024) error = "The file is over 8 MB. Compress it or choose a smaller file."
+    event.target.setCustomValidity(error)
+    if (error) {
       event.target.reportValidity()
       return
     }
