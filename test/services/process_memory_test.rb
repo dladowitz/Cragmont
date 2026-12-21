@@ -23,6 +23,7 @@ class ProcessMemoryTest < ActiveSupport::TestCase
 
     sample = @reader.sample
     assert_equal :pss_swap, sample[:method]
+    assert_equal 920, sample[:process_ram_kib]
     assert_equal 0, sample[:skipped]
     assert_equal({ web: 410, supervisor: 60, worker: 320, dispatcher: 90, scheduler: 80, other: 30 },
       sample[:groups].transform_values { |entry| entry[:kib] })
