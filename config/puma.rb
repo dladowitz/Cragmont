@@ -39,6 +39,8 @@ if ENV["SOLID_QUEUE_IN_PUMA"]
   require "active_support/core_ext/object/blank"
 
   plugin :solid_queue
+  # Compare threaded jobs on staging while production retains process isolation.
+  solid_queue_mode :async if ENV["RAILS_ENV"] == "staging"
 end
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.

@@ -21,7 +21,7 @@ const ms = value => value == null ? "—" : value.toLocaleString() + " ms"
 const share = value => value == null ? "—" : value.toFixed(1) + "%"
 
 export default class extends Controller {
-  static targets = ["metric", "interval", "track", "quota", "legend", "enable", "disable", "recordingId", "status", "scope", "total", "typical", "count", "row", "ranking", "history", "readings", "picker"]
+  static targets = ["pages", "slowest", "metric", "interval", "track", "quota", "legend", "enable", "disable", "recordingId", "status", "scope", "total", "typical", "count", "row", "ranking", "history", "readings", "picker"]
   static values = { url: String, saved: Boolean, allowance: Number }
 
   connect() {
@@ -135,6 +135,8 @@ export default class extends Controller {
     this.pickerTarget.replaceChildren()
     this.pickerTarget.disabled = this.saved.length === 0
     if (!this.saved.length) {
+      this.samples = []
+      this.renderPages(null)
       this.statusTarget.textContent = "No samples were captured yet."
       return
     }
@@ -161,6 +163,7 @@ export default class extends Controller {
 
   describe(data) {
     const notes = [scopes[data.method]]
+    if (data.threaded_queue) notes.unshift("Solid Queue is running in threads. Web includes background jobs, dispatch and scheduling.")
     if (data.skipped) notes.push("Processes without a reading: " + data.skipped + ".")
     if (data.incomplete_tree) notes.push("Some child processes could not be enumerated.")
     if (data.roles_unavailable) notes.push("Queue roles unavailable. Children are included in Other.")
@@ -212,13 +215,44 @@ export default class extends Controller {
       count.textContent = group.samples + (group.samples === 1 ? " sample" : " samples")
       this.rankingTarget.append(item)
     }
+    this.renderPages(current)
     this.renderInterval(current)
     this.drawHistory(time)
   }
 
+  renderPages(current) {
+    const byPage = new Map()
+    for (const sample of this.samples) {
+      for (const row of sample.data.interval?.pages ?? []) {
+        const previous = byPage.get(row.page)
+        if (!previous || row.ms > previous.ms) byPage.set(row.page, { ...row, time: sample.time })
+      }
+    }
+    const rows = Array.from(byPage.values()).sort((a, b) => b.ms - a.ms).slice(0, 10)
+    const peak = current?.data.interval?.pages?.[0]
+    const label = this.savedValue ? "Selected interval" : "Latest interval"
+    this.slowestTarget.textContent = peak ? label + " · " + peak.page + " · " + ms(peak.ms) :
+      rows.length ? label + " · No page timings" : "No page timings in these readings."
+    this.pagesTarget.replaceChildren()
+    for (const row of rows) {
+      const item = document.createElement("li")
+      const page = document.createElement("strong")
+      page.textContent = row.page
+      const timing = document.createElement("strong")
+      timing.textContent = ms(row.ms)
+      const details = document.createElement("small")
+      const time = this.savedValue ? new Date(row.time).toISOString().slice(11, 19) + " UTC" : new Date(row.time).toLocaleTimeString()
+      details.textContent = [time, "DB " + ms(row.db_ms),
+        (row.queries ?? "—") + (row.queries === 1 ? " uncached query" : " uncached queries"),
+        row.count + (row.count === 1 ? " request" : " requests") + " for this page in interval"].join(" · ")
+      item.append(page, timing, details)
+      this.pagesTarget.append(item)
+    }
+  }
+
   intervalValues(sample) {
     const interval = sample?.data?.interval
-    const delta = interval?.swap_bytes
+    const delta = interval?.swap_bytes ?? interval?.process_swap_bytes
     return [mb(sample?.ram), mb(sample?.swap), (delta > 0 ? "+" : "") + mb(delta == null ? null : delta / 1024),
       interval?.pswpin == null && interval?.pswpout == null ? "—" : (interval.pswpin ?? "—") + " / " + (interval.pswpout ?? "—"),
       interval?.capped ? "First 10,000" : interval?.requests ?? "—",

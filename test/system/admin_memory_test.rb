@@ -17,21 +17,46 @@ class AdminMemoryTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "browser check measures navigation locally and clears on stop" do
+    click_button "Start browser check"
+    assert_text "Recording this tab"
+    click_link "Trips", exact: true
+    assert_current_path admin_trips_path
+    visit root_path
+    click_link "View trips"
+    assert_current_path trips_path
+    assert_selector "body[data-timing-page='trips#index']"
+    visit admin_memory_path
+    within "[data-browser-timings-target=visits]" do
+      assert_text "home#index"
+      assert_text "Full load"
+      assert_text "admin/trips#index"
+      assert_text "Turbo"
+    end
+    click_button "Stop and clear"
+    assert_text "Browser check off"
+    assert_no_selector "[data-browser-timings-target=visits] li"
+  end
+
   test "memory, swap and latency share a timeline and distinguish missing data from zero" do
     page.execute_script <<~JS
       const now = Date.now()
-      const data = {method: "pss_swap", groups: {web: {kib: 500000, count: 1}},
+      const data = {method: "pss_swap", threaded_queue: true, groups: {web: {kib: 500000, count: 1}},
         ram_bytes: 480 * 1048576, swap_bytes: 24 * 1048576, dyno_bytes: 504 * 1048576,
         quota_bytes: 512 * 1048576}
       window.monitor.loadLive({active: true, as_of: now, readings: [
         [now - 60000, data],
         [now - 30000, {...data, interval: {requests: 0, swap_bytes: 0}}],
-        [now, {...data, interval: {requests: 27, swap_bytes: -1048576, pswpin: 412, pswpout: 0,
+        [now, {...data, interval: {requests: 27, process_swap_bytes: -1048576,
+          pages: [{page: "admin/reimbursements#index", count: 2, ms: 987, db_ms: 11, queries: 7}], pswpin: 412, pswpout: 0,
           response: {median: 121, p95: 825}, database: {median: 11, p95: 92}}}]
       ]})
     JS
     assert_equal [ "480.0 MB", "24.0 MB", "-1.0 MB", "412 / 0", "27", "121 ms", "825 ms", "11 ms", "92 ms" ],
       all("[data-memory-target=metric]").map(&:text)
+    assert_text "Solid Queue is running in threads"
+    assert_selector "[data-memory-target=pages] li", text: "admin/reimbursements#index"
+    assert_selector "[data-memory-target=pages] li", text: "7 uncached queries"
     assert_selector ".memory-track[data-key=swap] .memory-bars span", count: 3
     assert_selector ".memory-track[data-key=response] .memory-bars span", count: 1
     assert_selector ".memory-track[data-key=database]", text: "Peak 92 ms"

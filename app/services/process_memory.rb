@@ -39,7 +39,7 @@ class ProcessMemory
     end.to_h
     return web_only(metrics(@pid, "status")["VmRSS"], :linux_rss) if readings.empty?
 
-    roles = queue_roles(readings.keys - [ @pid ])
+    roles = queue_roles(readings.keys)
     include_swap = readings.values.all? { |values| values.key?("SwapPss") }
     groups = {}
     readings.each do |pid, values|
@@ -49,6 +49,7 @@ class ProcessMemory
       entry[:kib] += values.fetch("Pss") + (include_swap ? values.fetch("SwapPss") : 0)
     end
     { process_ram_kib: readings.values.sum { |v| v.fetch("Pss") },
+      threaded_queue: roles[@pid] == :threaded,
       method: include_swap ? :pss_swap : :pss, groups: groups, skipped: pids.size - readings.size,
       incomplete_tree: !!@incomplete_tree, roles_unavailable: !!@roles_unavailable }
   rescue SystemCallError, ArgumentError
@@ -88,9 +89,12 @@ class ProcessMemory
   def queue_roles(pids)
     return {} if pids.empty?
 
-    SolidQueue::Process.where(hostname: Socket.gethostname, pid: pids)
+    rows = SolidQueue::Process.where(hostname: Socket.gethostname, pid: pids)
       .where(last_heartbeat_at: SolidQueue.process_alive_threshold.ago..)
-      .order(:last_heartbeat_at).pluck(:pid, :kind).to_h.transform_values { |kind| ROLES.fetch(kind, :other) }
+      .order(:last_heartbeat_at).pluck(:pid, :kind)
+    roles = rows.to_h.transform_values { |kind| ROLES.fetch(kind, :other) }
+    roles[@pid] = :threaded if rows.include?([ @pid, "Supervisor(async)" ])
+    roles
   rescue ActiveRecord::ActiveRecordError, SocketError
     @roles_unavailable = true
     {}

@@ -31,6 +31,15 @@ class ProcessMemoryTest < ActiveSupport::TestCase
     assert_equal 7, sample[:groups].values.sum { |entry| entry[:count] }
   end
 
+  test "threaded supervisor and worker share web memory without double counting" do
+    process(100, 400, role: "Supervisor(async)")
+    SolidQueue::Process.create!(pid: 100, name: "test-worker", kind: "Worker",
+      hostname: Socket.gethostname, last_heartbeat_at: Time.current)
+    sample = @reader.sample
+    assert sample[:threaded_queue]
+    assert_equal({ web: { kib: 410, count: 1 } }, sample[:groups])
+  end
+
   test "missing SwapPss leaves swap out across all groups and disappearing processes are reported" do
     process(100, 100, children: [ 101, 102 ])
     process(101, 200, role: "Worker")

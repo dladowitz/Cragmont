@@ -1,5 +1,5 @@
 # One Puma process owns both the sampler and this bounded, in-memory interval.
-# Keep only numbers, never paths, parameters, SQL or user identifiers.
+# Keep only controller/action names and numbers, never paths, parameters, SQL or user identifiers.
 class PageTimings
   MAX_REQUESTS = 10_000
 
@@ -7,11 +7,11 @@ class PageTimings
     @lock = Mutex.new
   end
 
-  def record(duration, database)
+  def record(duration, database, page: nil, queries: nil)
     @lock.synchronize do
       return unless @requests && @requests.length < MAX_REQUESTS
 
-      @requests << [ duration, database ]
+      @requests << [ duration, database, page, queries ]
     end
   end
 
@@ -30,13 +30,24 @@ class PageTimings
 
     changes = counters.filter_map do |key, value|
       before = baseline[key]
-      [ key, value - before ] if before && (key == :swap_bytes || value >= before)
+      [ key, value - before ] if before && (%i[swap_bytes process_swap_bytes].include?(key) || value >= before)
     end.to_h
     { interval: changes.merge(requests: previous.size, capped: previous.size == MAX_REQUESTS,
-      response: summary(previous.map(&:first)), database: summary(previous.map(&:last).compact)).compact }
+      response: summary(previous.map(&:first)), database: summary(previous.filter_map { |row| row[1] }),
+      pages: slow_pages(previous)).compact }
   end
 
   private
+
+  # Keep the DB measurements paired with the slowest request for each action.
+  def slow_pages(requests)
+    requests.group_by { |row| row[2] }.filter_map do |page, rows|
+      next unless page
+
+      duration, database, _, queries = rows.max_by(&:first)
+      { page: page, count: rows.size, ms: duration.round(1), db_ms: database&.round(1), queries: queries }.compact
+    end.max_by(10) { |row| row[:ms] }
+  end
 
   def summary(values)
     return if values.empty?
@@ -52,5 +63,7 @@ ActiveSupport::Notifications.monotonic_subscribe("process_action.action_controll
   next unless payload[:format].to_s == "html" && payload[:method] == "GET"
   next if payload[:controller].to_s.start_with?("Admin::Memory") || payload[:controller] == "Rails::HealthController"
 
-  PAGE_TIMINGS.record((finish - start) * 1000, payload[:db_runtime])
+  page = "#{payload[:controller].delete_suffix("Controller").underscore}##{payload[:action]}"
+  queries = payload[:queries_count] - payload[:cached_queries_count].to_i if payload[:queries_count]
+  PAGE_TIMINGS.record((finish - start) * 1000, payload[:db_runtime], page: page, queries: queries)
 end
