@@ -29,10 +29,10 @@
                     %span.muted{aria: {hidden: "true"}} —
                     %span.visually-hidden No access
       - if group == "Finances"
-        %p.muted Recording a manual reimbursement tracks a payment already made. Sending a payment requires payouts to be available.
+        %p.muted Only Finance Admins and Super Admins can view or export the full campsite reimbursement list. Recording a manual reimbursement tracks a payment already made. Sending a payment requires payouts to be available.
       - if group == "Backend"
         %p.muted Job runs still depend on provider settings. Storage alerts go to Site Admins with email addresses when usage exceeds 75%, at most once per Pacific calendar day.
   = ui_panel do
     %h3 Campsite coordinators
     %p A coordinator is assigned to a specific trip. They can edit that trip, manage its campsites, participants, camping payments and trip emails, and work on its trip report. They can’t reassign the coordinator or delete the trip through that assignment.
-    %p Coordinators can also view user profiles and the campsite reimbursement list, export that list, handle Help requests and edit How-To articles. A coordinator who also has Finance Admin access can add a campsite from a reimbursement request to their assigned trip.
+    %p Coordinators can also view user profiles, handle Help requests and edit How-To articles. A coordinator who also has Finance Admin access can add a campsite from a reimbursement request to their assigned trip.

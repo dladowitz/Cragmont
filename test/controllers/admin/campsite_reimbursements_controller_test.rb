@@ -173,27 +173,52 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
     assert_operator response.body.index("campsite-reimbursement-#{campsites(:yosemite_a).id}"), :<, response.body.index("campsite-reimbursement-#{campsites(:yosemite_b).id}")
   end
 
-  test "coordinator can view outstanding campsites but cannot record reimbursements" do
-    coordinator = create_user!("coordinator-reimbursements@example.com")
-    trips(:yosemite).update!(campsite_coordinator: coordinator)
-    campsites(:jtree_a).update!(
-      registration_reimbursed_at: nil,
-      registration_reimbursed_by: nil,
-      registration_reimbursement_method: nil,
-      registration_reimbursement_recorded_by: nil
-    )
-    delete session_url
-    log_in_as(coordinator)
+  test "trip and site admins and assigned coordinators cannot access the full list or export" do
+    actor = create_user!("trip-access@example.com")
+    log_in_as(actor)
+    [ :trip_admin, :super_admin, nil ].each do |role|
+      actor.roles = role ? [ roles(role) ] : []
+      trips(:yosemite).update!(campsite_coordinator: actor) unless role
+      get admin_trips_path
+      assert_response :success
+      assert_select ".admin-nav a[href=?]", admin_campsite_reimbursements_path, count: 0
+      assert_select ".admin-nav summary", text: "Finances", count: 0
+      get admin_finances_path
+      assert_redirected_to root_path
+      get admin_campsite_reimbursements_path
+      assert_redirected_to root_path
+      get admin_campsite_reimbursements_path(format: :csv), params: { filters: "1", reimbursement_status: [ "all" ] }
+      assert_response :forbidden
+      assert_empty response.body
+    end
+  end
 
-    get admin_campsite_reimbursements_url
+  test "an assignment only grants reimbursement details for that trip" do
+    actor = users(:sam)
+    actor.roles = [ roles(:super_admin) ]
+    trips(:yosemite).update!(campsite_coordinator: actor)
+    log_in_as(actor)
+    get admin_trip_path(trips(:yosemite))
+    assert_select ".campsite-fee-summary .campsite-registration"
+    assert_select ".trip-reimbursement-summary"
+    assert_select ".admin-nav a[href=?]", admin_campsite_reimbursements_path, count: 0
+    get admin_trip_path(trips(:jtree))
+    assert_select ".trip-reimbursement-summary, .campsite-fee-summary", count: 0
+    get admin_campsite_reimbursements_path(format: :csv)
+    assert_response :forbidden
+  end
 
+  test "finance access allows viewing and exporting even when assigned to a trip" do
+    actor = users(:sam)
+    actor.roles = [ roles(:trip_admin), roles(:finance_admin) ]
+    trips(:yosemite).update!(campsite_coordinator: actor)
+    log_in_as(actor)
+    get admin_campsite_reimbursements_path
     assert_response :success
-    assert_select "#campsite-reimbursement-#{campsites(:yosemite_a).id}" do
-      assert_select "button.record-external-reimbursement-button", count: 0
-    end
-    assert_select "#campsite-reimbursement-#{campsites(:jtree_a).id}" do
-      assert_select "button.record-external-reimbursement-button", count: 0
-    end
+    assert_select ".admin-nav a[href=?]", admin_campsite_reimbursements_path
+    get admin_campsite_reimbursements_path(format: :csv)
+    assert_response :success
+    assert_equal "text/csv", response.media_type
   end
 
   test "records reimbursement and returns to the preserved index filter" do

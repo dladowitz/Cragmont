@@ -50,6 +50,7 @@ class ApplicationController < ActionController::Base
     respond_to do |format|
       format.html { redirect_back fallback_location: root_path, alert: message }
       format.json { render json: { message: message }, status: :forbidden }
+      format.csv { head :forbidden }
     end
   end
 end

@@ -17,28 +17,10 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".finance-action-list button[disabled]", text: "TBD — Coming soon", count: 0
   end
 
-  test "finance and trip admins can view the finances hub" do
-    %w[finance_admin trip_admin].each do |role_slug|
-      admin = create_user!("#{role_slug}@example.com")
-      assign_role(admin, role_slug)
-      delete session_url
-      log_in_as(admin)
-
-      get admin_finances_url
-
-      assert_response :success
-      assert_select ".admin-nav summary", text: "Finances"
-    end
-  end
-
-  test "assigned campsite coordinator can view the finances hub" do
-    coordinator = create_user!("coordinator@example.com")
-    trips(:jtree).update!(campsite_coordinator: coordinator)
-    delete session_url
-    log_in_as(coordinator)
-
+  test "finance admins can view the finances hub" do
+    assign_role(users(:sam), :finance_admin)
+    log_in_as(users(:sam))
     get admin_finances_url
-
     assert_response :success
     assert_select ".admin-nav summary", text: "Finances"
   end
@@ -57,10 +39,11 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
     assign_role(users(:sam), :trip_admin)
     delete session_url
     log_in_as(users(:sam))
-    get admin_finances_path
+    get admin_trips_path
+    assert_response :success
     assert_select ".admin-nav a[href=?]", admin_payment_settings_path, count: 0
     assert_select ".admin-nav a[href=?]", admin_reimbursement_requests_path, count: 0
-    assert_select ".admin-nav a[href=?]", admin_campsite_reimbursements_path
+    assert_select ".admin-nav a[href=?]", admin_campsite_reimbursements_path, count: 0
     get admin_payment_settings_path
     assert_redirected_to root_path
   end

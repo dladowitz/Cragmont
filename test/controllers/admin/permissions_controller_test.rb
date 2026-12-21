@@ -48,6 +48,7 @@ class Admin::PermissionsControllerTest < ActionDispatch::IntegrationTest
       settings = SiteSettingPolicy.new(actor, SiteSetting)
       assert_equal settings.update_payment_provider?, tasks["Club payment provider"][index] == "Edit"
       assert_equal settings.update_processing_fees?, tasks["Campsite processing fees"][index].present?
+      assert_equal CampsiteReimbursementPolicy.new(actor, CampsiteReimbursement).index?, tasks["Campsite reimbursements"][index].present?
       assert_equal TripPolicy.new(actor, trips(:jtree)).reimburse_campsites?, tasks["Campsite reimbursements"][index] == "View and pay"
     end
   end

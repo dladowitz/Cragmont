@@ -57,7 +57,7 @@ class Admin::TripsController < Admin::BaseController
     @participant_link_signup = participant_link_signup
     @parking_assignment_signups ||= []
     unless @trip.class_trip?
-      @trip_readiness_checklist = TripReadinessChecklist.new(@trip, show_reimbursements: policy(CampsiteReimbursement).index?)
+      @trip_readiness_checklist = TripReadinessChecklist.new(@trip, show_reimbursements: policy(@trip).view_campsite_reimbursements?)
       @trip_readiness_categories = @trip_readiness_checklist.readiness_categories
     end
     unless @trip.single_day_event?

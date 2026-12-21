@@ -78,7 +78,7 @@
         %tr.trip-revenue-expense
           %td.admin-record-title
             %span.trip-revenue-line-label= line.campsite_label
-            - unless policy(CampsiteReimbursement).index?
+            - unless policy(@trip).view_campsite_reimbursements?
               %span Registration Fee
             - else
               %span.registration-fee-modal-trigger{"data-controller" => "modal"}
