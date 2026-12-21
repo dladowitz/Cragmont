@@ -60,7 +60,7 @@ class Admin::ReimbursementRequestsControllerTest < ActionDispatch::IntegrationTe
     assert_redirected_to root_path
     assign_role(users(:sam), "trip_admin")
     get admin_finances_path
-    assert_select "a[href='#{admin_reimbursement_requests_path}']", count: 0
+    assert_redirected_to root_path
     get admin_reimbursement_requests_path
     assert_redirected_to root_path
     get path

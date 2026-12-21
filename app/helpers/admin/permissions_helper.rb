@@ -22,7 +22,7 @@ module Admin::PermissionsHelper
       [ "Reimbursement accounts", "Manage", nil, nil, "Manage", nil ],
       [ "Reimbursement requests", "Review and deny", nil, nil, "Review and deny", nil ],
       [ "Add a campsite from a request", "Add", nil, nil, nil, nil ],
-      [ "Campsite reimbursements", "View and pay", nil, nil, "View and pay", "View and export" ]
+      [ "Campsite reimbursements", "View and pay", nil, nil, "View and pay", nil ]
     ],
     "Trips" => [
       [ "Trips and trip details emails", "Manage", "Manage", nil, "View", "Manage" ],
