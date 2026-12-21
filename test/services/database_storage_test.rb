@@ -1,6 +1,19 @@
 require "test_helper"
 
 class DatabaseStorageTest < ActiveSupport::TestCase
+  test "ranks the ten largest user tables including index storage" do
+    storage = DatabaseStorage.measure
+    tables = storage.largest_tables
+    assert_equal 10, tables.size
+    assert_equal tables.sort_by { |row| [ -row["total_bytes"], row["schema_name"], row["table_name"] ] }, tables
+    tables.each do |row|
+      assert_not_includes %w[pg_catalog information_schema], row["schema_name"]
+      assert_operator row["index_bytes"], :>=, 0
+      assert_operator row["total_bytes"], :>=, row["index_bytes"]
+    end
+    assert_operator tables.sum { |row| row["total_bytes"] }, :<=, storage.used
+  end
+
   test "verified limits use exact decimal and binary conversions" do
     assert_equal 1_500_000_000, DatabaseStorage.bytes("1.5", "GB")
     assert_equal 1_073_741_824, DatabaseStorage.bytes("1", "GiB")

@@ -195,7 +195,7 @@ class AdminMemoryTest < ApplicationSystemTestCase
     [ 1440, 760, 360 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "overflow at #{width}"
-      assert_selector ".memory-table tbody tr", count: 6
+      assert_selector ".memory-table[aria-label='Memory by process group'] tbody tr", count: 6
       save_screenshot(Rails.root.join("tmp/screenshots/memory-#{width}.png"))
     end
   end
@@ -321,6 +321,9 @@ class AdminMemoryTest < ApplicationSystemTestCase
       save_screenshot(Rails.root.join("tmp/screenshots/recording-storage-#{width}.png"))
       find("#storage").evaluate_script("this.scrollIntoView()")
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Storage overflow at #{width}"
+      assert_selector "#largest-tables tbody tr", count: 10
+      find("#largest-tables").evaluate_script("this.scrollIntoView({block: 'start', behavior: 'instant'})")
+      assert page.evaluate_script("document.querySelector('#largest-tables').scrollWidth <= document.querySelector('#largest-tables').clientWidth")
       save_screenshot(Rails.root.join("tmp/screenshots/storage-#{width}.png"))
       click_link "View recording"
       assert_text "1440 saved · 0 missing"

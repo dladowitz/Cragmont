@@ -11,7 +11,7 @@
           %p.muted= recording_window(recording)
           %p.recording-storage
             Database storage
-            %strong= recording_storage_size(recording.storage_bytes)
+            %strong= compact_storage_size(recording.storage_bytes)
         = ui_actions do
           = ui_link "View recording", admin_memory_recording_path(recording), variant: :secondary
           = render "admin/memory/delete", recording: recording if policy(ProcessMemory).manage?

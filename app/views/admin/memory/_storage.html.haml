@@ -23,6 +23,7 @@
       %p= "Memory recording tables and indexes use #{storage_size(@storage.recordings)} of the total."
     - else
       %p.warning-status Database size is unavailable.
+    = render "admin/memory/largest_tables"
     - if @storage.override
       %p.muted= "Custom comparison limit (#{number_with_delimiter(@storage.limit)} bytes). This does not change your plan."
     - else
