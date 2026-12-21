@@ -8,6 +8,7 @@ module Admin::PermissionsHelper
       [ "Sensitive Admins · Super Admins", "Add and remove", "View and add first", "View", nil, nil ],
       [ "Sensitive Admins · Technical Admins", "Add and remove", "View and add first", "Add and remove", nil, nil ],
       [ "Sensitive Admins · Financial Admins", "Add and remove", "View", "View", nil, nil ],
+      [ "Deleted Users", "View, restore and permanently delete", nil, nil, nil, nil ],
       [ "Jobs", "Schedule and run", "View", "Schedule and run", nil, nil ],
       [ "PayPal switch values in Jobs", "View", "View", nil, nil, nil ],
       [ "Memory, recordings and storage limit", "Manage", "View", "Manage", nil, nil ],

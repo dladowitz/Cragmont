@@ -1,7 +1,7 @@
 class Waiver < ApplicationRecord
   TYPES = %w[annual_adult trip_minor].freeze
 
-  belongs_to :user
+  belongs_to :user, -> { with_deleted }
   belongs_to :trip, optional: true
   belongs_to :campsite_signup, optional: true
   has_many :waiver_minors, dependent: :destroy

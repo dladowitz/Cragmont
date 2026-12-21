@@ -2,8 +2,8 @@ class TripPaymentRequest < ApplicationRecord
   STATUSES = %w[pending paid canceled].freeze
 
   belongs_to :trip
-  belongs_to :created_by, class_name: "User", optional: true
-  belongs_to :canceled_by, class_name: "User", optional: true
+  belongs_to :created_by, -> { with_deleted }, class_name: "User", optional: true
+  belongs_to :canceled_by, -> { with_deleted }, class_name: "User", optional: true
 
   enum :status, STATUSES.index_with(&:itself), default: "pending"
 

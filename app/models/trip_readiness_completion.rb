@@ -1,6 +1,6 @@
 class TripReadinessCompletion < ApplicationRecord
   belongs_to :trip
-  belongs_to :completed_by, class_name: "User", optional: true
+  belongs_to :completed_by, -> { with_deleted }, class_name: "User", optional: true
 
   validates :task_key, presence: true
   validates :completed_at, presence: true

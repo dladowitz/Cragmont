@@ -154,7 +154,7 @@ class Admin::SensitiveAdminsControllerTest < ActionDispatch::IntegrationTest
     [ new_admin_user_path, edit_admin_user_path(@sam) ].each do |path|
       get path
       ids.each { |id| assert_select "input[name='user[role_ids][]'][value=?]", id, count: 0 }
-      assert_select ".user-form a[href=?]", admin_sensitive_admins_path
+      assert_select ".user-form a[href=?]", admin_sensitive_admins_path, count: 0
     end
     post admin_users_path, params: { user: { first_name: "New", last_name: "Climber", email: "new@example.test",
       password: "password", password_confirmation: "password", role_ids: ids } }

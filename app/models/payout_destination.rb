@@ -9,7 +9,7 @@ class PayoutDestination < ApplicationRecord
   INTERNATIONAL_PHONE = /\A\+[1-9]\d{1,14}\z/
   PAYOUT_DETAILS = %w[wallet identifier venmo_recipient_type paypal_recipient_type].freeze
 
-  belongs_to :user
+  belongs_to :user, -> { with_deleted }
   encrypts :identifier, key_provider: PayoutIdentifierEncryption
   attr_accessor :consent
 

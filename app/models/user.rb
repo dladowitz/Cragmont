@@ -7,6 +7,14 @@ class User < ApplicationRecord
 
   has_secure_password validations: false
 
+  default_scope { where(deleted_at: nil) }
+  scope :with_deleted, -> { unscope(where: :deleted_at) }
+  scope :deleted, -> { with_deleted.where.not(deleted_at: nil) }
+
+  generates_token_for :account_recovery, expires_in: 1.hour do
+    [ session_version, deleted_at? ]
+  end
+
   has_one :payout_destination, dependent: :destroy
   has_many :reimbursement_requests, dependent: :destroy
 
@@ -20,6 +28,16 @@ class User < ApplicationRecord
     foreign_key: :registered_by_id,
     dependent: :nullify,
     inverse_of: :registered_by
+  has_many :reimbursed_campsites,
+    class_name: "Campsite",
+    foreign_key: :registration_reimbursed_by_id,
+    dependent: :nullify,
+    inverse_of: :registration_reimbursed_by
+  has_many :recorded_campsite_reimbursements,
+    class_name: "Campsite",
+    foreign_key: :registration_reimbursement_recorded_by_id,
+    dependent: :nullify,
+    inverse_of: :registration_reimbursement_recorded_by
   has_many :campsite_signups, dependent: :restrict_with_error
   has_many :climbing_partner_requests, dependent: :destroy
   has_many :resources, dependent: :destroy
@@ -28,6 +46,10 @@ class User < ApplicationRecord
   has_many :waivers, dependent: :destroy
   has_many :help_requests, dependent: :nullify
   has_many :help_request_replies, dependent: :restrict_with_error
+  has_many :created_signup_payments, class_name: "CampsiteSignupPayment", foreign_key: :created_by_id,
+    dependent: :nullify, inverse_of: :created_by
+  has_many :edited_trip_reports, class_name: "TripReport", foreign_key: :last_edited_by_id,
+    dependent: :nullify, inverse_of: :last_edited_by
   has_many :issued_refunds,
     class_name: "CampsiteSignupPaymentRefund",
     foreign_key: :refunded_by_id,
@@ -164,15 +186,39 @@ class User < ApplicationRecord
     )
   end
 
-  def destroy_account_with_history!
-    transaction do
+  def soft_delete!
+    with_lock do
+      raise ActiveRecord::RecordNotDestroyed if platform_admin? || deleted_at?
+
+      # Email recovery must never restore privileged access or old sessions.
+      climbing_partner_requests.destroy_all
+      user_roles.destroy_all
+      roles.reset
       coordinated_trips.update_all(campsite_coordinator_id: nil, updated_at: Time.current)
-      registered_campsites.update_all(registered_by_id: nil, updated_at: Time.current)
-      Campsite.where(registration_reimbursed_by_id: id).update_all(registration_reimbursed_by_id: nil)
-      Campsite.where(registration_reimbursement_recorded_by_id: id).update_all(registration_reimbursement_recorded_by_id: nil)
+      clear_password_reset_token
+      update!(deleted_at: Time.current, session_version: session_version + 1)
+    end
+  end
+
+  def restore!(attributes = {})
+    raise ActiveRecord::RecordNotFound unless deleted_at?
+
+    update!(attributes.merge(deleted_at: nil))
+  end
+
+  def permanently_delete!
+    with_lock do
+      raise ActiveRecord::RecordNotFound unless deleted_at? && !platform_admin?
+
+      # Guest accounts and their own registrations belong to other people.
+      CampsiteSignup.where(guest_of_signup_id: campsite_signups.select(:id))
+        .update_all(guest_of_signup_id: nil, guest_position: nil)
+      DayTripSignup.where(guest_of_day_trip_signup_id: day_trip_signups.select(:id))
+        .update_all(guest_of_day_trip_signup_id: nil, guest_position: nil)
       campsite_signups.destroy_all
       day_trip_signups.destroy_all
       class_signups.destroy_all
+      help_request_replies.destroy_all
       destroy!
     end
   end

@@ -29,10 +29,10 @@ class ProfilesController < ApplicationController
       return
     end
 
-    current_user.destroy_account_with_history!
+    current_user.soft_delete!
     reset_session
     redirect_to root_path, notice: "Your account was deleted.", status: :see_other
-  rescue ActiveRecord::RecordNotDestroyed
+  rescue ActiveRecord::RecordNotDestroyed, ActiveRecord::RecordInvalid
     redirect_to profile_path, alert: "Your account could not be deleted.", status: :see_other
   end
 

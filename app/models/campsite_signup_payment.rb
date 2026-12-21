@@ -3,7 +3,7 @@ class CampsiteSignupPayment < ApplicationRecord
   STATUSES = %w[pending paid expired refunded partially_refunded waived failed].freeze
 
   belongs_to :campsite_signup
-  belongs_to :created_by, class_name: "User", optional: true
+  belongs_to :created_by, -> { with_deleted }, class_name: "User", optional: true
   has_many :refunds,
     class_name: "CampsiteSignupPaymentRefund",
     dependent: :destroy,

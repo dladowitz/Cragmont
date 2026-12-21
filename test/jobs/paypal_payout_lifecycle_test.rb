@@ -319,6 +319,18 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     end
   end
 
+  test "a queued payment cannot start for a soft-deleted recipient" do
+    with_live_venmo_env do
+      attempt = queue_payment
+      @recipient.soft_delete!
+      fake_paypal(->(_request) { flunk("Do not initiate a payout for a deleted account") }) do
+        PaypalPayoutJob.perform_now(attempt.id)
+      end
+      assert_equal "canceled", attempt.reload.status
+      assert_equal @recipient.id, attempt.recipient_id
+    end
+  end
+
   test "database prevents a second active attempt and account deletion preserves the payout audit" do
     with_live_venmo_env do
       attempt = queue_payment
@@ -331,7 +343,8 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
         end
       end
 
-      @recipient.destroy_account_with_history!
+      @recipient.soft_delete!
+      @recipient.permanently_delete!
       assert_nil attempt.reload.recipient_id
       assert_equal "Alex Rivera", attempt.recipient_name
       assert_equal "faux-climber", attempt.destination_identifier

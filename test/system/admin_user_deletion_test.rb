@@ -39,4 +39,36 @@ class AdminUserDeletionTest < ApplicationSystemTestCase
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
+
+  test "Super Admin can review deleted accounts, cancel permanent deletion and restore" do
+    admin = users(:alex)
+    admin.roles << roles(:platform_admin)
+    user = User.create!(first_name: "Former", last_name: "Participant", email: "long.email.address.at.the.crag@example.com", password: "password")
+    user.soft_delete!
+    log_in_as admin
+    visit admin_users_path
+    find(".admin-nav summary", text: "Backend").click
+    click_link "Deleted Users"
+    assert_current_path admin_deleted_users_path
+
+    [ 1440, 980, 760, 717, 360, 344 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+      assert_text user.email
+      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Overflow at #{width}px"
+      find_button("Delete permanently", exact: true).send_keys(:return)
+      within "dialog[open]" do
+        assert_text "cannot be undone"
+        assert page.evaluate_script("document.querySelector('dialog[open]').scrollWidth <= document.querySelector('dialog[open]').clientWidth")
+        find("button:focus", text: "Cancel").send_keys(:escape)
+      end
+      assert_no_selector "dialog[open]"
+      assert User.deleted.exists?(user.id)
+    end
+
+    click_button "Restore", exact: true
+    assert_text "No deleted accounts."
+    assert User.exists?(user.id)
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
 end

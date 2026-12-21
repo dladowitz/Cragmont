@@ -2,7 +2,7 @@ class ClassSignup < ApplicationRecord
   STATUSES = %w[confirmed canceled].freeze
 
   belongs_to :trip
-  belongs_to :user
+  belongs_to :user, -> { with_deleted }
 
   enum :status, STATUSES.index_with(&:itself), default: "confirmed"
   scope :active, -> { where.not(status: "canceled") }

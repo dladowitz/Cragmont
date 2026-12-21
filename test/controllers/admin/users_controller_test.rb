@@ -346,6 +346,47 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to admin_users_url
+    assert User.deleted.exists?(user.id)
+  end
+
+  test "deleting reimbursement staff keeps the campsite editable and preserves payment history" do
+    sender = User.create!(first_name: "Pat", last_name: "Sender", password: "password")
+    recorder = User.create!(first_name: "Kim", last_name: "Recorder", password: "password")
+    site = campsites(:yosemite_a)
+    paid_at = 1.day.ago.change(usec: 0)
+    site.update!(registration_reimbursed_at: paid_at, registration_reimbursement_method: "venmo",
+      registration_reimbursed_by: sender, registration_reimbursement_recorded_by: recorder)
+    # Older payments have both campsite references and a permanent ledger entry.
+    attempt = site.create_campsite_reimbursement!.attempts.create!(
+      source: "manual", method: "venmo", status: "succeeded", completed_at: paid_at,
+      trip_name: site.trip.name, site_label: site.site_number, amount_cents: 3500,
+      manual_sender: sender, manual_sender_name: sender.full_name,
+      initiated_by: recorder, initiator_name: recorder.full_name)
+
+    users(:alex).roles << roles(:platform_admin)
+    delete admin_user_url(sender), as: :turbo_stream
+    assert_redirected_to admin_users_url
+    assert_equal sender, site.reload.registration_reimbursed_by
+    delete admin_deleted_user_url(sender), as: :turbo_stream
+    assert_redirected_to admin_deleted_users_url
+    assert_not User.with_deleted.exists?(sender.id)
+    assert_nil site.reload.registration_reimbursed_by_id
+    assert_equal recorder.id, site.registration_reimbursement_recorded_by_id
+    assert site.valid?
+
+    delete admin_user_url(recorder), as: :turbo_stream
+    assert_redirected_to admin_users_url
+    delete admin_deleted_user_url(recorder), as: :turbo_stream
+    assert_redirected_to admin_deleted_users_url
+    assert_not User.with_deleted.exists?(recorder.id)
+    assert_nil site.reload.registration_reimbursement_recorded_by_id
+    assert site.valid?
+    assert_equal paid_at, site.reimbursement_completed_at
+    assert_equal 3500, attempt.reload.amount_cents
+    assert_nil attempt.manual_sender_id
+    assert_nil attempt.initiated_by_id
+    assert_equal sender.full_name, attempt.manual_sender_name
+    assert_equal recorder.full_name, attempt.initiator_name
   end
 
   test "cannot delete assigned campsite coordinator" do

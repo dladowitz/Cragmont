@@ -3,7 +3,7 @@ class TripDetailsEmail < ApplicationRecord
 
   belongs_to :trip
   belongs_to :trip_details_email_template
-  belongs_to :sent_by, class_name: "User", optional: true
+  belongs_to :sent_by, -> { with_deleted }, class_name: "User", optional: true
   has_many :trip_details_email_recipients, dependent: :destroy
 
   enum :status, STATUSES.index_with(&:itself), default: "draft"

@@ -7,6 +7,8 @@ class GuestWaiverEmailsController < ApplicationController
 
     if !guest_signup.guest? || guest_signup.guest_of_signup&.user_id != current_user.id
       respond_with_failure(trip, "Wow, that was a whipper. You can only email waiver links to guests you added.")
+    elsif guest_signup.user.deleted_at?
+      respond_with_failure(trip, "This guest’s account has been deleted.")
     elsif guest_signup.user.email.blank?
       respond_with_failure(trip, "Wow, that was a whipper. #{guest_signup.user.full_name} does not have an email address.")
     else

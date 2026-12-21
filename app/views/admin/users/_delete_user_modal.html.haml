@@ -6,8 +6,9 @@
     .confirmation-modal-content
       %h2#delete-user-title Delete this user?
       %p#delete-user-description
-        This will permanently delete the account for
+        This will disable sign-in for
         %strong #{user.full_name}.
+      %p Trip reservations and history will stay on file. Admin roles and partner requests will be removed. The account can be restored.
       = form_with url: admin_user_path(user), method: :delete do |form|
         = ui_actions(kind: :form) do
           = ui_button "Cancel", variant: :secondary, type: "button", autofocus: true, data: { action: "modal#close" }
