@@ -44,6 +44,7 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :account_recoveries, only: %i[edit update], param: :token
   resource :registration, only: %i[new create]
   resource :session, only: %i[new create destroy]
   resources :how_tos, path: "how-to", only: %i[index show] do
@@ -161,6 +162,9 @@ Rails.application.routes.draw do
       patch :resolve, on: :member
     end
     resources :help_notification_subscribers, only: %i[index create destroy]
+    resources :deleted_users, only: %i[index destroy] do
+      patch :restore, on: :member
+    end
     resources :users do
       patch "payment_provider", to: "payment_providers#update_user", as: :payment_provider
       post :email_waiver_request, on: :member

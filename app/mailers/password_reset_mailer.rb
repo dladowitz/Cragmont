@@ -7,6 +7,12 @@ class PasswordResetMailer < ApplicationMailer
     mail(to: @user.email, subject: "Reset your Cragmont password")
   end
 
+  def recovery
+    @user = params[:user]
+    @recovery_url = edit_account_recovery_url(@user.generate_token_for(:account_recovery))
+    mail(to: @user.email, subject: "Restore your Cragmont account")
+  end
+
   private
 
   def reset_url_options

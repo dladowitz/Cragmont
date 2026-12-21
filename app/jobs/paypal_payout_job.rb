@@ -33,7 +33,7 @@ class PaypalPayoutJob < ApplicationJob
           return
         end
       end
-      if first_submission && attempt.recipient_id.nil?
+      if first_submission && attempt.recipient.nil?
         attempt.update!(status: "canceled", failure_code: "RECIPIENT_REMOVED")
         return
       end

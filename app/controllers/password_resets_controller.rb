@@ -1,4 +1,6 @@
 class PasswordResetsController < ApplicationController
+  include NewPasswordForm
+
   before_action :set_user_from_token, only: %i[edit update]
 
   def new
@@ -39,26 +41,6 @@ class PasswordResetsController < ApplicationController
 
   def reset_email
     params[:email].to_s.strip.downcase.presence
-  end
-
-  def password_reset_params
-    params.fetch(:user, {}).permit(:password, :password_confirmation)
-  end
-
-  def password_params_valid?
-    permitted_params = password_reset_params
-
-    if permitted_params[:password].blank?
-      @user.errors.add(:password, "can't be blank")
-    end
-
-    if permitted_params[:password_confirmation].blank?
-      @user.errors.add(:password_confirmation, "can't be blank")
-    elsif permitted_params[:password] != permitted_params[:password_confirmation]
-      @user.errors.add(:password_confirmation, "doesn't match Password")
-    end
-
-    @user.errors.blank?
   end
 
   def set_user_from_token

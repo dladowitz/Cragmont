@@ -19,6 +19,10 @@ class UserPolicy < ApplicationPolicy
     update? && !(record.is_a?(User) && record.platform_admin?)
   end
 
+  def manage_deleted?
+    platform_admin?
+  end
+
   def assign_roles?
     update?
   end

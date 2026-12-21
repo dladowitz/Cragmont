@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_073000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_211500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -885,6 +885,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_073000) do
     t.string "paypal_card_mode"
     t.boolean "paypal_wallet_enabled", default: false, null: false
     t.boolean "paypal_venmo_enabled", default: false, null: false
+    t.datetime "deleted_at"
+    t.integer "session_version", default: 0, null: false
+    t.index ["deleted_at"], name: "index_users_on_deleted_at", where: "(deleted_at IS NOT NULL)"
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true, where: "((email IS NOT NULL) AND ((email)::text <> ''::text))"
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
     t.check_constraint "payment_provider::text = ANY (ARRAY['stripe'::character varying, 'paypal'::character varying]::text[])", name: "users_valid_payment_provider"

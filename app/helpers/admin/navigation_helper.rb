@@ -35,6 +35,7 @@ module Admin::NavigationHelper
     backend["Jobs"] = admin_jobs_path if policy(JobSchedule).index?
     backend["Memory / Storage"] = admin_memory_path if policy(ProcessMemory).show?
     backend["Sensitive Admins"] = admin_sensitive_admins_path if policy(:sensitive_admin).index?
+    backend["Deleted Users"] = admin_deleted_users_path if policy(User).manage_deleted?
     backend["Permissions"] = admin_permissions_path if policy(:permission).index?
     support = current_user.general_admin_access? ? { "Help" => admin_help_requests_path, "How-To" => admin_how_tos_path } : {}
     { "Finances" => admin_finance_links, "Club" => admin_club_links, "Support" => support, "Backend" => backend }.reject { |_, links| links.empty? }

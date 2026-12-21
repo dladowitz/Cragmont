@@ -26,7 +26,7 @@ class TripDetailsEmailRecipientList
   attr_reader :trip
 
   def confirmed_signups
-    trip.campsite_signups.confirmed
+    trip.campsite_signups.confirmed.where(user_id: User.select(:id))
       .includes(:user, campsite: :campground)
       .order(:created_at, :id)
   end

@@ -1,0 +1,27 @@
+= render "admin/shared/header", title: "Deleted Users"
+= ui_panel do
+  .panel-header
+    %div
+      %h2 Deleted users
+      %p.muted Restoring an account keeps its trip history. Admin roles must be granted again.
+  - if @users.any?
+    %table.admin-record-table{role: "table", "aria-label" => "Deleted users"}
+      %thead
+        %tr
+          %th Name
+          %th Email
+          %th Deleted
+          %th Actions
+      %tbody
+        - @users.each do |user|
+          %tr
+            %td.admin-record-title{role: "cell"}= user.full_name
+            %td{role: "cell", "data-label" => "Email"}= user.email.presence || "None"
+            %td{role: "cell", "data-label" => "Deleted"}= user.deleted_at.to_date.to_fs(:long)
+            %td.table-actions{role: "cell"}
+              = ui_actions do
+                = ui_button_to "Restore", restore_admin_deleted_user_path(user), method: :patch, aria: { label: "Restore #{user.full_name}" }
+                = render "admin/shared/confirm_removal", id: dom_id(user, :purge), label: "Delete permanently", action: "Delete #{user.full_name} permanently", title: "Permanently delete this account?", message: "This permanently deletes #{admin_account_label(user)}, their trip signups, associated payments, waivers, help replies and reimbursement requests. Reimbursement history may still show their name. This cannot be undone.", url: admin_deleted_user_path(user)
+  - else
+    .empty-state
+      %p No deleted accounts.

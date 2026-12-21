@@ -1,9 +1,9 @@
 class Campsite < ApplicationRecord
   belongs_to :trip
   belongs_to :campground
-  belongs_to :registered_by, class_name: "User", optional: true, inverse_of: :registered_campsites
-  belongs_to :registration_reimbursed_by, class_name: "User", optional: true
-  belongs_to :registration_reimbursement_recorded_by, class_name: "User", optional: true
+  belongs_to :registered_by, -> { with_deleted }, class_name: "User", optional: true, inverse_of: :registered_campsites
+  belongs_to :registration_reimbursed_by, -> { with_deleted }, class_name: "User", optional: true
+  belongs_to :registration_reimbursement_recorded_by, -> { with_deleted }, class_name: "User", optional: true
   has_one :reimbursement_request
   has_one :campsite_reimbursement
   has_one :group_campfire_trip,
@@ -256,9 +256,15 @@ class Campsite < ApplicationRecord
     return unless reimbursement_started?
 
     errors.add(:registration_reimbursed_at, "can't be blank") if registration_reimbursed_at.blank?
-    errors.add(:registration_reimbursed_by, "must be selected") if registration_reimbursed_by.blank?
     errors.add(:registration_reimbursement_method, "must be selected") if registration_reimbursement_method.blank?
-    errors.add(:registration_reimbursement_recorded_by, "must be selected") if registration_reimbursement_recorded_by.blank?
+
+    # Account deletion can clear legacy user links after the ledger captured both names.
+    if registration_reimbursed_at_in_database.blank? || will_save_change_to_registration_reimbursed_by_id?
+      errors.add(:registration_reimbursed_by, "must be selected") if registration_reimbursed_by.blank?
+    end
+    if registration_reimbursed_at_in_database.blank? || will_save_change_to_registration_reimbursement_recorded_by_id?
+      errors.add(:registration_reimbursement_recorded_by, "must be selected") if registration_reimbursement_recorded_by.blank?
+    end
   end
 
   def reimbursement_started?

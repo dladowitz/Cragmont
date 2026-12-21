@@ -7,8 +7,8 @@ class CampsiteReimbursementAttempt < ApplicationRecord
 
   belongs_to :campsite_reimbursement, inverse_of: :attempts
   belongs_to :recipient, class_name: "User", optional: true
-  belongs_to :initiated_by, class_name: "User", optional: true
-  belongs_to :manual_sender, class_name: "User", optional: true
+  belongs_to :initiated_by, -> { with_deleted }, class_name: "User", optional: true
+  belongs_to :manual_sender, -> { with_deleted }, class_name: "User", optional: true
   has_many :notices, class_name: "CampsiteReimbursementNotice"
 
   encrypts :destination_identifier, key_provider: PayoutIdentifierEncryption

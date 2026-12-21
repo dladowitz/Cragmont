@@ -6,7 +6,7 @@ class TripReport < ApplicationRecord
   MAX_PHOTOS = 24
 
   belongs_to :trip, optional: true
-  belongs_to :last_edited_by, class_name: "User", optional: true
+  belongs_to :last_edited_by, -> { with_deleted }, class_name: "User", optional: true
   has_many_attached :photos
 
   validates :trip_id, uniqueness: true, allow_nil: true

@@ -83,9 +83,11 @@ class ResourceTest < ActiveSupport::TestCase
 
   test "deleting an account deletes its resources" do
     user = User.create!(first_name: "Temp", last_name: "Climber", email: "temp@example.com", password: "password")
-    link(user: user).save!
+    resource = link(user: user).tap(&:save!)
+    user.soft_delete!
+    assert_equal user, resource.reload.user
     assert_difference "Resource.count", -1 do
-      user.destroy_account_with_history!
+      user.permanently_delete!
     end
   end
 end

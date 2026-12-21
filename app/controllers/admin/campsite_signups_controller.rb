@@ -126,8 +126,8 @@ class Admin::CampsiteSignupsController < Admin::BaseController
     trip = @trip
     signup = trip.campsite_signups.includes(:user, :campsite).find(params[:id])
 
-    if signup.user.email.blank?
-      message = "Wow, that was a whipper. #{signup.user.full_name} does not have an email address."
+    if signup.user.deleted_at? || signup.user.email.blank?
+      message = signup.user.deleted_at? ? "This account has been deleted." : "Wow, that was a whipper. #{signup.user.full_name} does not have an email address."
       respond_to do |format|
         format.html { redirect_to admin_trip_path(trip, anchor: "admin-campsite-#{signup.campsite_id}"), alert: message }
         format.json { render json: { message: message, button_text: "Email failed" }, status: :unprocessable_entity }
@@ -315,7 +315,7 @@ class Admin::CampsiteSignupsController < Admin::BaseController
   end
 
   def send_admin_details_link_email(signup)
-    return if signup.user.email.blank?
+    return if signup.user.deleted_at? || signup.user.email.blank?
 
     mail_params = {
       signup: signup,

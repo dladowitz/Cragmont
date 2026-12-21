@@ -774,7 +774,7 @@ class CampsiteSignupsController < ApplicationController
 
   def find_guest_completion_signup(trip, campsite)
     signup = CampsiteSignup.includes(:campsite, :user).find_signed(params[:complete_signup], purpose: :complete_guest_details)
-    return if signup.blank?
+    return if signup.blank? || signup.user.deleted_at?
     return if signup.trip_id != trip.id || signup.campsite_id != campsite.id
     return unless signup.guest?
 
@@ -783,7 +783,7 @@ class CampsiteSignupsController < ApplicationController
 
   def find_participant_completion_signup(trip, campsite)
     signup = CampsiteSignup.includes(:campsite, :user).find_signed(params[:complete_signup], purpose: :complete_participant_details)
-    return if signup.blank?
+    return if signup.blank? || signup.user.deleted_at?
     return if signup.trip_id != trip.id || signup.campsite_id != campsite.id
     return if signup.guest?
 
@@ -795,8 +795,7 @@ class CampsiteSignupsController < ApplicationController
   end
 
   def log_in_signup(signup)
-    session[:user_id] = signup.user_id
-    @current_user = signup.user
+    sign_in(signup.user)
   end
 
   def satisfy_waiver!(signup, signature, acknowledged_at)

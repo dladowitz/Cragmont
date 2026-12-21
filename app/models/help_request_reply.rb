@@ -3,7 +3,7 @@ class HelpRequestReply < ApplicationRecord
   MAX_UPLOAD_SIZE_LABEL = HelpRequest::MAX_UPLOAD_SIZE_LABEL
 
   belongs_to :help_request
-  belongs_to :user
+  belongs_to :user, -> { with_deleted }
   has_many_attached :files
 
   validates :message, presence: true

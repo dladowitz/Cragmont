@@ -28,7 +28,7 @@ class TripParticipantEmailList
   def participants_for_status(status)
     return [] if trip.class_trip? && status == "waitlisted"
 
-    signup_scope(status).map do |signup|
+    signup_scope(status).where(user_id: User.select(:id)).map do |signup|
       Participant.new(
         signup: signup,
         user: signup.user,

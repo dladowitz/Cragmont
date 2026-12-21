@@ -16,6 +16,8 @@ class CampsiteReimbursementPayment
     recipient = @subject.registered_by
     raise Unavailable, "Set Registered by to the person who paid for the campsite." unless recipient
 
+    raise Unavailable, "Restore the recipient’s account before sending a payout." if recipient.deleted_at?
+
     destination = recipient.payout_destination
     raise Unavailable, "The person listed under Registered by must confirm a payout destination in Profile." unless destination&.confirmed_at
     raise Unavailable, DESTINATION_UPDATE_MESSAGE unless destination.recipient_type_supported?

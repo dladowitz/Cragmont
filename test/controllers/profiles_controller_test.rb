@@ -224,7 +224,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Account"
     assert_select "button", text: "Delete account"
     assert_select "dialog.confirmation-modal", text: /Are you sure you want to delete your account\?/
-    assert_select "dialog.confirmation-modal", text: /This will delete all history and current trips/
+    assert_select "dialog.confirmation-modal", text: /Your trip history and reservations will stay on file/
     assert_select "label[for='confirmation_text']", text: /Type Delete Me to Confirm/
     assert_select "label[for='confirmation_text'] .required-marker", text: "*"
     assert_select "input[name='confirmation_text'][required]"
@@ -265,7 +265,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Type Delete Me to confirm account deletion.", flash[:alert]
   end
 
-  test "user can delete account and trip history" do
+  test "user can delete account without losing trip history" do
     user = User.create!(first_name: "Temporary", last_name: "Member", email: "temporary@example.com", password: "password")
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: user)
     campsites(:yosemite_b).update!(registered_by: user)
@@ -273,15 +273,16 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     log_in_as(user)
 
     assert_difference "User.count", -1 do
-      assert_difference "CampsiteSignup.count", -1 do
+      assert_no_difference "CampsiteSignup.count" do
         delete profile_url, params: { confirmation_text: "Delete Me" }
       end
     end
 
     assert_redirected_to root_url
     assert_equal "Your account was deleted.", flash[:notice]
-    assert_nil CampsiteSignup.find_by(id: signup.id)
-    assert_nil campsites(:yosemite_b).reload.registered_by
+    assert User.deleted.exists?(user.id)
+    assert_equal user, signup.reload.user
+    assert_equal user, campsites(:yosemite_b).reload.registered_by
     assert_nil trips(:jtree).reload.campsite_coordinator
   end
 

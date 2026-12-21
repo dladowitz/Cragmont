@@ -47,17 +47,17 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def destroy
-    deleted = @user.with_lock do
+    @user.with_lock do
       authorize @user
-      @user.destroy
+      if @user.coordinated_trips.exists?
+        return redirect_to admin_user_path(@user), alert: "Reassign this user's trips before deleting the account.", status: :see_other
+      end
+
+      @user.soft_delete!
     end
-    if deleted
-      redirect_to admin_users_path, flash: { danger: "User was deleted." }, status: :see_other
-    else
-      redirect_to admin_user_path(@user),
-        alert: "User cannot be deleted while assigned to trips.",
-        status: :see_other
-    end
+    redirect_to admin_users_path, flash: { danger: "User was deleted." }, status: :see_other
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotDestroyed
+    redirect_to admin_user_path(@user), alert: "This account could not be deleted.", status: :see_other
   end
 
   def email_waiver_request

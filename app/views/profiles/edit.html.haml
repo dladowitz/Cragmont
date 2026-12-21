@@ -17,7 +17,7 @@
           .confirmation-modal-content
             %div
               %h2 Are you sure you want to delete your account?
-              %p This will delete all history and current trips.
+              %p Your trip history and reservations will stay on file. Cancel upcoming trips separately. Sign up again with the same email to recover your account. Admin access and partner requests will be removed.
             = form_with url: profile_path, method: :delete, data: { controller: "confirmation-text", confirmation_text_phrase_value: "Delete Me" } do
               .field
                 = required_label_tag :confirmation_text, "Type Delete Me to Confirm"

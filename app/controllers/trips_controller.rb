@@ -102,7 +102,7 @@ class TripsController < ApplicationController
     return if params[:complete_signup].blank?
 
     signup = CampsiteSignup.includes(:campsite).find_signed(params[:complete_signup], purpose: :complete_participant_details)
-    return if signup.blank?
+    return if signup.blank? || signup.user.deleted_at?
     return if signup.trip_id != @trip.id
     return if !signup.confirmed? || signup.campsite.blank?
     @participant_completion_token = params[:complete_signup]
@@ -123,7 +123,7 @@ class TripsController < ApplicationController
     return if params[:complete_signup].blank?
 
     signup = CampsiteSignup.includes(:campsite, :user).find_signed(params[:complete_signup], purpose: :complete_guest_details)
-    return if signup.blank?
+    return if signup.blank? || signup.user.deleted_at?
     return if signup.trip_id != @trip.id || signup.campsite.blank?
     return unless signup.guest?
 
@@ -136,8 +136,7 @@ class TripsController < ApplicationController
   end
 
   def log_in_completion_signup(signup)
-    session[:user_id] = signup.user_id
-    @current_user = signup.user
+    sign_in(signup.user)
     @current_signup = signup
   end
 

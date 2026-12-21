@@ -76,6 +76,8 @@
             = signup.user.full_name
           - else
             %strong.campsite-participant-name{class: ("admin-party-guest-name" if party_guest)}= signup.user.full_name
+          - if signup.user.deleted_at?
+            %span.muted Deleted account
           - if waitlist && signup.includes_guests?
             - guest_names = signup.guest_signups.map { |guest_signup| guest_signup.user.full_name }.to_sentence
             %span.muted.admin-linked-party-summary
@@ -208,7 +210,9 @@
             - else
               = render "payment_controls", signup: signup, trip: signup_trip, missing_dates: missing_dates, missing_waiver: missing_waiver, participant_details_link: participant_details_link, read_only: payment_read_only
           %td{role: "cell", "data-label" => "Waiver"}
-            - if signup.waiver_signed?
+            - if signup.user.deleted_at?
+              = signup.waiver_signed? ? "Signed" : "Missing"
+            - elsif signup.waiver_signed?
               = link_to admin_user_path(signup.user), class: "waiver-check-link", aria: { label: "View #{signup.user.full_name}'s waivers" } do
                 %svg.waiver-check-icon{ aria: { hidden: "true" }, fill: "none", height: "18", viewbox: "0 0 24 24", width: "18", xmlns: "http://www.w3.org/2000/svg" }
                   %path{ d: "M20 6 9 17l-5-5", stroke: "currentColor", "stroke-linecap" => "round", "stroke-linejoin" => "round", "stroke-width" => "2.5" }

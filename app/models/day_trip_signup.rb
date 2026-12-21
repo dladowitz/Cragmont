@@ -13,7 +13,7 @@ class DayTripSignup < ApplicationRecord
   MAX_MINORS_PER_SIGNUP = 1
 
   belongs_to :trip
-  belongs_to :user
+  belongs_to :user, -> { with_deleted }
   belongs_to :guest_of_day_trip_signup,
     class_name: "DayTripSignup",
     optional: true,

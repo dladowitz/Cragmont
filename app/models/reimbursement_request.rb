@@ -4,12 +4,12 @@ class ReimbursementRequest < ApplicationRecord
   RECEIPT_TYPES = %w[image/jpeg image/png image/webp].freeze
   MAX_RECEIPT_SIZE = 10.megabytes
 
-  belongs_to :user
+  belongs_to :user, -> { with_deleted }
   belongs_to :campground
   belongs_to :campsite, optional: true
-  belongs_to :denied_by, class_name: "User", optional: true
-  belongs_to :last_confirmed_by, class_name: "User", optional: true
-  belongs_to :campsite_created_by, class_name: "User", optional: true
+  belongs_to :denied_by, -> { with_deleted }, class_name: "User", optional: true
+  belongs_to :last_confirmed_by, -> { with_deleted }, class_name: "User", optional: true
+  belongs_to :campsite_created_by, -> { with_deleted }, class_name: "User", optional: true
   has_one :campsite_reimbursement
   has_many_attached :receipts
 

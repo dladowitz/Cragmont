@@ -130,8 +130,7 @@ class HelpRequestsController < ApplicationController
   end
 
   def log_in_help_request_user(user)
-    session[:user_id] = user.id
-    @current_user = user
+    sign_in(user)
   end
 
   def log_in_with_help_request_access_token

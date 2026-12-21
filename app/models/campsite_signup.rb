@@ -6,7 +6,7 @@ class CampsiteSignup < ApplicationRecord
 
   belongs_to :trip
   belongs_to :campsite, optional: true
-  belongs_to :user
+  belongs_to :user, -> { with_deleted }
   belongs_to :waiver, optional: true
   belongs_to :guest_of_signup,
     class_name: "CampsiteSignup",

@@ -8,7 +8,7 @@ class SessionsController < ApplicationController
     user = User.find_by(email: params[:email].to_s.strip.downcase)
 
     if user&.authenticate(params[:password])
-      session[:user_id] = user.id
+      sign_in(user)
       redirect_to login_return_path, notice: "You are logged in."
     else
       flash.now[:alert] = "Email or password is incorrect."

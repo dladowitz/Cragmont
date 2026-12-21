@@ -5,7 +5,7 @@ class CampsiteSignupPaymentRefund < ApplicationRecord
   REFUND_TYPES = %w[automatic admin_created trip_expense].freeze
 
   belongs_to :campsite_signup_payment
-  belongs_to :refunded_by, class_name: "User", optional: true
+  belongs_to :refunded_by, -> { with_deleted }, class_name: "User", optional: true
 
   enum :status, STATUSES.index_with(&:itself)
   enum :source, SOURCES.index_with(&:itself), suffix: true
