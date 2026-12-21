@@ -36,13 +36,32 @@ module ApplicationHelper
     ENV["GOOGLE_ANALYTICS_MEASUREMENT_ID"].presence
   end
 
-  def render_content_page_markdown(markdown, rel: "noopener")
+  def render_resource_article(resource, body: resource.body, editor: nil)
+    return if body.blank?
+
+    images = ResourceImages.new(resource, editor, body).available
+    render_content_page_markdown(body, rel: Resource::LINK_REL, images: images)
+  end
+
+  def render_content_page_markdown(markdown, rel: "noopener", images: {})
     html = Commonmarker.to_html(markdown.to_s, options: { extension: { header_ids: nil } })
-    sanitized_html = sanitize(
-      html,
-      tags: %w[p h2 h3 h4 ul ol li strong em a br],
-      attributes: %w[href title target rel]
-    )
+    tags = %w[p h2 h3 h4 ul ol li strong em a br]
+    attributes = %w[href title target rel]
+    if images.any?
+      fragment = Nokogiri::HTML5.fragment(html)
+      fragment.css("img").each do |image|
+        blob = images[image["src"]]
+        if blob
+          image["src"] = rails_blob_path(blob, disposition: "inline")
+        else
+          image.remove
+        end
+      end
+      html = fragment.to_html
+      tags << "img"
+      attributes.concat(%w[src alt])
+    end
+    sanitized_html = sanitize(html, tags: tags, attributes: attributes)
 
     public_member_content(add_external_link_attributes(sanitized_html, rel: rel))
   end

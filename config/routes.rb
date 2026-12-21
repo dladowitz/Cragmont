@@ -11,7 +11,10 @@ Rails.application.routes.draw do
   get "trip-reports/:id", to: "trip_reports#show", as: :trip_report
   get "trip-reports/:id/photos/:photo_id", to: "trip_reports#photo", as: :photo_trip_report
   get "trips/:trip_id/report", to: "trip_reports#show", as: :trip_trip_report
-  resources :resources, only: %i[new create edit update destroy]
+  resources :resources, only: %i[new create edit update destroy] do
+    post :image, on: :collection
+    post :preview, on: :collection
+  end
   scope "resources/:category", constraints: { category: Regexp.union(Resource::CATEGORIES.keys) } do
     get "", to: "resources#index", as: :resource_category
     get ":id", to: "resources#show", as: :resource_article, constraints: { id: /\d+/ }

@@ -105,6 +105,8 @@ class HowToTransfer
     end
     article.update!(content: content, published: true)
     article
+  rescue ArticleImage::LimitExceeded
+    raise Conflict
   end
   private_class_method :insert!
 end

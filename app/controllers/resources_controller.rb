@@ -1,5 +1,6 @@
 class ResourcesController < ApplicationController
   before_action :require_resource_login, except: %i[index show]
+  before_action :authorize_editor, only: %i[preview image]
   before_action :set_resource, only: %i[edit update destroy]
 
   def index
@@ -16,11 +17,29 @@ class ResourcesController < ApplicationController
     authorize @resource
   end
 
+  def image
+    reference = ResourceImages.upload(params[:image], current_user)
+    if reference
+      render json: { reference: reference }
+    else
+      render json: { error: "Choose a valid PNG or JPEG image." }, status: :unprocessable_entity
+    end
+  rescue ArticleImage::LimitExceeded => error
+    render json: { error: error.message }, status: :unprocessable_entity
+  end
+
+  def preview
+    body = params[:body].to_s.encode("UTF-8")
+    return head :unprocessable_entity if body.length > Resource::BODY_MAX
+
+    render html: helpers.render_resource_article(@resource, body: body, editor: current_user)
+  end
+
   def create
     @resource = current_user.resources.build(resource_params)
     authorize @resource
 
-    if @resource.save
+    if save_resource
       redirect_to resource_category_path(@resource.category), notice: "On belay! Your resource is up."
     else
       flash.now[:alert] = "Whipper! A few fields need another look."
@@ -31,7 +50,8 @@ class ResourcesController < ApplicationController
   def edit; end
 
   def update
-    if @resource.update(resource_params)
+    @resource.assign_attributes(resource_params)
+    if save_resource
       redirect_to resource_category_path(@resource.category), notice: "On belay! Your changes are up."
     else
       flash.now[:alert] = "Whipper! A few fields need another look."
@@ -45,6 +65,20 @@ class ResourcesController < ApplicationController
   end
 
   private
+
+  def authorize_editor
+    if params[:resource_id].present?
+      @resource = Resource.find(params[:resource_id])
+      authorize @resource, :update?
+    else
+      @resource = current_user.resources.build
+      authorize @resource, :create?
+    end
+  end
+
+  def save_resource
+    ResourceImages.new(@resource, current_user, @resource.article? ? @resource.body : nil).save
+  end
 
   def require_resource_login
     return if user_signed_in?

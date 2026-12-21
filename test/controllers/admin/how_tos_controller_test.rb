@@ -32,7 +32,7 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
       assert_select ".how-to-roles legend + p", text: "Roles allowed to do this work"
       assert_select ".how-to-roles p.muted", text: "These checkboxes tell readers which roles can perform the task. They don’t change permissions on any page."
       assert_select ".how-to-note > strong", text: "Screenshots help with clarity"
-      assert_select ".how-to-note > strong + p.muted", text: "Paste a screenshot into a step or choose a PNG or JPEG up to 8 MB and 20 megapixels. Remove personal information."
+      assert_select ".how-to-note > strong + p.muted", text: "Paste a screenshot into a step or choose a PNG or JPEG up to 8 MB. Remove personal information."
     end
   end
 
@@ -178,6 +178,20 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
       assert_select ".how-to-viewer img[alt='Screenshot for Step 1']", count: 2
       assert_select ".how-to-screenshot[aria-label='Enlarge screenshot for Step 1']"
     end
+  end
+
+  test "high resolution screenshot warning identifies the step and distinguishes file size" do
+    log_in_as users(:alex)
+    bytes = Vips::Image.black(6000, 4000).pngsave_buffer
+    upload = Rack::Test::UploadedFile.new(StringIO.new(bytes), "image/png", true, original_filename: "wide.png")
+    data = { title: "Route", version: @how_to.lock_version, permissions: [ "Site Admin" ],
+      steps: { "0" => { text: "First" }, "1" => { text: "Second", upload: upload } } }
+    patch admin_how_to_path(@how_to), params: { intent: "save_as_draft", how_to: data }
+    assert_response :unprocessable_entity
+    message = response.parsed_body.fetch("error")
+    assert_includes message, "Step 2"
+    assert_includes message, "within the 8 MB limit"
+    assert_includes message, "resolution (6000 × 4000 pixels) exceeds 20 megapixels"
   end
 
   test "uploaded screenshots retain their full pixel dimensions" do

@@ -11,6 +11,7 @@ In general make the verbage fun and engaging for rock climbers.
 
 
 ## Coding and Infrastructure Conventions
+- Always store uploaded images through Rails Active Storage using Bucketeer in production and staging. Use local disk in development and tests. Never store image bytes or Base64-encoded images in PostgreSQL, even temporarily. Store only image references and metadata there.
 - For page or UI work, read `docs/design-language.md` first and use its first-pass and responsive checks.
 - Prefer HAML for Rails views.
 - Never use native browser confirmation prompts, including `window.confirm`, `data-turbo-confirm`, or framework defaults that invoke them. Always use a well-designed, accessible in-app modal matching the site's dialog patterns. Identify the action and affected record, provide explicit confirm and Cancel controls, support keyboard focus and Escape, and prevent duplicate submissions.

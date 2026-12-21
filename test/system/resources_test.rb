@@ -31,8 +31,17 @@ class ResourcesTest < ApplicationSystemTestCase
     choose "Write an article"
     assert_no_field "Link (URL)"
     assert_field "Article"
-    assert_selector ".report-formatting .button", count: 4
-    each_width("form-article") { assert_no_horizontal_overflow }
+    assert_selector ".report-formatting .button", count: 6
+    each_width("form-article") do |width|
+      assert_no_horizontal_overflow
+      editor = find("#resource_body").native.rect
+      preview = find(".content-page-preview").native.rect
+      if width > 900
+        assert_operator preview.x, :>, editor.x + editor.width
+      else
+        assert_operator preview.y, :>, editor.y + editor.height
+      end
+    end
 
     choose "Submit external resource"
     fill_in "Title", with: "Hangboard protocol for new climbers"
@@ -78,6 +87,73 @@ class ResourcesTest < ApplicationSystemTestCase
       assert_selector ".resource-entry", count: 2
       assert_operator find_link("Submit a resource").native.rect.height, :>=, 44 if width <= 390
     end
+  end
+
+  test "article authors can preview lists and insert links without knowing Markdown" do
+    log_in_as users(:alex)
+    article = Resource.create!(user: users(:alex), category: "news", kind: "article",
+      title: "Packing", body: "Rope\nHelmet\n\nRoute guide")
+    visit edit_resource_path(article)
+    select_article_text("Rope\nHelmet")
+    click_button "List", exact: true
+    assert_selector ".content-page-preview li", count: 2
+    select_article_text("Route guide")
+    click_button "Link", exact: true
+    within "dialog[open]" do
+      assert_field "Link text", with: "Route guide"
+      fill_in "Web address", with: "https://example.org/routes"
+      click_button "Insert link"
+    end
+    assert_selector ".content-page-preview a[href='https://example.org/routes'][rel='noopener nofollow ugc']", text: "Route guide"
+    assert_equal "Rope\nHelmet\n\nRoute guide", article.reload.body
+    emulate(360, 840)
+    click_button "Link", exact: true
+    within "dialog[open]" do
+      assert_no_horizontal_overflow
+      fill_in "Link text", with: "Bad link"
+      fill_in "Web address", with: "ftp://example.org"
+      click_button "Insert link"
+      click_button "Cancel"
+    end
+    assert_no_selector "dialog[open]"
+    click_button "Save changes"
+    click_link "Packing"
+    assert_selector ".club-copy li", count: 2
+    assert_selector ".club-copy a[href='https://example.org/routes']", text: "Route guide"
+    assert_no_text "Bad link"
+  end
+
+  test "images can be uploaded and pasted into the article at the cursor" do
+    log_in_as users(:alex)
+    visit new_resource_path(category: "news")
+    choose "Write an article"
+    fill_in "Title", with: "Local climbing"
+    fill_in "Article", with: "Before AFTER"
+    select_article_text("AFTER")
+    click_button "Image", exact: true
+    attach_file "Choose or paste an image", Rails.root.join("test/fixtures/files/how_tos/site.png")
+    assert_no_field "Image description"
+    click_button "Insert image"
+    assert_selector ".content-page-preview img[alt='']"
+    assert_selector ".content-page-preview", text: "Before"
+    emulate(360, 840)
+    page.execute_script(<<~JS)
+      const transfer = new DataTransfer()
+      const canvas = document.createElement("canvas")
+      const bytes = Uint8Array.from(atob(canvas.toDataURL().split(",")[1]), c => c.charCodeAt(0))
+      transfer.items.add(new File([bytes], "paste.png", {type:"image/png"}))
+      document.querySelector("#resource_body").dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true }))
+    JS
+    assert_selector "#article-image[open] img"
+    assert_no_horizontal_overflow
+    assert_no_field "Image description"
+    click_button "Insert image"
+    assert_selector ".content-page-preview img", count: 2
+    click_button "Publish resource"
+    click_link "Local climbing"
+    assert_selector ".club-copy img", count: 2
+    assert_no_horizontal_overflow
+    assert_equal 2, Resource.find_by!(title: "Local climbing").images.count
   end
 
   test "Resources menu works on phones and the full super-admin navigation fits on desktop" do
