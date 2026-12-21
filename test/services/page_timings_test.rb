@@ -1,6 +1,18 @@
 require "test_helper"
 
 class PageTimingsTest < ActiveSupport::TestCase
+  test "pairs slow requests with their own query data and limits the ranking" do
+    metrics = PageTimings.new
+    metrics.rotate(1, 0, process_swap_bytes: 80)
+    15.times { |i| metrics.record(i, i, page: "Action#{i}") }
+    metrics.record(60, 55, page: "Trips#show", queries: 23)
+    metrics.record(110, 12, page: "Trips#show", queries: 3)
+    interval = metrics.rotate(1, 1, process_swap_bytes: 30).fetch(:interval)
+    assert_equal(-50, interval[:process_swap_bytes])
+    assert_equal 10, interval[:pages].size
+    assert_equal({ page: "Trips#show", count: 2, ms: 110, db_ms: 12, queries: 3 }, interval[:pages].first)
+  end
+
   test "intervals aggregate requests and ignore gaps and counter resets" do
     metrics = PageTimings.new
     assert_empty metrics.rotate(1, 0, swap_bytes: 50, pswpin: 12, pswpout: 20)
@@ -27,7 +39,10 @@ class PageTimingRequestsTest < ActionDispatch::IntegrationTest
     assert_equal 1, interval[:requests]
     assert_operator interval.dig(:response, :median), :>, 0
     assert_operator interval.dig(:database, :median), :>=, 0
-    assert_equal %i[capped database requests response], interval.keys.sort
+    page = interval.fetch(:pages).sole
+    assert_equal "home#index", page[:page]
+    assert_equal %i[count db_ms ms page queries], page.keys.sort
+    assert_equal %i[capped database pages requests response], interval.keys.sort
   ensure
     PAGE_TIMINGS.stop
   end

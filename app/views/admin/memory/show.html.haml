@@ -77,6 +77,21 @@
         %ol{data: {memory_target: "readings"}, aria: {label: "Readings, newest first"}}
     %p.memory-scope{data: {memory_target: "scope"}} Only processes visible to this web server are measured.
   = ui_panel do
+    %h3 Slowest pages
+    %p.muted= "The slowest request for each of the top ten actions in #{@recording ? "this recording" : "the last 30 minutes of readings"}. Database time and uncached query count belong to that request. Times mark the end of each interval."
+    %p.memory-status{data: {memory_target: "slowest"}} Waiting for page timings…
+    %ol.memory-pages{data: {memory_target: "pages"}}
+  - unless @recording
+    = ui_panel do
+      %section{data: {controller: "browser-timings"}}
+        .memory-heading
+          %h3 Browser timings
+          = ui_button "Start browser check", type: "button", variant: :secondary, data: {action: "browser-timings#toggle", browser_timings_target: "button"}
+        %p.muted Browse in this tab and return here to see the last ten visits. Full loads include resources through the load event. Turbo visits end when Turbo finishes rendering.
+        %p.muted Results stay in this tab and clear when you stop or sign out.
+        %p.memory-status{role: "status", data: {browser_timings_target: "status"}}
+        %ol.memory-pages{data: {browser_timings_target: "visits"}}
+  = ui_panel do
     %h3 Top four by typical memory
     %p.muted Ranked by median MB across available samples. A group appears only when measured.
     %ol.memory-ranking{data: {memory_target: "ranking"}}

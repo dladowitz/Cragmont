@@ -87,6 +87,12 @@ class MemoryRecording < ApplicationRecord
         begin
           reading = reader.sample
           counters = reading.slice(:swap_bytes, :pswpin, :pswpout)
+          # Some hosts expose SwapPss but no cgroup swap totals. Keep the
+          # two baselines separate and skip partial process trees.
+          if !reading[:ram_bytes] && reading[:method] == :pss_swap && reading[:skipped] == 0 && !reading[:incomplete_tree]
+            total = reading[:groups].values.sum { |group| group[:kib] }
+            counters[:process_swap_bytes] = (total - reading.fetch(:process_ram_kib)) * 1024
+          end
           reading = reading.merge(PAGE_TIMINGS.rotate(recording.id, slot, counters))
           recording.memory_samples.create!(slot: slot, captured_at: now, reading: reading)
         rescue ProcessMemory::Unavailable

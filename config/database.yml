@@ -107,6 +107,8 @@ production:
 staging:
   primary: &primary_staging
     <<: *default
+    # Web requests, threaded jobs and the memory sampler can overlap.
+    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 3).to_i + ENV.fetch("JOB_CONCURRENCY", 1).to_i + 1 %>
 <% if ENV["DATABASE_URL"].present? %>
     url: <%= ENV["DATABASE_URL"] %>
 <% else %>
@@ -119,6 +121,8 @@ staging:
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_staging
+    # Allow polling, dispatch, scheduling, maintenance and heartbeat alongside jobs.
+    max_connections: <%= ENV.fetch("JOB_CONCURRENCY", 1).to_i + 5 %>
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_staging
