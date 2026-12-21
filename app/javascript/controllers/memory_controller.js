@@ -17,10 +17,11 @@ function median(values) {
 }
 
 const mb = value => value == null ? "—" : (value / 1024).toFixed(1) + " MB"
+const ms = value => value == null ? "—" : value.toLocaleString() + " ms"
 const share = value => value == null ? "—" : value.toFixed(1) + "%"
 
 export default class extends Controller {
-  static targets = ["quota", "legend", "enable", "disable", "recordingId", "status", "scope", "total", "typical", "count", "row", "ranking", "history", "readings", "picker"]
+  static targets = ["metric", "interval", "track", "quota", "legend", "enable", "disable", "recordingId", "status", "scope", "total", "typical", "count", "row", "ranking", "history", "readings", "picker"]
   static values = { url: String, saved: Boolean, allowance: Number }
 
   connect() {
@@ -101,7 +102,12 @@ export default class extends Controller {
     if (!total) throw new Error()
     const limit = Number.isSafeInteger(data.quota_bytes) && data.quota_bytes > 0 ? data.quota_bytes / 1024 : null
     const dyno = Number.isSafeInteger(data.dyno_bytes) && data.dyno_bytes > 0 ? data.dyno_bytes / 1024 : null
-    return { time, groups, total, data, limit, dyno }
+    const process = data.ram_bytes == null && data.process_ram_kib != null
+    const ram = process ? data.process_ram_kib : data.ram_bytes == null ? null : data.ram_bytes / 1024
+    const swap = process && data.method === "pss_swap" ? total - ram : data.swap_bytes == null ? null : data.swap_bytes / 1024
+    return { time, groups, total, data, limit, dyno, ram, swap, process,
+      pswpin: data.interval?.pswpin, pswpout: data.interval?.pswpout,
+      response: data.interval?.response?.p95, database: data.interval?.database?.p95 }
   }
 
   loadLive({active, id, hours, as_of: time, readings}) {
@@ -206,7 +212,54 @@ export default class extends Controller {
       count.textContent = group.samples + (group.samples === 1 ? " sample" : " samples")
       this.rankingTarget.append(item)
     }
+    this.renderInterval(current)
     this.drawHistory(time)
+  }
+
+  intervalValues(sample) {
+    const interval = sample?.data?.interval
+    const delta = interval?.swap_bytes
+    return [mb(sample?.ram), mb(sample?.swap), (delta > 0 ? "+" : "") + mb(delta == null ? null : delta / 1024),
+      interval?.pswpin == null && interval?.pswpout == null ? "—" : (interval.pswpin ?? "—") + " / " + (interval.pswpout ?? "—"),
+      interval?.capped ? "First 10,000" : interval?.requests ?? "—",
+      ms(interval?.response?.median), ms(interval?.response?.p95), ms(interval?.database?.median), ms(interval?.database?.p95)]
+  }
+
+  renderInterval(sample) {
+    const values = this.intervalValues(sample)
+    this.metricTargets.forEach((target, index) => target.textContent = values[index])
+    const notes = []
+    if (sample?.ram != null) notes.push(sample.process ? "RAM and swap cover measured processes only." : "Dyno RAM includes cache.")
+    if (!sample?.data?.interval) notes.push("Interval data needs two consecutive samples with timing enabled.")
+    else if (!sample.data.interval.requests) notes.push("No page requests in this interval.")
+    this.intervalTarget.textContent = notes.join(" ")
+  }
+
+  drawTracks(slots) {
+    for (const track of this.trackTargets) {
+      const key = track.dataset.key
+      const pages = key === "pswpin" || key === "pswpout"
+      const format = pages ? value => value.toLocaleString() : (key === "swap" || key === "ram") ? mb : ms
+      const bars = track.querySelector(".memory-bars")
+      bars.replaceChildren()
+      const points = []
+      for (const [slot, samples] of slots) {
+        const available = samples.filter(s => s[key] != null)
+        if (!available.length) continue
+        const peak = available.reduce((a, b) => a[key] > b[key] ? a : b)
+        points.push([slot, peak])
+      }
+      track.hidden = pages && !points.length
+      const max = Math.max(0, ...points.map(([, sample]) => sample[key]))
+      track.querySelector("small").textContent = points.length ? "Peak " + format(max) : "No readings"
+      for (const [slot, sample] of points) {
+        const bar = document.createElement("span")
+        bar.style.gridColumn = slot
+        bar.style.height = (max ? 100 * sample[key] / max : 0) + "%"
+        bar.title = new Date(sample.time).toLocaleTimeString() + " · " + format(sample[key])
+        bars.append(bar)
+      }
+    }
   }
 
   drawHistory(time) {
@@ -226,17 +279,25 @@ export default class extends Controller {
 
     chart.setAttribute("aria-label", peak ? "Total memory, peak " + mb(peak) : "No measurements")
     const columns = new Map()
+    const slots = new Map()
     for (const sample of values) {
       const slot = this.savedValue
         ? Math.min(60, 1 + Math.floor(60 * (sample.time - this.started) / Math.max(1, this.ends - this.started)))
         : Math.max(1, 60 - Math.round((time - sample.time) / period))
+      if (!slots.has(slot)) slots.set(slot, [])
+      slots.get(slot).push(sample)
       if (!columns.has(slot) || columns.get(slot).usage < sample.usage) columns.set(slot, sample)
       if (!this.savedValue) {
         const reading = document.createElement("li")
         reading.textContent = new Date(sample.time).toLocaleTimeString() + " · " + mb(sample.usage) + " · " + this.quotaText(sample)
+        const metrics = this.intervalValues(sample)
+        this.metricTargets.forEach((target, index) => {
+          if (metrics[index] !== "—") reading.append(" · " + target.previousElementSibling.textContent + " " + metrics[index])
+        })
         this.readingsTarget.prepend(reading)
       }
     }
+    this.drawTracks(slots)
     for (const [slot, sample] of columns) {
       const bar = document.createElement("span")
       bar.style.gridColumn = slot

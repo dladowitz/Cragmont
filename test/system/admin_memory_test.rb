@@ -17,6 +17,39 @@ class AdminMemoryTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "memory, swap and latency share a timeline and distinguish missing data from zero" do
+    page.execute_script <<~JS
+      const now = Date.now()
+      const data = {method: "pss_swap", groups: {web: {kib: 500000, count: 1}},
+        ram_bytes: 480 * 1048576, swap_bytes: 24 * 1048576, dyno_bytes: 504 * 1048576,
+        quota_bytes: 512 * 1048576}
+      window.monitor.loadLive({active: true, as_of: now, readings: [
+        [now - 60000, data],
+        [now - 30000, {...data, interval: {requests: 0, swap_bytes: 0}}],
+        [now, {...data, interval: {requests: 27, swap_bytes: -1048576, pswpin: 412, pswpout: 0,
+          response: {median: 121, p95: 825}, database: {median: 11, p95: 92}}}]
+      ]})
+    JS
+    assert_equal [ "480.0 MB", "24.0 MB", "-1.0 MB", "412 / 0", "27", "121 ms", "825 ms", "11 ms", "92 ms" ],
+      all("[data-memory-target=metric]").map(&:text)
+    assert_selector ".memory-track[data-key=swap] .memory-bars span", count: 3
+    assert_selector ".memory-track[data-key=response] .memory-bars span", count: 1
+    assert_selector ".memory-track[data-key=database]", text: "Peak 92 ms"
+    [ 1440, 760, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+      find(".memory-track[data-key=response]").evaluate_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+      save_screenshot(Rails.root.join("tmp/screenshots/timings-#{width}.png"))
+      assert page.evaluate_script(<<~JS)
+        Array.from(document.querySelectorAll(".memory-bars span:last-child")).every(bar =>
+          bar.getBoundingClientRect().left === document.querySelector(".memory-history span:last-child").getBoundingClientRect().left)
+      JS
+    end
+    find(".memory-readings summary").send_keys(:enter)
+    assert_selector ".memory-readings li:first-child", text: "P95 response 825 ms"
+    assert_selector ".memory-readings li:nth-child(2)", text: "Page requests 0"
+  end
+
   test "development previews the full storage layout without requesting a reading" do
     visit admin_memory_path
     [ 1440, 360 ].each do |width|

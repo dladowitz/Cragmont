@@ -71,7 +71,10 @@ class MemoryRecording < ApplicationRecord
   def self.capture(reader: ProcessMemory.new)
     transaction do
       recording = active.lock.first
-      next unless recording
+      unless recording
+        PAGE_TIMINGS.stop
+        next
+      end
 
       now = Time.current
       next if recording.ends_at && now >= recording.ends_at
@@ -83,6 +86,8 @@ class MemoryRecording < ApplicationRecord
       unless recording.memory_samples.exists?(slot: slot)
         begin
           reading = reader.sample
+          counters = reading.slice(:swap_bytes, :pswpin, :pswpout)
+          reading = reading.merge(PAGE_TIMINGS.rotate(recording.id, slot, counters))
           recording.memory_samples.create!(slot: slot, captured_at: now, reading: reading)
         rescue ProcessMemory::Unavailable
           # A missing row marks a gap in this recording.

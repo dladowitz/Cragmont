@@ -57,7 +57,10 @@ class ProcessMemoryTest < ActiveSupport::TestCase
     File.write(quota, 512.megabytes)
     File.write("#{@root}/memory/memory.memsw.usage_in_bytes", 768.megabytes)
     reader = ProcessMemory.new(proc_root: @root, pid: 100, platform: "linux", dyno: DynoMemory.new(root: @root))
+    File.write("#{@root}/memory/memory.usage_in_bytes", 480.megabytes)
     first = reader.sample
+    assert_equal 288.megabytes, first[:swap_bytes]
+    assert_equal 480.megabytes, first[:ram_bytes]
     assert_equal 768.megabytes, first[:dyno_bytes]
     File.write(quota, 1.gigabyte)
     assert_equal 1.gigabyte, reader.sample[:quota_bytes]
@@ -72,8 +75,10 @@ class ProcessMemoryTest < ActiveSupport::TestCase
     assert_empty reader.sample
     File.write("#{@root}/memory.max", 1.gigabyte)
     File.write("#{@root}/memory.current", 500.megabytes)
-    assert_equal({ quota_bytes: 1.gigabyte }, reader.sample)
+    assert_equal({ quota_bytes: 1.gigabyte, ram_bytes: 500.megabytes }, reader.sample)
     File.write("#{@root}/memory.swap.current", 250.megabytes)
+    File.write("#{@root}/memory.stat", "pswpin 34\npswpout 20\n")
+    assert_equal [ 34, 20, 250.megabytes ], reader.sample.values_at(:pswpin, :pswpout, :swap_bytes)
     assert_equal 750.megabytes, reader.sample[:dyno_bytes]
     %w[max 0 -1 invalid].each do |value|
       File.write("#{@root}/memory.max", value)
