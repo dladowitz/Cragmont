@@ -1,9 +1,9 @@
 class TripsController < ApplicationController
   ARCHIVED_TRIPS_PER_PAGE = 5
 
-  before_action :set_trip, only: :show
+  before_action :set_trip, only: %i[show waiver]
   # Campsites, open spots, and who signed up are members-only, and none of it gets indexed.
-  before_action :require_trip_login, only: %i[past_trips show]
+  before_action :require_trip_login, only: %i[past_trips show waiver]
 
   def index
     # Signed-out visitors see what's planned, not what's open.
@@ -32,6 +32,15 @@ class TripsController < ApplicationController
 
   def safety
     @content_page = ContentPage.current!("how_to_think_about_safety")
+  end
+
+  def waiver
+    signing = WaiverSigning.new(user: current_user, trip: @trip)
+    render json: {
+      acknowledgement: render_to_string(partial: "shared/waiver_acknowledgement", formats: [ :html ], locals: { signing: signing }),
+      release: render_to_string(partial: "shared/waiver_section", formats: [ :html ], locals: { version: signing.version, section: :release }),
+      current: current_user.current_waiver_for_year(signing.year).present?
+    }
   end
 
   def show

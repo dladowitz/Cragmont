@@ -1,0 +1,7 @@
+%div
+  - label = "#{waiver.waiver_year} · #{waiver.version_label}"
+  - if waiver.document.attached?
+    = link_to "#{label} · View PDF", admin_waiver_path(waiver), target: "_blank", rel: "noopener", aria: { label: "#{label} signed by #{waiver.waiver_signer_name} on #{waiver.waiver_signed_at.to_fs(:long)} (opens PDF in new tab)" }
+  - else
+    = "#{label} · PDF unavailable"
+  %div.muted= "#{waiver.display_type} · Signed #{waiver.waiver_signed_at.to_fs(:long)}"

@@ -21,7 +21,7 @@
             %td.table-actions{role: "cell"}
               = ui_actions do
                 = ui_button_to "Restore", restore_admin_deleted_user_path(user), method: :patch, aria: { label: "Restore #{user.full_name}" }
-                = render "admin/shared/confirm_removal", id: dom_id(user, :purge), label: "Delete permanently", action: "Delete #{user.full_name} permanently", title: "Permanently delete this account?", message: "This permanently deletes #{admin_account_label(user)}, their trip signups, associated payments, waivers, help replies and reimbursement requests. Reimbursement history may still show their name. This cannot be undone.", url: admin_deleted_user_path(user)
+                = render "admin/shared/confirm_removal", id: dom_id(user, :purge), label: "Delete permanently", action: "Delete #{user.full_name} permanently", title: "Permanently delete this account?", message: "This permanently deletes #{admin_account_label(user)}, their trip signups, associated payments, help replies and reimbursement requests. Signed waivers and signer details are kept indefinitely. Reimbursement history may still show their name. This cannot be undone.", url: admin_deleted_user_path(user)
   - else
     .empty-state
       %p No deleted accounts.

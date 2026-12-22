@@ -44,6 +44,8 @@ module Admin::NavigationHelper
   def admin_club_links
     links = {}
     links["Users"] = admin_users_path if policy(User).index?
+    links["Waivers"] = admin_waivers_path if policy(Waiver).index?
+    links["Waiver versions"] = admin_waiver_versions_path if policy(Waiver).history?
     links["Trip Reports"] = admin_trip_reports_path if policy(TripReport).index?
     links["Page Copy"] = admin_content_path if policy(ContentPage).index?
     links["Partners"] = admin_partner_companies_path if policy(PartnerCompany).index?

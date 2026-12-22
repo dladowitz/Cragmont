@@ -33,6 +33,9 @@ module Admin::PermissionsHelper
       [ "Trip reports", "Manage", "Manage", nil, nil, "Manage" ]
     ],
     "Club and support" => [
+      [ "Signed waivers", "View", "View", "View", "View", "View" ],
+      [ "Waiver history, legal costs and ZIP backup", "View and download", "View and download", nil, nil, nil ],
+      [ "Draft, publish and reset waivers", "Manage", nil, nil, nil, nil ],
       [ "User directory and profiles", "Manage", "Manage", nil, "View", "Profiles only" ],
       [ "Assign Site and Trip Admin roles", "Assign", "Assign", nil, nil, nil ],
       [ "Partners and campgrounds", "Manage", "Manage", nil, nil, "Manage" ],

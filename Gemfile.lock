@@ -536,6 +536,7 @@ DEPENDENCIES
   rails (~> 8.1.3)
   rubocop-rails-omakase
   ruby-vips (~> 2.0)
+  rubyzip (~> 3.9)
   selenium-webdriver
   solid_cable
   solid_cache

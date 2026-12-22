@@ -43,7 +43,7 @@ class User < ApplicationRecord
   has_many :resources, dependent: :destroy
   has_many :day_trip_signups, dependent: :restrict_with_error
   has_many :class_signups, dependent: :restrict_with_error
-  has_many :waivers, dependent: :destroy
+  has_many :waivers, dependent: :nullify
   has_many :help_requests, dependent: :nullify
   has_many :help_request_replies, dependent: :restrict_with_error
   has_many :created_signup_payments, class_name: "CampsiteSignupPayment", foreign_key: :created_by_id,
@@ -156,13 +156,13 @@ class User < ApplicationRecord
     site_admin_access? || finance_admin? || trip_admin? || coordinated_trips.exists?
   end
 
-  def current_waiver_for_year(year)
-    waivers
-      .signed
-      .for_year(year)
-      .with_attached_document
-      .current_first
-      .detect(&:current?)
+  # A later reset cannot invalidate a booking, but a new reservation (including
+  # one made by an admin) cannot rely on a waiver from before its last reset.
+  def current_waiver_for_year(year, booked_at: nil)
+    reset_id = booked_at ? WaiverReset.where(created_at: ..booked_at).maximum(:id) : WaiverReset.current_id
+    records = waivers.signed.for_year(year)
+    records = records.where(waiver_reset_id: reset_id..) if reset_id
+    records.with_attached_document.current_first.detect(&:current?)
   end
 
   def generate_password_reset_token!

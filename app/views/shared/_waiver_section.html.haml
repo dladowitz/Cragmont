@@ -1,0 +1,17 @@
+- source = version.public_send(section)
+- if source.blank?
+  %p.muted No text added yet.
+- elsif !version.original?
+  .content-page-markdown.waiver-markdown= WaiverMarkdown.new(source).html
+- else
+  - TripSignupWaiver.blocks_from(source).each_with_index do |block, index|
+    - if section == :acknowledgement
+      %p= block
+    - elsif TripSignupWaiver.title_block?(index)
+      %h3.waiver-title= block
+    - elsif TripSignupWaiver.warning_block?(index)
+      %p.waiver-warning= block
+    - elsif TripSignupWaiver.summary_heading_block?(index)
+      %h4.waiver-summary-heading= block
+    - else
+      %p= block

@@ -203,6 +203,7 @@ class DayTripSignupsController < ApplicationController
       user: current_user,
       signature: @waiver_signature,
       acknowledged_at: @waiver_acknowledged_at,
+      reference: params[:waiver_reference],
       request: request,
       trip: @trip,
       minor_attributes: minor_attributes

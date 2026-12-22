@@ -1,0 +1,7 @@
+%div
+  - if required
+    = required_label form, :document_uploads, "Add files"
+  - else
+    = form.label :document_uploads, "Add files"
+  = form.file_field :document_uploads, multiple: true, required: required, include_hidden: false, accept: WaiverDocumentUpload::ACCEPT, aria: {describedby: "waiver-files-hint"}
+  %p.muted#waiver-files-hint PDF or Word, up to 10 MB each. For Google Docs, download a PDF or Word copy and upload it here. Only Super and Site Admins can view these files.

@@ -18,6 +18,7 @@ class ProfileWaiversController < ApplicationController
         user: current_user,
         signature: signature,
         acknowledged_at: acknowledged_at,
+        reference: params[:waiver_reference],
         request: request,
         waiver_year: Date.current.year
       ).create!

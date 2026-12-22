@@ -2,7 +2,7 @@ require "digest"
 require "stringio"
 
 class WaiverCreator
-  def initialize(user:, signature:, acknowledged_at:, request:, trip: nil, campsite_signup: nil, waiver_year: nil, minor_attributes: [])
+  def initialize(user:, signature:, acknowledged_at:, request:, reference: nil, trip: nil, campsite_signup: nil, waiver_year: nil, minor_attributes: [])
     @user = user
     @signature = signature
     @acknowledged_at = acknowledged_at
@@ -11,6 +11,7 @@ class WaiverCreator
     @campsite_signup = campsite_signup
     @waiver_year = waiver_year || @trip&.start_date&.year || Date.current.year
     @minor_attributes = minor_attributes
+    @signing = WaiverSigning.submitted(user: user, trip: @trip, year: @waiver_year, reference: reference)
   end
 
   def create!
@@ -33,11 +34,11 @@ class WaiverCreator
   end
 
   def waiver_text
-    @waiver_text ||= TripSignupWaiver.text(includes_minors: includes_minors?)
+    @signing.version.release
   end
 
   def acknowledgement_text
-    @acknowledgement_text ||= TripSignupWaiver.acknowledgement_text(includes_minors: includes_minors?)
+    @signing.version.acknowledgement
   end
 
   def includes_minors?
@@ -67,6 +68,8 @@ class WaiverCreator
       trip: @trip,
       campsite_signup: @campsite_signup,
       waiver_year: @waiver_year,
+      waiver_version: @signing.version,
+      waiver_reset_id: @signing.reset_id,
       waiver_type: waiver_type,
       waiver_acknowledged_at: @acknowledged_at,
       waiver_acknowledgement_text: acknowledgement_text,

@@ -1,0 +1,63 @@
+= render "admin/shared/header", title: "Waiver versions"
+= ui_panel(id: "current-waiver-version", class: "waiver-panel") do
+  .panel-header
+    %div
+      %h2 Current version
+      %p.muted
+        Used for new signatures on #{@latest.applies_to}.
+        - if @current_year_version && @current_year_version != @latest
+          Trips starting in #{Date.current.year} still use #{@current_year_version.number}.
+    = ui_link "Signed waivers", admin_waivers_path, variant: :secondary
+  .waiver-current
+    %div
+      %h3
+        = link_to @latest.number, admin_waiver_version_path(@latest)
+        = render "status", version: @latest, superseded: false
+      %p= @latest.description
+      %p.muted= render "publication", version: @latest
+    = ui_actions do
+      = ui_link "View waiver", admin_waiver_version_path(@latest), variant: :secondary
+      - if policy(Waiver).manage?
+        - if @pending_minor
+          = ui_link "Continue #{@pending_minor.number} draft", edit_admin_waiver_version_path(@pending_minor)
+        - else
+          = render "new_minor", version: @latest
+= ui_panel(class: "waiver-panel") do
+  .panel-header
+    %div
+      %h2 Version history
+      %p.muted Drafts and published copies, newest version first.
+    - if policy(Waiver).manage? && @versions.none? { |v| v.major_release? && !v.published? }
+      = ui_button_to "New major version", admin_waiver_versions_path, method: :post, params: { base_id: @latest.id, kind: "major" }, variant: :secondary
+  %table.admin-record-table{role: "table", "aria-label" => "Waiver versions"}
+    %thead
+      %tr
+        %th Version
+        %th Status
+        %th Changes
+        %th Publication
+        %th Actions
+    %tbody
+      - @versions.each do |version|
+        %tr{id: dom_id(version)}
+          %td.admin-record-title{role: "cell"}
+            = link_to version.number, admin_waiver_version_path(version)
+          %td{role: "cell", "data-label" => "Status"}
+            = render "status", version: version, superseded: version != @latest
+          %td{role: "cell", "data-label" => "Changes"}= version.description.presence || "Awaiting draft text"
+          %td{role: "cell", "data-label" => "Publication"}= render "publication", version: version
+          = ui_actions(tag: :td, kind: :table, role: "cell") do
+            - if !version.published? && policy(Waiver).manage?
+              = ui_link "Edit draft", edit_admin_waiver_version_path(version)
+            - else
+              = ui_link "View", admin_waiver_version_path(version), variant: :secondary
+- if policy(Waiver).manage?
+  = ui_panel(class: "waiver-panel") do
+    %h2 Require new signatures
+    %p Publishing a waiver keeps annual signatures valid. A reset applies to everyone. Existing reservations, payments and signed waivers stay on file.
+    %p= "#{pluralize(@current_year_signers, 'participant')} #{@current_year_signers == 1 ? 'has' : 'have'} a valid signed waiver for this year and would be forced to re-sign at their next trip signup."
+    - if @last_reset
+      %p.muted Last reset by #{@last_reset.admin_name} · #{@last_reset.created_at.to_fs(:long)}
+    = render "confirm", id: "reset-waivers", label: "Reset all waiver statuses", title: "Require everyone to sign again?", danger: true,
+      message: "Everyone will have to sign again at their next trip signup. Anyone signing now can finish the waiver they opened. This cannot be undone.",
+      url: reset_admin_waiver_versions_path, fields: { previous_reset: @last_reset&.id.to_i }

@@ -1,0 +1,4 @@
+%li
+  = hidden_field_tag field_name, selected_person["id"], id: nil
+  %span= selected_person["name"]
+  = ui_button "Remove", type: "button", variant: :secondary, aria: {label: "Remove #{selected_person['name']}"}, data: {action: "waiver-people#remove"}

@@ -1,0 +1,67 @@
+= render "admin/shared/header", title: "Edit waiver draft"
+= ui_panel(class: "waiver-panel") do
+  .panel-header
+    %div
+      %h2 Edit #{@version.number} draft
+      %p.muted Save your work to review both sections and preview the PDF.
+    = ui_link "Version history", admin_waiver_versions_path, variant: :secondary
+  = form_with model: [:admin, @version], class: "admin-form waiver-editor" do |form|
+    = render "admin/shared/errors", record: @version
+    - if @conflict
+      = link_to "Open latest copy in a new tab", admin_waiver_version_path(@version), target: "_blank", rel: "noopener"
+    = form.hidden_field :lock_version
+    - { acknowledgement: "Plain-language acknowledgment", release: "Full legal release" }.each do |field, label|
+      .waiver-section
+        = form.label field, label
+        - if field == :acknowledgement
+          %p#waiver-acknowledgement-hint.muted Participants see this first, before they review and sign the full legal release.
+        .content-page-editor{data: {controller: "markdown-preview", markdown_preview_url_value: preview_admin_waiver_versions_path}}
+          .content-page-editor-field
+            = ui_actions do
+              %label.waiver-text-size
+                Text size
+                %select{data: {markdown_preview_target: "size", action: "change->markdown-preview#resizeText"}}
+                  %option{value: "normal"} Normal
+                  %option{value: "large"} Large
+                  %option{value: "extra-large"} Extra large
+              - { "Bold" => "**", "Italic" => "*", "List" => "- ", "Numbered list" => "1. " }.each do |name, marker|
+                = ui_button name, variant: :secondary, type: "button", data: { action: "markdown-preview#format", marker: marker }
+            = form.text_area field, value: WaiverMarkdown.editor_text(@version.public_send(field)), rows: 4,
+              aria: {describedby: ("waiver-acknowledgement-hint" if field == :acknowledgement)},
+              data: {controller: "auto-grow", markdown_preview_target: "source", action: "input->auto-grow#fit input->markdown-preview#queuePreview focus->markdown-preview#markBlock blur->markdown-preview#clearBlock selectionchange->markdown-preview#markBlock"}
+          .content-page-preview-panel
+            .content-page-preview-header
+              %h3 Preview
+              %p.muted{data: {markdown_preview_target: "status"}} Updates as you type.
+            .content-page-markdown.waiver-markdown.content-page-preview{data: {markdown_preview_target: "preview"}}
+              = WaiverMarkdown.new(@version.public_send(field), preview: true).html
+    .form-grid
+      %div
+        = required_label form, :description, "Reason for update"
+        = form.text_area :description, rows: 3, required: true, data: {controller: "auto-grow", action: "input->auto-grow#fit"}
+      .waiver-credits
+        - if @version.major_release?
+          = render "people_picker", role: "author", label: "Primary authors", people: @version.author_snapshots, previous: @version.authors
+        = render "people_picker", role: "reviewer", label: "People who helped write or review", people: @version.reviewer_snapshots, previous: @version.reviewers
+    - if @version.major_release?
+      %fieldset.user-form-section.waiver-lawyers{data: {controller: "waiver-lawyers"}}
+        %legend Lawyers involved
+        - if @version.lawyers.present?
+          %p.muted Earlier notes · #{@version.lawyers}
+        .waiver-lawyer-list{data: {waiver_lawyers_target: "list"}}
+          - (@version.lawyer_contacts.presence || [{}]).each_with_index do |contact, index|
+            = render "lawyer", contact: contact, index: index
+        %template{data: {waiver_lawyers_target: "template"}}
+          = render "lawyer", contact: {}, index: "NEW_LAWYER"
+        .waiver-lawyer-actions
+          = ui_button "Add lawyer", type: "button", variant: :secondary, data: {action: "waiver-lawyers#add"}
+          %div
+            = form.label :legal_cost, "Approximate legal cost (USD)"
+            = form.number_field :legal_cost, min: 0, step: "0.01", inputmode: "decimal"
+    %fieldset.user-form-section.waiver-supporting-files
+      %legend Supporting documents
+      = render "documents", version: @version, editable: true
+      = render "document_upload", form: form, required: false
+    = ui_actions(kind: :form) do
+      = ui_submit form, "Save draft", disabled: @conflict, data: {turbo_submits_with: "Saving…"}
+      = ui_link "Cancel", admin_waiver_version_path(@version), variant: :secondary

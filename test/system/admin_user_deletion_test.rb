@@ -1,6 +1,33 @@
 require "application_system_test_case"
 
 class AdminUserDeletionTest < ApplicationSystemTestCase
+  test "protected account keeps a disabled delete button with the reason on focus and hover" do
+    admin = assign_role(users(:alex), :platform_admin)
+    log_in_as admin
+    visit admin_user_path(admin)
+    reason = "Remove Super Admin access under Sensitive Admins before deleting this account."
+    assert_button "Delete user", disabled: true
+    assert_no_selector "#delete-user-dialog", visible: :all
+    assert_no_selector ".user-detail-header p", text: reason
+    tooltip = find(".user-detail-header .disabled-tooltip[aria-label='#{reason}']")
+    [ 1440, 760, 360 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+      find_link("Edit user").send_keys(:tab)
+      assert_selector ".disabled-tooltip:focus"
+      assert_equal %("#{reason}"), tooltip.evaluate_script("getComputedStyle(this, '::after').content")
+      tooltip.send_keys(:tab)
+      tooltip.hover
+      assert_selector ".disabled-tooltip:hover"
+      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+      tooltip.click
+      assert_selector ".disabled-tooltip:focus"
+      assert_no_selector "dialog[open]"
+      save_screenshot(Rails.root.join("tmp/screenshots/protected-account-#{width}.png"))
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "canceling the delete dialog preserves the user and confirming deletes the user" do
     user = User.create!(first_name: "Unused", last_name: "Person", password: "password")
     log_in_as users(:alex)

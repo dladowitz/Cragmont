@@ -14,6 +14,7 @@ if Rails.env.development?
 end
 
 Role.seed_defaults!
+WaiverVersion.bootstrap!
 LegacyTripReportImport.call
 TripDetailsEmailTemplate.ensure_defaults!
 

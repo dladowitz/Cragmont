@@ -1,0 +1,8 @@
+.waiver-lawyer{data: {waiver_lawyers_target: "entry"}}
+  - fields = {name: ["Lawyer name", "text"], firm: ["Law firm name", "text"], email: ["Email address", "email"], phone: ["Phone number", "tel"], website_url: ["Website URL", "url"]}
+  - fields.each do |key, (label, type)|
+    - id = "waiver-lawyer-#{index}-#{key}"
+    %div
+      = label_tag id, label
+      = text_field_tag "waiver_version[lawyer_contacts][][#{key}]", contact[key.to_s], type: type, id: id, autocomplete: "off", placeholder: ("https://example.com" if type == "url")
+  = ui_button "Remove lawyer", type: "button", variant: :secondary, data: {action: "waiver-lawyers#remove"}

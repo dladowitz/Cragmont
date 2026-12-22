@@ -1,0 +1,6 @@
+- if !version.published?
+  = ui_badge "Draft", tone: :draft
+- elsif superseded
+  = ui_badge "Superseded", tone: :archived
+- else
+  = ui_badge "Published", tone: :success

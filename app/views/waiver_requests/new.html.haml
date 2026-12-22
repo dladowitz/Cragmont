@@ -33,21 +33,13 @@
               = text_field_tag "waiver[waiver_minors_attributes][#{index}][relationship]", "", id: "waiver_request_minor_#{index}_relationship", placeholder: "Parent, Guardian, Uncle, etc", data: { required_for_minor: "true" }
           - if index.zero?
             %button.add-person-link{"data-action" => "waitlist-form#revealPartyRow", "data-add-party-row" => "", type: "button"} Add another minor
+      - signing = WaiverSigning.new(user: @user, year: @waiver_year)
       %section.waiver-intro
         .waiver-intro-copy
-          - TripSignupWaiver.acknowledgement_blocks.each do |block|
-            %p= block
+          = render "shared/waiver_acknowledgement", signing: signing
       %section.waiver-text{"data-action" => "scroll->waiver-signature#checkWaiverScroll", "data-waiver-signature-target" => "waiver"}
         .waiver-document
-          - TripSignupWaiver.blocks.each_with_index do |block, index|
-            - if TripSignupWaiver.title_block?(index)
-              %h3.waiver-title= block
-            - elsif TripSignupWaiver.warning_block?(index)
-              %p.waiver-warning= block
-            - elsif TripSignupWaiver.summary_heading_block?(index)
-              %h4.waiver-summary-heading= block
-            - else
-              %p= block
+          = render "shared/waiver_section", version: signing.version, section: :release
       .signature-field
         .signature-label-row
           %label{for: "waiver-request-signature"}

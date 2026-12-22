@@ -1,0 +1,3 @@
+= hidden_field_tag :waiver_reference, signing.reference, id: nil
+%p.muted= "#{signing.year} waiver · #{signing.version.number}"
+= render "shared/waiver_section", version: signing.version, section: :acknowledgement

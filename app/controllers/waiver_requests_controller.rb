@@ -23,6 +23,7 @@ class WaiverRequestsController < ApplicationController
         user: @user,
         signature: signature,
         acknowledged_at: acknowledged_at,
+        reference: params[:waiver_reference],
         request: request,
         waiver_year: Date.current.year,
         minor_attributes: minor_attributes

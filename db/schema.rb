@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_211500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -906,16 +906,58 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_211500) do
     t.index ["waiver_id"], name: "index_waiver_minors_on_waiver_id"
   end
 
+  create_table "waiver_resets", force: :cascade do |t|
+    t.bigint "admin_id", null: false
+    t.string "admin_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "waiver_supporting_documents", force: :cascade do |t|
+    t.bigint "waiver_version_id", null: false
+    t.bigint "uploader_id"
+    t.string "uploader_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["waiver_version_id"], name: "index_waiver_supporting_documents_on_waiver_version_id"
+  end
+
+  create_table "waiver_versions", force: :cascade do |t|
+    t.text "acknowledgement"
+    t.jsonb "author_snapshots", default: [], null: false
+    t.text "authors"
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.jsonb "lawyer_contacts", default: [], null: false
+    t.text "lawyers"
+    t.decimal "legal_cost", precision: 12, scale: 2
+    t.integer "lock_version", default: 0, null: false
+    t.integer "major", null: false
+    t.integer "minor", null: false
+    t.datetime "published_at"
+    t.bigint "publisher_id"
+    t.string "publisher_name"
+    t.text "release"
+    t.jsonb "reviewer_snapshots", default: [], null: false
+    t.text "reviewers"
+    t.datetime "updated_at", null: false
+    t.index ["major", "minor"], name: "index_waiver_versions_on_major_and_minor", unique: true
+    t.index ["major"], name: "one_draft_per_major", unique: true, where: "(published_at IS NULL)"
+  end
+
   create_table "waivers", force: :cascade do |t|
     t.bigint "campsite_signup_id"
     t.datetime "created_at", null: false
+    t.string "signer_email"
+    t.bigint "signer_key", null: false
     t.bigint "trip_id"
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
+    t.bigint "user_id"
     t.datetime "waiver_acknowledged_at"
     t.text "waiver_acknowledgement_text"
     t.string "waiver_acknowledgement_text_digest"
     t.string "waiver_ip_address"
+    t.bigint "waiver_reset_id"
     t.string "waiver_signature_digest"
     t.datetime "waiver_signed_at", null: false
     t.string "waiver_signer_name"
@@ -923,15 +965,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_211500) do
     t.string "waiver_text_digest"
     t.string "waiver_type", null: false
     t.string "waiver_user_agent"
+    t.bigint "waiver_version_id"
     t.integer "waiver_year", null: false
     t.index ["campsite_signup_id"], name: "index_waivers_on_campsite_signup_id"
+    t.index ["signer_key"], name: "index_waivers_on_signer_key"
     t.index ["trip_id"], name: "index_waivers_on_trip_id"
     t.index ["user_id", "waiver_year"], name: "index_waivers_on_user_id_and_waiver_year"
     t.index ["user_id"], name: "index_waivers_on_user_id"
+    t.index ["waiver_reset_id"], name: "index_waivers_on_waiver_reset_id"
     t.index ["waiver_signature_digest"], name: "index_waivers_on_waiver_signature_digest"
     t.index ["waiver_signed_at"], name: "index_waivers_on_waiver_signed_at"
     t.index ["waiver_text_digest"], name: "index_waivers_on_waiver_text_digest"
     t.index ["waiver_type"], name: "index_waivers_on_waiver_type"
+    t.index ["waiver_version_id"], name: "index_waivers_on_waiver_version_id"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -1007,7 +1053,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_211500) do
   add_foreign_key "user_roles", "roles"
   add_foreign_key "user_roles", "users"
   add_foreign_key "waiver_minors", "waivers"
+  add_foreign_key "waiver_supporting_documents", "waiver_versions"
   add_foreign_key "waivers", "campsite_signups", on_delete: :nullify
   add_foreign_key "waivers", "trips"
   add_foreign_key "waivers", "users"
+  add_foreign_key "waivers", "waiver_resets"
+  add_foreign_key "waivers", "waiver_versions"
 end

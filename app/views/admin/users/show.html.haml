@@ -25,7 +25,8 @@
       - if policy(@user).destroy?
         = render "delete_user_modal", user: @user
       - elsif @user.platform_admin? && current_user.platform_admin?
-        %p.muted Remove Super Admin access under Sensitive Admins before deleting this account.
+        %span.disabled-tooltip{tabindex: "0", role: "group", aria: { label: "Remove Super Admin access under Sensitive Admins before deleting this account." }}
+          = ui_button "Delete user", variant: :danger, type: "button", disabled: true
 - if policy(@user).view_payment_provider?
   = render "admin/shared/payment_provider", participant: @user
 - if policy(@user).manage_reimbursement_account?
@@ -50,6 +51,7 @@
         %tr
           %th Signed
           %th Year
+          %th Version
           %th Type
           %th Trip
           %th Minors
@@ -59,6 +61,7 @@
           %tr
             %td.admin-record-title{role: "cell"}= waiver.waiver_signed_at.to_fs(:long)
             %td{role: "cell", "data-label" => "Year"}= waiver.waiver_year
+            %td{role: "cell", "data-label" => "Version"}= waiver.version_label
             %td{role: "cell", "data-label" => "Type"}= waiver.display_type
             %td{role: "cell", "data-label" => "Trip"}= waiver.trip&.name || "Standalone"
             %td{role: "cell", "data-label" => "Minors"}= waiver.minors_summary
