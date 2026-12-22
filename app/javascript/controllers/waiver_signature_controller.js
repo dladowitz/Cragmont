@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { reachedWaiverEnd } from "controllers/waiver_scroll"
 
 export default class extends Controller {
-  static targets = ["acknowledgementInput", "canvas", "input", "submit", "waiver"]
+  static targets = ["acknowledgementInput", "canvas", "input", "submit", "waiver", "scrollNotice"]
 
   connect() {
     this.canvasContext = this.canvasTarget.getContext("2d")
@@ -11,7 +12,10 @@ export default class extends Controller {
     this.boundStart = this.start.bind(this)
     this.boundDraw = this.draw.bind(this)
     this.boundStop = this.stop.bind(this)
-    this.boundResize = this.resize.bind(this)
+    this.boundResize = () => {
+      this.resize()
+      this.checkWaiverScroll()
+    }
     this.canvasTarget.addEventListener("mousedown", this.boundStart)
     this.canvasTarget.addEventListener("mousemove", this.boundDraw)
     window.addEventListener("mouseup", this.boundStop)
@@ -95,16 +99,10 @@ export default class extends Controller {
   }
 
   checkWaiverScroll() {
-    this.waiverRead = this.waiverScrolledToBottom()
-    this.canvasTarget.classList.toggle("disabled", !this.waiverRead)
+    if (this.waiverRead) return
+
+    this.waiverRead = reachedWaiverEnd(this.waiverTarget, this.canvasTarget, this.scrollNoticeTarget)
     this.update()
-  }
-
-  waiverScrolledToBottom() {
-    const waiver = this.waiverTarget
-    if (waiver.clientHeight === 0) return false
-
-    return waiver.scrollTop + waiver.clientHeight >= waiver.scrollHeight - 2
   }
 
   update() {

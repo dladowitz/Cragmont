@@ -14,6 +14,23 @@ class WaiverManagementTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "the red instruction above the release clears when the participant reaches the end" do
+    visit trip_path(@site.trip)
+    within("#campsite-#{@site.id}") { click_button "Sign up for this campsite" }
+    within "dialog[open]" do
+      find("input[name='campsite_signup[checkout_date]']").execute_script(
+        "this.value = arguments[0]; this.dispatchEvent(new Event('input', { bubbles: true }))", (@site.arrival_date + 1.day).iso8601)
+      click_button "Next"
+      click_button "I agree to communicate with others in my site"
+      click_button "Agree and Sign Waiver"
+      assert_selector ".waiver-text:focus"
+      check_widths("scroll-notice")
+      check_signature_unlock
+    end
+    visit new_profile_waiver_path
+    check_signature_unlock
+  end
+
   test "the participant link shows the chosen nights instead of repeating the date prompt during signing" do
     signup = create_campsite_signup!(campsite: @site, user: @admin, arrival_date: nil, checkout_date: nil)
     signup.payments.create!(source: "waived", status: "waived", amount_cents: 0, waived_reason: "Comp",
@@ -45,6 +62,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
       assert_text "Attending June 12, 2026 to June 13, 2026"
       click_button "Agree and Sign Waiver"
       assert_text "Review release"
+      assert_selector ".waiver-scroll-notice.is-ready", text: "You can now sign below."
       assert_no_selector ".waiver-document", text: /every calendar year|sign again/
       assert_selector ".waiver-signature-actions .waiver-signing-note", text: /every calendar year.*sign again that year/m
       assert_selector ".waiver-signature-actions .waiver-signing-note strong", text: "2026 · v1.001"
@@ -432,6 +450,21 @@ class WaiverManagementTest < ApplicationSystemTestCase
   end
 
   private
+
+  def check_signature_unlock
+    notice = find(".waiver-scroll-notice", text: "Scroll to the bottom of the waiver to unlock the signature box.")
+    release = find(".waiver-text")
+    assert_operator notice.native.rect.y, :<, release.native.rect.y
+    assert_equal "rgb(169, 46, 44)", notice.evaluate_script("getComputedStyle(this).color")
+    assert_selector "canvas.disabled[aria-disabled=true]"
+    assert_no_selector ".waiver-document", text: /unlock the signature box/
+    release.execute_script("this.scrollTop = this.scrollHeight")
+    assert_selector ".waiver-scroll-notice.is-ready", text: "You can now sign below."
+    assert_selector "canvas[aria-disabled=false]:not(.disabled)"
+    release.execute_script("this.scrollTop = 0")
+    find("canvas.signature-pad").click
+    assert_selector "button[type=submit]:enabled"
+  end
 
   def check_text_sizes
     assert_selector ".waiver-markdown h1", text: "Largest line", count: 2

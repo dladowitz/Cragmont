@@ -106,15 +106,12 @@
   %section.waiver-intro{data: {signature_target: "intro", url: waiver_trip_path(trip)}, hidden: true}
     = render "shared/waiver_acknowledgement", signing: signing, modal: true
   %div{"data-signature-target" => "waiverStep", hidden: true}
-    %section.waiver-text{"data-action" => "scroll->signature#checkWaiverScroll", "data-signature-target" => "waiver"}
-      .waiver-document{data: {signature_target: "release"}}
-        = render "shared/waiver_section", version: signing.version, section: :release
+    = render "shared/waiver_release", signing: signing, signature_id: signature_id, modal: true
     .signature-field
       .signature-label-row
         %label{for: signature_id}
           Signature
           = required_marker
-        %span You must view all the text to sign
       %canvas.signature-pad{id: signature_id, "data-signature-target" => "canvas", height: "120", width: "560"}
       = hidden_field_tag "day_trip_signup[waiver_signature_data]", "", data: { signature_target: "input" }
       = hidden_field_tag "day_trip_signup[waiver_acknowledged_at]", "", data: { signature_target: "acknowledgementInput" }
