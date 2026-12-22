@@ -33,8 +33,7 @@ class Waiver < ApplicationRecord
     parts = [
       signed_on,
       filename_part(waiver_signer_name),
-      waiver_year,
-      waiver_type.tr("_", "-")
+      waiver_year
     ]
     parts << filename_part(trip.name) if trip.present?
     parts << id

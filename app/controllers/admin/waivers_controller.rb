@@ -3,7 +3,7 @@ class Admin::WaiversController < Admin::BaseController
     authorize Waiver
     @signers = Waiver.signed.current_first
       .select(:id, :user_id, :signer_key, :signer_email, :waiver_signer_name, :waiver_year,
-        :waiver_version_id, :waiver_signed_at, :waiver_type)
+        :waiver_version_id, :waiver_signed_at)
       .includes(:user, :waiver_version, :document_attachment)
       .group_by(&:signer_key).values.sort_by { |copies| copies.first.waiver_signer_name.to_s.downcase }
   end
@@ -21,6 +21,8 @@ class Admin::WaiversController < Admin::BaseController
 
     send_data waiver.document.download, filename: waiver.document.filename.to_s, type: "application/pdf", disposition: "inline"
   rescue ActiveStorage::FileNotFoundError
+    return head :not_found if request.format.pdf?
+
     redirect_to admin_waivers_path, alert: "The original PDF is unavailable. The signing record is still on file."
   end
 end

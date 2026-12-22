@@ -4,16 +4,14 @@
 - inline_waiver_path = "#{rails_blob_path(waiver.document, disposition: 'inline')}#view=FitH"
 - download_waiver_path = rails_blob_path(waiver.document, disposition: 'attachment')
 %div{"data-controller" => "modal"}
-  %button{class: button_class, "aria-controls" => modal_id, "data-action" => "modal#open", type: "button"}= button_label
-  %dialog.signup-modal.waiver-document-modal{id: modal_id, "data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
+  %button{class: button_class, "aria-controls" => modal_id, "aria-label" => "#{button_label} · View waiver", "data-action" => "modal#open", type: "button"}= button_label
+  %dialog.signup-modal.waiver-document-modal{id: modal_id, "aria-labelledby" => "#{modal_id}-title", "data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
     .signup-modal-content
       .waiver-document-header
-        %h2 Waiver
-        %p.muted
-          = "#{waiver.version_label} · #{waiver.display_type}"
-          signed #{waiver.waiver_signed_at.to_fs(:long)}
+        %h2{id: "#{modal_id}-title"} Signed waiver
+        %p.muted= "#{waiver.version_label} · Signed #{waiver.waiver_signed_at.to_fs(:long)}"
       .waiver-document-frame
-        %iframe.waiver-document-iframe{src: inline_waiver_path, title: "Waiver PDF"}
+        %iframe.waiver-document-iframe{src: inline_waiver_path, loading: "lazy", title: "Waiver PDF"}
       = ui_actions(kind: :form) do
         = ui_button("Close", variant: :secondary, "data-action" => "modal#close", type: "button")
         = ui_link "Download Waiver", download_waiver_path, variant: :primary

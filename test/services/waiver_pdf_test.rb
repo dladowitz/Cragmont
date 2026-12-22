@@ -36,20 +36,73 @@ class WaiverPdfTest < ActiveSupport::TestCase
     assert_includes pages.last, "Ending3. One4. Two"
   end
 
+  test "camping waivers show trip details without campsite information" do
+    signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
+    attach_test_waiver_to(signup)
+    assert_not_includes signup.waiver.document.filename.to_s, "annual-adult"
+
+    [ signup.waiver.document, signup.waiver_document ].each do |document|
+      pages = text_pages(document.download)
+      assert_includes pages.first, "Trip: Yosemite Valley Spring"
+      assert_includes pages.first, "Trip dates: June 12, 2026 to June 15, 2026"
+      assert_not_includes pages.first, "Campsite:"
+      assert_not_includes pages.first, "Campsite dates:"
+      assert_not_includes pages.first, "Upper Pines"
+      assert_includes pages.second, "Waiver Signed at"
+      assert_includes pages.second, "Liability Release"
+    end
+  end
+
+  test "signed copies start the release with its own timestamp and digests" do
+    @version.release = "# Legal release\n\nRelease terms."
+    [ waiver_versions(:original), @version ].each do |version|
+      pages = signed_pages(version)
+      assert_includes pages.first, "Waiver year: 2027"
+      assert_not_includes pages.first, "Waiver type"
+      assert_not_includes pages.first, "Annual adult"
+      assert_includes pages.first, "Plain Text Acknowledged at"
+      assert_includes pages.first, "Acknowledgement digest"
+      assert_includes pages.first, "Plain-Language Acknowledgement"
+      [ "Waiver Signed at", "Signature digest", "Waiver digest" ].each do |label|
+        assert_not_includes pages.first, label
+        assert_includes pages.second, label
+      end
+      opening = version.original? ? "Liability Release" : "Legal release"
+      assert_operator pages.second.index("Waiver digest"), :<, pages.second.index(opening)
+      assert_equal "Signature", pages.last
+    end
+  end
+
   test "newly signed copies keep paragraphs together before the signature page" do
-    release = "First\n" * 16 + "Last\n\nStart\n" + "Next\n" * 14 + "Finish"
-    waiver = Waiver.new(user: users(:sam), waiver_version: @version, waiver_year: 2027,
-      waiver_type: "annual_adult", waiver_text: release, waiver_acknowledgement_text: @version.acknowledgement)
-    bytes = WaiverPdf.new(waiver: waiver, signature_png: WaiverSignatureData.new(SIGNATURE_DATA_URL).bytes).render
-    pages = text_pages(bytes)
-    assert_equal 3, pages.size
-    assert_includes pages.first, "Last"
-    assert_includes pages.second, "Start"
-    assert_includes pages.second, "Finish"
+    @version.release = "First\n" * 23 + "Last\n\nStart\n" + "Next\n" * 14 + "Finish"
+    pages = signed_pages(@version)
+    assert_equal 4, pages.size
+    assert_includes pages.second, "Last"
+    assert_includes pages.third, "Start"
+    assert_includes pages.third, "Finish"
     assert_equal "Signature", pages.last
   end
 
+  test "a long opening paragraph never leaves the signature details on a page alone" do
+    @version.release = "Opening\n" + "Line\n" * 37 + "Ending"
+    pages = signed_pages(@version)
+    assert_includes pages.second, "Waiver Signed at"
+    assert_includes pages.second, "Opening"
+    assert_includes pages.third, "Ending"
+    assert_equal 37, pages.join.scan("Line").size
+  end
+
   private
+
+  def signed_pages(version)
+    signature = WaiverSignatureData.new(SIGNATURE_DATA_URL)
+    waiver = Waiver.new(user: users(:sam), waiver_version: version, waiver_year: 2027,
+      waiver_type: "annual_adult", waiver_text: version.release, waiver_acknowledgement_text: version.acknowledgement,
+      waiver_acknowledged_at: 1.minute.ago, waiver_signed_at: Time.current, waiver_signature_digest: signature.digest,
+      waiver_text_digest: Digest::SHA256.hexdigest(version.release),
+      waiver_acknowledgement_text_digest: Digest::SHA256.hexdigest(version.acknowledgement))
+    text_pages(WaiverPdf.new(waiver: waiver, signature_png: signature.bytes).render)
+  end
 
   def text_pages(pdf)
     # Prawn emits each page as a separate stream with hex-encoded text runs.

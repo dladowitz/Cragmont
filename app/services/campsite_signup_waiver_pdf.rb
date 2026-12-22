@@ -15,8 +15,6 @@ class CampsiteSignupWaiverPdf
 
       detail(pdf, "Trip", trip.name)
       detail(pdf, "Trip dates", "#{trip.start_date.to_fs(:long)} to #{trip.end_date.to_fs(:long)}")
-      detail(pdf, "Campsite", "#{campsite.campground.name} site #{campsite.site_number}")
-      detail(pdf, "Campsite dates", "#{campsite.arrival_date.to_fs(:long)} to #{campsite.checkout_date.to_fs(:long)}")
       detail(pdf, "Participant", @campsite_signup.user.full_name)
       detail(pdf, "Email", @campsite_signup.user.email.presence || "None")
       render_minors(pdf)
@@ -26,9 +24,10 @@ class CampsiteSignupWaiverPdf
 
       pdf.move_down 18
       render_acknowledgement_text(pdf)
-      pdf.move_down 8
+
+      pdf.start_new_page
       render_waiver_metadata(pdf)
-      pdf.move_down 18
+      divider(pdf)
       render_waiver_text(pdf)
 
       pdf.start_new_page
@@ -45,10 +44,6 @@ class CampsiteSignupWaiverPdf
 
   def trip
     @campsite_signup.trip
-  end
-
-  def campsite
-    @campsite_signup.campsite
   end
 
   def includes_minors?
@@ -96,7 +91,6 @@ class CampsiteSignupWaiverPdf
 
   def render_waiver_metadata(pdf)
     pdf.fill_color "000000"
-    divider(pdf)
     detail(pdf, "Waiver Signed at", formatted_metadata_time(@campsite_signup.waiver_signed_at))
     detail(pdf, "Signature digest", @campsite_signup.waiver_signature_digest)
     detail(pdf, "Waiver digest", @campsite_signup.waiver_text_digest)

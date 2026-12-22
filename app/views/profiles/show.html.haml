@@ -16,12 +16,16 @@
             %dt Club member
             %dd= @user.member? ? "Yes" : "No"
           %div
-            %dt Current Waiver
+            %dt Latest waiver
             %dd
-              - if @current_waiver.present?
-                = render "shared/waiver_modal", waiver: @current_waiver, button_label: @current_waiver.waiver_signed_at.strftime("%m/%d/%y"), modal_id: "profile-current-waiver"
+              - if @latest_waiver
+                - signed = @latest_waiver.waiver_signed_at.strftime("Signed %b %-d, %Y")
+                - if @latest_waiver.document.attached?
+                  = render "shared/waiver_modal", waiver: @latest_waiver, button_label: signed, modal_id: "profile-latest-waiver"
+                - else
+                  = "#{signed} · PDF unavailable"
               - else
-                = link_to "Missing", new_profile_waiver_path, class: "missing-value missing-link"
+                = link_to "Sign waiver", new_profile_waiver_path
       = ui_actions do
         = ui_link "Edit profile", edit_profile_path, variant: :secondary
   = ui_panel do

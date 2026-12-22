@@ -4634,6 +4634,42 @@ dialog.signup-modal.waiver-document-modal {
   white-space: nowrap;
 }
 
+#waiver-pdf .signup-modal-content {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: min(960px, calc(100dvh - 36px));
+  padding: clamp(8px, 2vw, 16px);
+  gap: 10px;
+}
+
+.waiver-pdf-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.waiver-pdf-header h2 {
+  flex: 1 1 18rem;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.waiver-pdf-header .button {
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
+.waiver-pdf-header [hidden],
+#waiver-pdf iframe:not([src]) {
+  display: none;
+}
+
+#waiver-pdf [role="status"]:not(:empty) {
+  padding: 16px;
+}
+
 .waitlist {
   margin-top: 18px;
   padding-top: 18px;

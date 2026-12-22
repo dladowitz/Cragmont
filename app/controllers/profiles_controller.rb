@@ -6,7 +6,7 @@ class ProfilesController < ApplicationController
     @coordinated_trips = @user.coordinated_trips.order(start_date: :asc, name: :asc)
     @trip_history_rows = UserTripHistory.for_user(@user)
     @recent_help_requests = @user.help_requests.recent_first.limit(5)
-    @current_waiver = @user.current_waiver_for_year(Date.current.year)
+    @latest_waiver = @user.waivers.signed.current_first.with_attached_document.first
   end
 
   def edit

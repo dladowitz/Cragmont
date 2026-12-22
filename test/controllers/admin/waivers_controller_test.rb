@@ -16,8 +16,10 @@ class Admin::WaiversControllerTest < ActionDispatch::IntegrationTest
     assert_select "#waiver-results tbody tr", count: 1
     assert_select "tr[data-search-text*=?]", @signer.email
     assert_select "td a[href=?]", admin_user_path(@signer), text: @signer.full_name
+    assert_select "dialog#waiver-pdf iframe:not([src])", count: 1
     [ @waiver, second ].each do |copy|
-      assert_select "a[href=?]", admin_waiver_path(copy)
+      assert_select "a[aria-controls='waiver-pdf']:not([target])[href=?]", admin_waiver_path(copy)
+      assert_select ".signed-copies .muted", text: "Signed #{copy.waiver_signed_at.to_fs(:long)}"
     end
     get admin_waiver_path(@waiver)
     assert_response :success
@@ -84,6 +86,7 @@ class Admin::WaiversControllerTest < ActionDispatch::IntegrationTest
       [ @waiver, second ].each do |waiver|
         row = rows.find { |entry| entry["record_id"] == waiver.id.to_s }
         assert_equal @signer.full_name, row["signer"]
+        assert_equal waiver.display_type, row["type"]
         assert_equal waiver.document.download, zip.read(row["pdf_filename"])
       end
     end
