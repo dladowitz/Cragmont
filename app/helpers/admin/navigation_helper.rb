@@ -34,6 +34,7 @@ module Admin::NavigationHelper
     backend["Analytics"] = admin_analytics_path if policy(Trip).analytics?
     backend["Jobs"] = admin_jobs_path if policy(JobSchedule).index?
     backend["Memory / Storage"] = admin_memory_path if policy(ProcessMemory).show?
+    backend["Waiver versions"] = admin_waiver_versions_path if policy(Waiver).history?
     backend["Sensitive Admins"] = admin_sensitive_admins_path if policy(:sensitive_admin).index?
     backend["Deleted Users"] = admin_deleted_users_path if policy(User).manage_deleted?
     backend["Permissions"] = admin_permissions_path if policy(:permission).index?
@@ -45,7 +46,6 @@ module Admin::NavigationHelper
     links = {}
     links["Users"] = admin_users_path if policy(User).index?
     links["Waivers"] = admin_waivers_path if policy(Waiver).index?
-    links["Waiver versions"] = admin_waiver_versions_path if policy(Waiver).history?
     links["Trip Reports"] = admin_trip_reports_path if policy(TripReport).index?
     links["Page Copy"] = admin_content_path if policy(ContentPage).index?
     links["Partners"] = admin_partner_companies_path if policy(PartnerCompany).index?

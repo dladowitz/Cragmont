@@ -158,7 +158,13 @@ class Admin::WaiverVersionsControllerTest < ActionDispatch::IntegrationTest
     log_in_as @admin
     get admin_waiver_versions_path
     assert_response :success
-    assert_select "nav.admin-nav a[href=?]", admin_waiver_versions_path, text: "Waiver versions"
+    assert_select ".admin-nav details", text: /Backend/ do
+      assert_select "a[href=?]", admin_waiver_versions_path, text: "Waiver versions"
+    end
+    assert_select ".admin-nav details", text: /Club/ do
+      assert_select "a[href=?]", admin_waivers_path, text: "Waivers"
+      assert_select "a[href=?]", admin_waiver_versions_path, count: 0
+    end
     assert_select "a", text: "Edit draft", count: 0
     get admin_waiver_version_path(@draft)
     assert_response :success
