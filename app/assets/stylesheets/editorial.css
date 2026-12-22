@@ -1587,6 +1587,24 @@ textarea[data-controller~="auto-grow"] {
 .waiver-panel td details > div { margin-block: 8px; }
 #waiver-results td { vertical-align: top; }
 #waiver-results .signed-copies details > div { margin-inline-start: 2ch; }
+.waiver-panel .panel-header .actions:has(.waiver-backup) { align-items: flex-start; }
+.waiver-backup { margin: 0; width: 15.5rem; max-width: 100%; }
+.waiver-backup .button { width: 100%; }
+.waiver-backup [role="status"]:not(:empty) { display: block; margin-top: 4px; font-size: .9rem; }
+.waiver-backup .button:disabled { cursor: progress; }
+.waiver-backup .button:disabled::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .waiver-backup .button:disabled::before { animation: waiver-backup-spin .8s linear infinite; }
+}
+@keyframes waiver-backup-spin { to { transform: rotate(360deg); } }
 .waiver-editor .form-grid > p { margin-block: 0; }
 .waiver-credits { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .waiver-supporting-files { padding: 14px 16px; gap: 10px; grid-template-columns: minmax(0, 1fr); }

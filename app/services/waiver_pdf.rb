@@ -2,14 +2,24 @@ require "stringio"
 
 class WaiverPdf
   def self.preview(version)
+    for_version(version).render
+  end
+
+  def self.for_version(version)
     waiver = Waiver.new(waiver_version: version, waiver_text: version.release,
       waiver_acknowledgement_text: version.acknowledgement)
-    new(waiver: waiver, signature_png: nil).render
+    new(waiver: waiver, signature_png: nil)
   end
 
   def initialize(waiver:, signature_png:)
     @waiver = waiver
     @signature_png = signature_png
+  end
+
+  def render_archive_sections(pdf)
+    render_acknowledgement_text(pdf)
+    pdf.start_new_page
+    render_waiver_text(pdf)
   end
 
   def render

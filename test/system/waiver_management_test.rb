@@ -123,6 +123,51 @@ class WaiverManagementTest < ApplicationSystemTestCase
     assert button.matches_css?(":focus")
   end
 
+  test "waiver backup prevents duplicate requests and allows retry after failure" do
+    visit admin_waivers_path
+    page.execute_script(<<~JS)
+      const fetchBackup = window.fetch.bind(window)
+      window.backupRequests = 0
+      window.fetch = (url, options) => {
+        if (url !== document.querySelector(".waiver-backup").action) return fetchBackup(url, options)
+        window.backupRequests++
+        if (window.backupRequests > 1) {
+          return fetchBackup(url, options).then(response => {
+            const read = response.blob.bind(response)
+            response.blob = () => new Promise(resolve => { window.finishBackup = () => resolve(read()) })
+            return response
+          })
+        }
+        return new Promise(resolve => { window.failBackup = () => resolve(new Response("", {status: 503})) })
+      }
+    JS
+    find_button("Backup waivers").send_keys(:enter)
+    assert_button "Preparing ZIP…", disabled: true
+    assert_text "Your download will start automatically."
+    check_widths("backup")
+    page.execute_script("document.querySelector('.waiver-backup').requestSubmit()")
+    assert_equal 1, page.evaluate_script("window.backupRequests")
+    page.execute_script("window.failBackup()")
+    assert_text "Couldn’t download the ZIP. Please try again."
+    browser = page.driver.browser
+    Dir.mktmpdir do |dir|
+      browser.execute_cdp("Browser.setDownloadBehavior", behavior: "allow", downloadPath: dir)
+      click_button "Backup waivers"
+      assert_text "ZIP download started."
+      assert_button "Downloading ZIP…", disabled: true
+      assert_no_text "ZIP download finished."
+      page.execute_script("window.finishBackup()")
+      assert_text "ZIP download finished."
+      assert_no_text "ZIP download started."
+      assert_button "Backup waivers", disabled: false
+      file = File.join(dir, "cragmont-waivers-#{Date.current}.zip")
+      Selenium::WebDriver::Wait.new(timeout: 5).until { File.exist?(file) }
+      Zip::File.open(file) { |zip| assert_equal 2, zip.glob("signed/**/*.pdf").size }
+    ensure
+      browser.execute_cdp("Browser.setDownloadBehavior", behavior: "default")
+    end
+  end
+
   test "waiver PDFs open in place and download the selected original" do
     visit admin_waivers_path
     fill_in "Search signers", with: @signer.email

@@ -8,7 +8,9 @@
       - if policy(Waiver).history?
         = ui_link "Version history", admin_waiver_versions_path, variant: :secondary
       - if policy(Waiver).backup?
-        = ui_link "Download ZIP", backup_admin_waivers_path(format: :zip), variant: :primary, data: {turbo: false}
+        = form_with url: backup_admin_waivers_path(format: :zip), method: :get, class: "waiver-backup", data: {turbo: false, controller: "waiver-backup", action: "submit->waiver-backup#download turbo:before-cache@document->waiver-backup#reset"} do
+          = ui_button "Backup waivers", type: "submit", data: {waiver_backup_target: "button"}
+          %span{role: "status", data: {waiver_backup_target: "status"}}
   - if @signers.any?
     = render "admin/waivers/pdf_dialog"
     .field.user-directory-search

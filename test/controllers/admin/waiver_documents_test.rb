@@ -107,13 +107,14 @@ class Admin::WaiverDocumentsTest < ActionDispatch::IntegrationTest
     assert_response :success
     Zip::File.open_buffer(StringIO.new(response.body)) do |zip|
       assert_empty zip.glob("versions/v2.000/*")
-      documents = JSON.parse(zip.read("versions/v1.000/metadata.json")).fetch("supporting_documents")
-      assert_equal 2, documents.pluck("path").uniq.size
-      documents.each do |document|
-        assert_equal "review.pdf", document["filename"]
-        assert_equal "included", document["status"]
-        assert_equal @admin.full_name, document["uploader_name"]
-        assert_equal @pdf.b, zip.read(document.fetch("path")).b
+      pages = waiver_pdf_pages(zip.read("versions/v1.000/Waiver v1.000.pdf"))
+      documents = zip.glob("versions/v1.000/supporting_documents/*")
+      assert_equal 2, documents.map(&:name).uniq.size
+      assert_equal 2, pages.join.scan("Included").size
+      assert_includes pages.first, @admin.full_name
+      documents.each do |entry|
+        assert_includes pages.first, File.basename(entry.name)
+        assert_equal @pdf.b, zip.read(entry).b
       end
     end
   end
