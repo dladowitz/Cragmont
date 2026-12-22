@@ -163,13 +163,8 @@
         = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
         = ui_button("I agree to communicate with others in my site", variant: :primary, "data-action" => "signature#acceptCheckInAgreement", type: "button")
   - signing = WaiverSigning.new(user: current_user, trip: trip)
-  %section.waiver-intro{"data-signature-target" => "intro", :hidden => ""}
-    .waiver-intro-copy{data: {signature_target: "acknowledgement", url: waiver_trip_path(trip)}}
-      = render "shared/waiver_acknowledgement", signing: signing
-    %p{role: "alert", data: {signature_target: "waiverError"}}
-    = ui_actions(kind: :form) do
-      = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", :type => "button")
-      = ui_button("Agree and Sign Waiver", variant: :primary, "data-action" => "signature#showWaiver", :type => "button")
+  %section.waiver-intro{data: {signature_target: "intro", url: waiver_trip_path(trip)}, hidden: true}
+    = render "shared/waiver_acknowledgement", signing: signing, modal: true
   %div{"data-signature-target" => "waiverStep", :hidden => ""}
     %section.waiver-text{"data-action" => "scroll->signature#checkWaiverScroll", "data-signature-target" => "waiver"}
       .waiver-document{data: {signature_target: "release"}}

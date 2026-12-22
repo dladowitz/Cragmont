@@ -9,8 +9,7 @@
     = form_with url: profile_waiver_path, method: :post, class: "waiver-form", data: { turbo: false, controller: "waiver-signature" } do
       - signing = WaiverSigning.new(user: current_user, year: @waiver_year)
       %section.waiver-intro
-        .waiver-intro-copy
-          = render "shared/waiver_acknowledgement", signing: signing
+        = render "shared/waiver_acknowledgement", signing: signing
       %section.waiver-text{"data-action" => "scroll->waiver-signature#checkWaiverScroll", "data-waiver-signature-target" => "waiver"}
         .waiver-document
           = render "shared/waiver_section", version: signing.version, section: :release

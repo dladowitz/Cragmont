@@ -30,6 +30,14 @@ class WaiverManagementTest < ApplicationSystemTestCase
       click_button "Next"
       click_button "I agree to communicate with others in my site"
       assert_text "Review first"
+      assert_no_selector ".waiver-intro-copy", text: /v1\.001|every calendar year/
+      assert_selector ".waiver-intro-note", text: "Cragmont requires a signed waiver every calendar year."
+      assert_selector ".waiver-intro-note strong", text: "2026 · v1.001"
+      check_widths("acknowledgement")
+      label = find(".waiver-intro-footer span").native.rect
+      cancel = find(".waiver-intro-footer button", text: "Cancel").native.rect
+      assert_operator label.x + label.width, :<, cancel.x
+      assert_in_delta label.y + label.height / 2, cancel.y + cancel.height / 2, 2
       assert_no_text "Please select dates"
       assert_no_text "Available June"
       assert_text "Attending June 12, 2026 to June 13, 2026"

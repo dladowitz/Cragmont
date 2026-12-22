@@ -1658,6 +1658,20 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
   .waiver-current .actions, .waiver-current .actions :is(form, .button) { width: 100%; }
 }
 .waiver-editor .content-page-editor-field .button { padding: 0.5rem 0.75rem; min-height: 44px; }
+.waiver-intro > [role="alert"]:empty, .waiver-intro-copy[hidden] { display: none; }
+.waiver-intro-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+.waiver-intro-note { flex: 1 1 18rem; font-size: .9rem; text-align: left; }
+.waiver-intro-note strong { display: block; font-weight: 600; }
+.waiver-intro-footer .form-actions { margin: 0; }
+@media (max-width: 760px) {
+  .waiver-intro-footer .form-actions { width: 100%; }
+}
 /* A single return is a <br>. Leave one blank line between Markdown blocks, as in the PDF. */
 .content-page-markdown.waiver-markdown > * { margin-block: 0; }
 .content-page-markdown.waiver-markdown > * + * { margin-block-start: 1lh; }

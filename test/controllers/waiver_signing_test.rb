@@ -16,7 +16,7 @@ class WaiverSigningTest < ActionDispatch::IntegrationTest
     get waiver_trip_path(trip)
     assert_response :success
     html = response.parsed_body.fetch("acknowledgement")
-    assert_includes html, "2027 waiver · v1.000"
+    assert_includes html, "2027 · v1.000"
     original_ref = Nokogiri::HTML5.fragment(html).at_css("input")["value"]
     @draft.publish!(@admin, expected_lock: @draft.lock_version)
     post trip_day_trip_signup_path(trip), params: { waiver_reference: original_ref, day_trip_signup: @signature }
@@ -39,7 +39,7 @@ class WaiverSigningTest < ActionDispatch::IntegrationTest
     new_booking = outing("2027-04-01").day_trip_signups.create!(user: @signer, status: "confirmed", climbing_abilities: [ "none" ])
     assert_not new_booking.waiver_signed?
     get new_profile_waiver_path
-    assert_select ".waiver-intro", text: /2026 waiver · v1.000/
+    assert_select ".waiver-intro-note strong", text: "2026 · v1.000"
   end
 
   test "publishing and resetting while a participant signs preserves both sections without renewing credit" do

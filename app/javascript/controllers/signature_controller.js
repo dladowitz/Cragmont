@@ -28,7 +28,7 @@ export default class extends Controller {
   }
 
   static targets = [
-    "acknowledgementInput", "acknowledgement", "release", "waiverError",
+    "acknowledgementInput", "release", "waiverError",
     "arrivalDate",
     "capacityWarning",
     "canvas",
@@ -261,18 +261,19 @@ export default class extends Controller {
     this.element.setAttribute("aria-busy", "true")
     try {
       // A trip page may have been open across a publication or reset.
-      const response = await fetch(this.acknowledgementTarget.dataset.url, { cache: "no-store", redirect: "error" })
+      const response = await fetch(this.introTarget.dataset.url, { cache: "no-store", redirect: "error" })
       if (!response.ok) throw new Error()
       const { acknowledgement, release, current } = await response.json()
       this.currentWaiverAvailableValue = current
-      this.acknowledgementTarget.innerHTML = acknowledgement
+      this.introTarget.innerHTML = acknowledgement
       this.releaseTarget.innerHTML = release
     } catch {
       this.waiverErrorTarget.textContent = "The waiver could not load. Reopen the trip and try again."
       this.introTarget.hidden = false
       this.signupStepTarget.hidden = true
       this.introTarget.querySelector('[data-action="signature#showWaiver"]').disabled = true
-      this.acknowledgementTarget.hidden = true
+      this.introTarget.querySelector(".waiver-intro-copy").hidden = true
+      this.introTarget.querySelector(".waiver-intro-note").hidden = true
       return
     } finally {
       this.loadingWaiver = false

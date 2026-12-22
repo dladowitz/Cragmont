@@ -37,7 +37,7 @@ class TripsController < ApplicationController
   def waiver
     signing = WaiverSigning.new(user: current_user, trip: @trip)
     render json: {
-      acknowledgement: render_to_string(partial: "shared/waiver_acknowledgement", formats: [ :html ], locals: { signing: signing }),
+      acknowledgement: render_to_string(partial: "shared/waiver_acknowledgement", formats: [ :html ], locals: { signing: signing, modal: true }),
       release: render_to_string(partial: "shared/waiver_section", formats: [ :html ], locals: { version: signing.version, section: :release }),
       current: current_user.current_waiver_for_year(signing.year).present?
     }

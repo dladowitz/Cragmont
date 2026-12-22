@@ -35,8 +35,7 @@
             %button.add-person-link{"data-action" => "waitlist-form#revealPartyRow", "data-add-party-row" => "", type: "button"} Add another minor
       - signing = WaiverSigning.new(user: @user, year: @waiver_year)
       %section.waiver-intro
-        .waiver-intro-copy
-          = render "shared/waiver_acknowledgement", signing: signing
+        = render "shared/waiver_acknowledgement", signing: signing
       %section.waiver-text{"data-action" => "scroll->waiver-signature#checkWaiverScroll", "data-waiver-signature-target" => "waiver"}
         .waiver-document
           = render "shared/waiver_section", version: signing.version, section: :release
