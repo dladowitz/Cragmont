@@ -1661,10 +1661,23 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .waiver-text-size { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .waiver-text-size select { width: auto; min-height: 44px; padding: 8px 38px 8px 10px; }
 .waiver-editor textarea[rows="3"] { min-height: calc(3lh + 22px); }
-@media (max-width: 760px) {
+#waiver-results .signed-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+#waiver-results .signed-copies button { font-size: .9rem; font-weight: 500; white-space: nowrap; }
+#waiver-results .signed-copies button::before { content: "▸ "; }
+#waiver-results .signed-copies button[aria-expanded="true"]::before { content: "▾ "; }
+#waiver-results .waiver-signed-date { white-space: nowrap; }
+@media (max-width: 980px) {
+  #waiver-results > tbody { gap: 0; border: 1px solid var(--line); border-radius: var(--ui-radius); }
+  #waiver-results > tbody + tbody { margin-top: 12px; }
+  #waiver-results > tbody > tr { border: 0; padding: 10px 14px; gap: 2px; }
+  #waiver-results > tbody > tr + tr { padding-top: 0; }
+  body.admin-body #waiver-results > tbody > tr > td[colspan] { display: none; }
   body.admin-body #waiver-results > tbody > tr > td[data-label] { display: block; }
   #waiver-results td[data-label]::before { display: none; }
   #waiver-results .signed-copies { border-top: 1px solid var(--line); padding-top: 8px; }
+  #waiver-results .signed-copies button { min-height: 44px; }
+}
+@media (max-width: 760px) {
   .waiver-current .actions, .waiver-current .actions :is(form, .button) { width: 100%; }
 }
 .aligned-markdown-editor .content-page-editor-field .button { padding: 0.5rem 0.75rem; min-height: 44px; }

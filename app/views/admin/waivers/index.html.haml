@@ -21,13 +21,14 @@
           %th Signer
           %th Email
           %th Signed copies
-      %tbody
-        - can_view_profiles = policy(User).show?
-        - @signers.each do |copies|
-          - latest = copies.first
-          - account = latest.user
-          - terms = copies.flat_map { |copy| [copy.waiver_signer_name, copy.signer_email] } + [account&.full_name, account&.email]
-          %tr{data: { user_directory_target: "row", search_text: terms.compact.uniq.join(" ").downcase }}
+          %th Date signed
+      - can_view_profiles = policy(User).show?
+      - @signers.each do |copies|
+        - latest = copies.first
+        - account = latest.user
+        - terms = copies.flat_map { |copy| [copy.waiver_signer_name, copy.signer_email] } + [account&.full_name, account&.email]
+        %tbody{aria: {label: latest.waiver_signer_name}, data: {controller: "waiver-copies", user_directory_target: "row", search_text: terms.compact.uniq.join(" ").downcase}}
+          %tr
             %td.admin-record-title{role: "cell"}
               - if can_view_profiles && account && !account.deleted_at?
                 = link_to latest.waiver_signer_name, admin_user_path(account)
@@ -36,13 +37,11 @@
               - if !account || account.deleted_at?
                 %div.muted Deleted account
             %td{role: "cell", "data-label" => "Email"}= latest.signer_email.presence || "None"
-            %td{role: "cell", "data-label" => "Signed copies"}
-              .signed-copies
-                = render "copy", waiver: latest
-                - if copies.size > 1
-                  %details
-                    %summary= "#{copies.size - 1} earlier #{'copy'.pluralize(copies.size - 1)}"
-                    = render partial: "copy", collection: copies.drop(1), as: :waiver
+            = render "copy", waiver: latest, earlier_count: copies.size - 1
+          - copies.drop(1).each do |copy|
+            %tr{hidden: true, data: {waiver_copies_target: "earlier"}}
+              %td{colspan: 2}
+              = render "copy", waiver: copy, earlier_count: 0
   - else
     .empty-state
       %p No waivers have been signed yet.

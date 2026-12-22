@@ -126,7 +126,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
   test "waiver PDFs open in place and download the selected original" do
     visit admin_waivers_path
     fill_in "Search signers", with: @signer.email
-    find("#waiver-results summary").send_keys(:enter)
+    find_button("1 earlier copy").send_keys(:enter)
     earlier = @signer.waivers.current_first.last
     link = find_link(href: admin_waiver_path(earlier))
     link.send_keys(:enter)
@@ -153,7 +153,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
     assert link.matches_css?(":focus")
     assert_field "Search signers", with: @signer.email
-    assert_selector "#waiver-results details[open]"
+    assert_selector "#waiver-results button[aria-expanded=true]"
     assert_no_selector "#waiver-pdf iframe[src]", visible: :all
 
     click_link @signer.full_name
@@ -178,7 +178,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
     find_link(href: admin_waiver_path(latest)).click
     assert_link "Download"
     click_button "Close"
-    find("#waiver-results summary").click
+    click_button "1 earlier copy"
     find_link(href: admin_waiver_path(earlier)).click
     assert_selector "dialog[open] [role=status]", text: "Couldn’t load this PDF"
     assert_no_selector "dialog[open] a[download]"
@@ -193,9 +193,13 @@ class WaiverManagementTest < ApplicationSystemTestCase
     assert_text "No users found"
     fill_in "Search signers", with: @signer.email.upcase
     assert_link @signer.full_name, href: admin_user_path(@signer)
-    find("#waiver-results summary").send_keys(:enter)
+    assert_selector "#waiver-results .waiver-signed-date", count: 1, text: %r{\A\d+/\d+/\d+ \d+:\d+ [AP]M P[SD]T\z}
+    find_button("1 earlier copy").send_keys(:enter)
+    assert_selector "#waiver-results .waiver-signed-date", count: 2
     assert_selector "#waiver-results a[aria-controls='waiver-pdf']", count: 2
     check_widths("directory")
+    click_button "1 earlier copy"
+    assert_selector "#waiver-results .waiver-signed-date", count: 1
     click_link "Version history"
     assert_text "Current version"
     check_widths("versions")

@@ -13,13 +13,15 @@ class Admin::WaiversControllerTest < ActionDispatch::IntegrationTest
     log_in_as @admin
     get admin_waivers_path
     assert_response :success
-    assert_select "#waiver-results tbody tr", count: 1
-    assert_select "tr[data-search-text*=?]", @signer.email
+    assert_select "#waiver-results th", text: "Date signed"
+    assert_select "#waiver-results tbody", count: 1
+    assert_select "#waiver-results tbody tr[hidden]", count: 1
+    assert_select "tbody[data-search-text*=?]", @signer.email
     assert_select "td a[href=?]", admin_user_path(@signer), text: @signer.full_name
     assert_select "dialog#waiver-pdf iframe:not([src])", count: 1
     [ @waiver, second ].each do |copy|
       assert_select "a[aria-controls='waiver-pdf']:not([target])[href=?]", admin_waiver_path(copy)
-      assert_select ".signed-copies .muted", text: "Signed #{PacificTime.timestamp(copy.waiver_signed_at)}"
+      assert_select "td.waiver-signed-date", text: PacificTime.timestamp(copy.waiver_signed_at, :short)
     end
     get admin_waiver_path(@waiver)
     assert_response :success
