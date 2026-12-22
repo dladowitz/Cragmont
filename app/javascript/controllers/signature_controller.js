@@ -223,6 +223,7 @@ export default class extends Controller {
       return
     }
 
+    this.showAttendanceSummary()
     if (this.hasCheckInStepTarget) {
       this.signupStepTarget.hidden = true
       this.checkInStepTarget.hidden = false
@@ -231,6 +232,22 @@ export default class extends Controller {
     }
 
     this.continueAfterCheckInAgreement()
+  }
+
+  showAttendanceSummary() {
+    const modal = this.element.closest(".signup-modal-content")
+    const prompt = modal?.querySelector("[data-attendance-prompt]")
+    if (!prompt || !this.hasArrivalDateTarget || !this.hasCheckoutDateTarget) return
+
+    const format = new Intl.DateTimeFormat("en-US", {
+      month: "long", day: "2-digit", year: "numeric", timeZone: "UTC"
+    })
+    const arrival = this.dateFromInput(this.arrivalDateTarget.value)
+    const checkout = this.dateFromInput(this.checkoutDateTarget.value)
+    if (arrival === null || checkout === null) return
+
+    prompt.hidden = true
+    modal.querySelector("[data-attendance-dates]").textContent = `Attending ${format.format(arrival)} to ${format.format(checkout)}`
   }
 
   acceptCheckInAgreement() {
