@@ -197,7 +197,14 @@ class WaiverManagementTest < ApplicationSystemTestCase
     find_button("1 earlier copy").send_keys(:enter)
     assert_selector "#waiver-results .waiver-signed-date", count: 2
     assert_selector "#waiver-results a[aria-controls='waiver-pdf']", count: 2
-    check_widths("directory")
+    check_widths("directory") do
+      latest = find("#waiver-results tr:first-child .signed-copies a").native.rect
+      toggle = find_button("1 earlier copy").native.rect
+      assert_operator toggle.y, :>=, latest.y + latest.height
+      assert_in_delta latest.x, toggle.x, 1
+      earlier = find("#waiver-results tr + tr .signed-copies a").native.rect
+      assert_operator earlier.x, :>, toggle.x
+    end
     click_button "1 earlier copy"
     assert_selector "#waiver-results .waiver-signed-date", count: 1
     click_link "Version history"

@@ -1661,7 +1661,9 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .waiver-text-size { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .waiver-text-size select { width: auto; min-height: 44px; padding: 8px 38px 8px 10px; }
 .waiver-editor textarea[rows="3"] { min-height: calc(3lh + 22px); }
-#waiver-results .signed-copies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+#waiver-results td { vertical-align: top; }
+#waiver-results .signed-copies { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+#waiver-results tr + tr .signed-copies { margin-inline-start: 2ch; }
 #waiver-results .signed-copies button { font-size: .9rem; font-weight: 500; white-space: nowrap; }
 #waiver-results .signed-copies button::before { content: "▸ "; }
 #waiver-results .signed-copies button[aria-expanded="true"]::before { content: "▾ "; }
@@ -1671,6 +1673,7 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
   #waiver-results > tbody + tbody { margin-top: 12px; }
   #waiver-results > tbody > tr { border: 0; padding: 10px 14px; gap: 2px; }
   #waiver-results > tbody > tr + tr { padding-top: 0; }
+  #waiver-results tr + tr .waiver-signed-date { margin-inline-start: 2ch; }
   body.admin-body #waiver-results > tbody > tr > td[colspan] { display: none; }
   body.admin-body #waiver-results > tbody > tr > td[data-label] { display: block; }
   #waiver-results td[data-label]::before { display: none; }

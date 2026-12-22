@@ -1,10 +1,9 @@
 %td{role: "cell", "data-label" => "Signed copies"}
   .signed-copies
-    - label = "#{waiver.waiver_year} · #{waiver.version_label}"
     - if waiver.document.attached?
-      = render "admin/waivers/pdf_link", waiver: waiver, label: "#{label} · View PDF"
+      = render "admin/waivers/pdf_link", waiver: waiver, label: waiver.year_and_version
     - else
-      = "#{label} · PDF unavailable"
+      = "#{waiver.year_and_version} · PDF unavailable"
     - if earlier_count.positive?
       %button.info-link-button{type: "button", aria: {expanded: "false"}, data: {action: "waiver-copies#toggle"}}= "#{earlier_count} earlier #{'copy'.pluralize(earlier_count)}"
 %td.waiver-signed-date{role: "cell", "data-label" => "Date signed"}= PacificTime.timestamp(waiver.waiver_signed_at, :short)

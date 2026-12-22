@@ -44,6 +44,10 @@ class Waiver < ApplicationRecord
     waiver_version&.number || "Historical (version unknown)"
   end
 
+  def year_and_version
+    [ waiver_year, waiver_version&.number ].compact.join(" · ")
+  end
+
   def display_type
     trip_minor? ? "Trip with minors" : "Annual adult"
   end

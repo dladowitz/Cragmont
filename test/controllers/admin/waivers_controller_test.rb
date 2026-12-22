@@ -10,6 +10,7 @@ class Admin::WaiversControllerTest < ActionDispatch::IntegrationTest
 
   test "the directory groups copies and opens each original" do
     second = attach_test_waiver_to(@signup).waiver
+    second.update!(waiver_version: waiver_versions(:original))
     log_in_as @admin
     get admin_waivers_path
     assert_response :success
@@ -19,8 +20,9 @@ class Admin::WaiversControllerTest < ActionDispatch::IntegrationTest
     assert_select "tbody[data-search-text*=?]", @signer.email
     assert_select "td a[href=?]", admin_user_path(@signer), text: @signer.full_name
     assert_select "dialog#waiver-pdf iframe:not([src])", count: 1
-    [ @waiver, second ].each do |copy|
-      assert_select "a[aria-controls='waiver-pdf']:not([target])[href=?]", admin_waiver_path(copy)
+    assert_not_includes response.body, "Historical (version unknown)"
+    { @waiver => @waiver.waiver_year.to_s, second => "#{second.waiver_year} · v1.000" }.each do |copy, label|
+      assert_select "a[aria-controls='waiver-pdf']:not([target])[href=?]", admin_waiver_path(copy), text: label
       assert_select "td.waiver-signed-date", text: PacificTime.timestamp(copy.waiver_signed_at, :short)
     end
     get admin_waiver_path(@waiver)
