@@ -9,6 +9,7 @@
   .content-action-list
     - if current_user.site_admin_access?
       = ui_link "Edit What to Expect on a Camping Trip", edit_admin_content_page_path("what_to_expect"), variant: :secondary
+      = ui_link "Edit Campsite Check-in & Check-out", edit_admin_content_page_path("campsite_check_in"), variant: :secondary
       = ui_link "Edit What to Expect on a Day Trip", edit_admin_content_page_path("day_trip_what_to_expect"), variant: :secondary
       = ui_link "Edit How to Think About Safety page", edit_admin_content_page_path("how_to_think_about_safety"), variant: :secondary
       = ui_link "Edit Trip Details Email Templates", admin_trip_details_email_templates_path, variant: :secondary

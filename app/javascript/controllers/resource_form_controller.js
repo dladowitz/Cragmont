@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static values = { upload: String }
-  static targets = ["link", "article", "body", "dialog", "label", "url",
+  static targets = ["link", "article", "body",
     "imageDialog", "file", "thumbnail", "imageError", "insert"]
 
   toggle(event) {
@@ -24,40 +24,6 @@ export default class extends Controller {
     const replacement = block ? text.replace(/^(.+)$/gm, marker + "$1") : marker + text + marker
     this.replace(replacement, start, end)
     if (!selected) field.setSelectionRange(start + marker.length, start + marker.length + text.length)
-  }
-
-  openLink() {
-    const field = this.bodyTarget
-    this.start = field.selectionStart
-    this.end = field.selectionEnd
-    this.labelTarget.value = field.value.slice(this.start, this.end).trim()
-    this.urlTarget.value = ""
-    this.clearError()
-    this.dialogTarget.showModal()
-    if (this.labelTarget.value) this.urlTarget.focus()
-  }
-
-  cancelLink() {
-    this.dialogTarget.close()
-  }
-
-  clearError() {
-    this.urlTarget.setCustomValidity("")
-  }
-
-  insertLink(event) {
-    event.preventDefault()
-    const url = new URL(this.urlTarget.value)
-    if (!["https:", "http:"].includes(url.protocol)) {
-      this.urlTarget.setCustomValidity("Enter a web address starting with https:// or http://.")
-      this.urlTarget.reportValidity()
-      return
-    }
-
-    const label = this.labelTarget.value.trim().replace(/[\\\[\]*_`]/g, "\\$&")
-    const address = url.href.replaceAll("(", "%28").replaceAll(")", "%29")
-    this.dialogTarget.close()
-    this.replace("[" + label + "](" + address + ")", this.start, this.end)
   }
 
   openImage() {

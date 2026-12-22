@@ -1,0 +1,12 @@
+%dialog#markdown-link.confirmation-modal{aria: {labelledby: "markdown-link-title"}, data: {markdown_link_target: "dialog"}}
+  %form.confirmation-modal-content.admin-form{method: "dialog", data: {action: "submit->markdown-link#insertLink"}}
+    %h2#markdown-link-title Add a link
+    .field
+      = required_label_tag :markdown_link_text, "Link text"
+      = text_field_tag :markdown_link_text, nil, required: true, pattern: ".*\\S.*", autofocus: true, data: {markdown_link_target: "label"}
+    .field
+      = required_label_tag :markdown_link_url, "Web address"
+      = url_field_tag :markdown_link_url, nil, required: true, placeholder: "https://example.com", maxlength: Resource::URL_MAX, data: {markdown_link_target: "url", action: "input->markdown-link#clearError"}
+    = ui_actions(kind: :form) do
+      = ui_button "Cancel", type: "button", variant: :secondary, data: {action: "markdown-link#cancelLink"}
+      = ui_submit_tag "Insert link"

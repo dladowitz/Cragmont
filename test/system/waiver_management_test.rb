@@ -21,9 +21,9 @@ class WaiverManagementTest < ApplicationSystemTestCase
       find("input[name='campsite_signup[checkout_date]']").execute_script(
         "this.value = arguments[0]; this.dispatchEvent(new Event('input', { bubbles: true }))", (@site.arrival_date + 1.day).iso8601)
       click_button "Next"
-      assert_selector ".check-in-check-out-copy h3", count: 4
+      assert_selector ".check-in-check-out-copy p", count: 5
       check_widths("check-in") { assert find(".check-in-check-out-copy").evaluate_script("this.scrollWidth <= this.clientWidth") }
-      find_button("I agree to stay in touch").send_keys(:enter)
+      find_button("I agree to communicate with others in my site").send_keys(:enter)
       click_button "Agree and Sign Waiver"
       assert_selector ".waiver-text:focus"
       check_widths("scroll-notice")
@@ -47,7 +47,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
       find("input[name='campsite_signup[checkout_date]']").execute_script(
         "this.value = arguments[0]; this.dispatchEvent(new Event('input', { bubbles: true }))", (@site.arrival_date + 1.day).iso8601)
       click_button "Next"
-      click_button "I agree to stay in touch"
+      click_button "I agree to communicate with others in my site"
       assert_text "Review first"
       assert_no_selector ".waiver-intro-copy", text: /v1\.001|every calendar year|sign again/
       assert_selector ".waiver-signing-note", text: "Cragmont requires a signed waiver every calendar year."
@@ -295,7 +295,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
       find("input[name='campsite_signup[checkout_date]']").execute_script(
         "this.value = arguments[0]; this.dispatchEvent(new Event('input', { bubbles: true }))", (@site.arrival_date + 1.day).iso8601)
       click_button "Next"
-      click_button "I agree to stay in touch" if has_button?("I agree to stay in touch", wait: 1)
+      click_button "I agree to communicate with others in my site" if has_button?("I agree to communicate with others in my site", wait: 1)
       assert_text "New acknowledgment"
       assert_text "v1.001"
     end
@@ -396,8 +396,11 @@ class WaiverManagementTest < ApplicationSystemTestCase
         assert_in_delta field.native.rect.y, preview.native.rect.y, 1
         top = field.evaluate_script("this.getBoundingClientRect().top + this.clientTop + parseFloat(getComputedStyle(this).paddingTop)")
         line = field.evaluate_script("parseFloat(getComputedStyle(this).lineHeight)")
-        [ 0, 3, 5 ].zip(preview.all("p", count: 3)).each do |offset, paragraph|
-          assert_in_delta top + offset * line, paragraph.evaluate_script("this.getBoundingClientRect().top"), 1
+        # Measure together so a live preview refresh cannot replace a paragraph between reads.
+        positions = preview.evaluate_script("Array.from(this.querySelectorAll('p'), p => p.getBoundingClientRect().top)")
+        assert_equal 3, positions.size
+        [ 0, 3, 5 ].zip(positions).each do |offset, position|
+          assert_in_delta top + offset * line, position, 1
         end
         field.execute_script("this.focus(); this.setSelectionRange(26, 26)")
         assert_selector ".preview-current-block", text: "Next paragraph", count: 1
@@ -449,6 +452,58 @@ class WaiverManagementTest < ApplicationSystemTestCase
     check_paragraphs
     visit new_profile_waiver_path
     check_paragraphs
+  end
+
+  test "Page Copy lines up the campsite message and follows edits to the active paragraph" do
+    visit admin_content_path
+    click_link "Edit Campsite Check-in & Check-out"
+    assert_field "Agreement button text", with: "I agree to communicate with others in my site"
+    field = find("#content_page_body")
+    preview = find(".content-page-preview")
+    assert_equal ContentPage::CAMPSITE_CHECK_IN_BODY, field.value
+    assert_selector ".content-page-preview p", count: 5
+    check_widths("campsite-copy") do
+      assert field.evaluate_script("this.scrollHeight <= this.clientHeight + 1")
+      if page.evaluate_script("window.innerWidth > 900")
+        assert_in_delta field.native.rect.width, preview.native.rect.width, 1
+        assert_in_delta field.native.rect.y, preview.native.rect.y, 1
+        assert_in_delta field.native.rect.height, preview.native.rect.height, 2
+      else
+        assert_operator preview.native.rect.y, :>, field.native.rect.y
+      end
+    end
+    field.execute_script("this.focus(); this.setSelectionRange(this.value.indexOf('Plans change'), this.value.indexOf('Plans change'))")
+    assert_selector ".preview-current-block", text: "Plans change"
+    field.send_keys("**Hello!** ")
+    assert_selector ".preview-current-block strong", text: "Hello!"
+  end
+
+  test "the campsite toolbar formats text and inserts a link without saving early" do
+    visit edit_admin_content_page_path("campsite_check_in")
+    field = find("#content_page_body")
+    field.set("Our campsite\n\nContact your group.\n\nArrivals\nDepartures\n\nTrip guide")
+    { "Our campsite" => "Heading", "Contact" => "Bold", "group" => "Italic",
+      "Arrivals\nDepartures" => "List item", "Trip guide" => "Link" }.each do |text, name|
+      first = field.value.index(text)
+      field.execute_script("this.focus(); this.setSelectionRange(arguments[0], arguments[1])", first, first + text.length)
+      click_button name, exact: true
+    end
+    within "dialog[open]" do
+      assert_field "Link text", with: "Trip guide"
+      fill_in "Web address", with: "https://example.org/trip"
+      click_button "Insert link"
+    end
+    within ".content-page-preview" do
+      assert_selector "h2", text: "Our campsite"
+      assert_selector "strong", text: "Contact"
+      assert_selector "em", text: "group"
+      assert_selector "li", count: 2
+      assert_link "Trip guide", href: "https://example.org/trip"
+    end
+    assert_equal ContentPage::CAMPSITE_CHECK_IN_BODY, ContentPage.current!("campsite_check_in").body
+    click_button "Save content"
+    assert_text "Content page was updated."
+    assert_includes ContentPage.current!("campsite_check_in").body, "[Trip guide](https://example.org/trip)"
   end
 
   private

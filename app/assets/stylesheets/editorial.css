@@ -1511,10 +1511,9 @@ textarea[data-controller~="auto-grow"] {
   }
 }
 
-.waiver-panel .panel-header { gap: 10px; margin-bottom: 12px; }
-.waiver-panel .panel-header h2,
-.waiver-panel .panel-header p { margin: 0; }
-.waiver-panel .panel-header h2 + p { margin-top: 4px; }
+:is(.waiver-panel, .page-copy-panel) .panel-header { gap: 10px; margin-bottom: 12px; }
+:is(.waiver-panel, .page-copy-panel) .panel-header :is(h2, p) { margin: 0; }
+:is(.waiver-panel, .page-copy-panel) .panel-header h2 + p { margin-top: 4px; }
 .waiver-panel > h2 { margin-bottom: 8px; }
 .waiver-panel > p { margin-bottom: 10px; }
 .waiver-panel .panel-header > div { min-width: 0; }
@@ -1618,14 +1617,14 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .waiver-people [role="status"]:not(:empty) { margin-top: 6px; }
 .waiver-section { min-width: 0; }
 .waiver-section > p { margin: 4px 0 0; }
-.waiver-editor .content-page-editor {
+.aligned-markdown-editor .content-page-editor {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   margin-top: 10px;
   row-gap: 10px;
 }
-.waiver-editor .content-page-editor-field { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.waiver-editor .content-page-preview-panel {
+.aligned-markdown-editor .content-page-editor-field { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.aligned-markdown-editor .content-page-preview-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
@@ -1633,21 +1632,21 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
   padding: 0;
   background: transparent;
 }
-.waiver-editor .content-page-preview-header {
+.aligned-markdown-editor .content-page-preview-header {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   margin: 0;
 }
-.waiver-editor .content-page-preview-header h3 { margin: 0; }
+.aligned-markdown-editor .content-page-preview-header h3 { margin: 0; }
 @media (min-width: 901px) {
-  .waiver-editor :is(.content-page-editor-field, .content-page-preview-panel) {
+  .aligned-markdown-editor :is(.content-page-editor-field, .content-page-preview-panel) {
     grid-row: span 2;
     grid-template-rows: subgrid;
   }
 }
-.waiver-editor textarea { min-width: 0; align-self: start; }
+.aligned-markdown-editor textarea { min-width: 0; align-self: start; }
 .waiver-text-size { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .waiver-text-size select { width: auto; min-height: 44px; padding: 8px 38px 8px 10px; }
 .waiver-editor textarea[rows="3"] { min-height: calc(3lh + 22px); }
@@ -1657,7 +1656,7 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
   #waiver-results .signed-copies { border-top: 1px solid var(--line); padding-top: 8px; }
   .waiver-current .actions, .waiver-current .actions :is(form, .button) { width: 100%; }
 }
-.waiver-editor .content-page-editor-field .button { padding: 0.5rem 0.75rem; min-height: 44px; }
+.aligned-markdown-editor .content-page-editor-field .button { padding: 0.5rem 0.75rem; min-height: 44px; }
 .waiver-review { min-width: 0; }
 .waiver-review .waiver-scroll-notice { margin: 0 0 8px; color: var(--danger); font-weight: 600; }
 .waiver-review .waiver-scroll-notice.is-ready { color: var(--accent-dark); }
@@ -1677,9 +1676,11 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
   .waiver-signature-actions > .waiver-signing-note { flex-basis: 100%; }
 }
 /* A single return is a <br>. Leave one blank line between Markdown blocks, as in the PDF. */
-.content-page-markdown.waiver-markdown > * { margin-block: 0; }
-.content-page-markdown.waiver-markdown > * + * { margin-block-start: 1lh; }
-.waiver-editor .content-page-editor :is(textarea, .content-page-preview) {
+.content-page-markdown.waiver-markdown > *,
+.aligned-markdown-editor .content-page-preview > * { margin-block: 0; }
+.content-page-markdown.waiver-markdown > * + *,
+.aligned-markdown-editor .content-page-preview > * + * { margin-block-start: 1lh; }
+.aligned-markdown-editor .content-page-editor :is(textarea, .content-page-preview) {
   min-height: 112px;
   padding: 10px 12px;
   font: inherit;
@@ -1697,13 +1698,13 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 @media (max-width: 760px) {
   .waiver-document .waiver-markdown { font-size: 1.05rem; }
 }
-.waiver-editor .content-page-editor:has(textarea:focus) .preview-current-block {
+.aligned-markdown-editor .content-page-editor:has(textarea:focus) .preview-current-block {
   background-color: #e7f1ed;
   box-shadow: -5px 0 var(--accent), 0 0 0 3px #e7f1ed;
 }
-.waiver-editor .content-page-preview:empty::before { content: "The text you enter will appear here."; color: var(--muted); }
+.aligned-markdown-editor .content-page-preview:empty::before { content: "The text you enter will appear here."; color: var(--muted); }
 @media (max-width: 900px) {
-  .waiver-editor .content-page-editor { grid-template-columns: minmax(0, 1fr); }
+  .aligned-markdown-editor .content-page-editor { grid-template-columns: minmax(0, 1fr); }
 }
 
 .waiver-current {

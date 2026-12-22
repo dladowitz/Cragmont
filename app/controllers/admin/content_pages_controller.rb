@@ -18,7 +18,7 @@ class Admin::ContentPagesController < Admin::BaseController
   def preview
     authorize ContentPage
 
-    render html: helpers.render_content_page_markdown(params[:body])
+    render html: helpers.render_content_page_markdown(params[:body], source_positions: params[:source_positions] == "1")
   end
 
   private

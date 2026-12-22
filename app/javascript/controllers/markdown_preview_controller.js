@@ -29,8 +29,13 @@ export default class extends Controller {
       start = end
     }
 
-    if (!inline) start = input.value.lastIndexOf("\n", start - 1) + 1
-    const text = input.value.slice(start, end) || (inline ? "text" : "Item")
+    if (!inline) {
+      start = input.value.slice(0, start).lastIndexOf("\n") + 1
+      const nextLine = input.value.indexOf("\n", end)
+      end = nextLine < 0 ? input.value.length : nextLine
+    }
+    const placeholder = marker === "## " ? "Heading" : "Item"
+    const text = input.value.slice(start, end) || (inline ? "text" : placeholder)
     const replacement = text.split("\n").map(line => {
       if (!line.trim()) return line
       if (!inline) return marker + line
@@ -102,6 +107,7 @@ export default class extends Controller {
     const request = this.request = new AbortController()
     const body = new FormData()
     body.append("body", this.sourceTarget.value)
+    if (this.element.matches(".aligned-markdown-editor")) body.append("source_positions", "1")
 
     try {
       const response = await fetch(this.urlValue, {
@@ -115,7 +121,7 @@ export default class extends Controller {
       const html = await response.text()
       if (request.signal.aborted) return
       this.previewTarget.innerHTML = html
-      if (this.previewTarget.matches(".waiver-markdown")) this.markBlock()
+      if (this.previewTarget.querySelector("[data-sourcepos]")) this.markBlock()
       if (this.hasStatusTarget) this.statusTarget.textContent = "Updates as you type."
     } catch (error) {
       if (request.signal.aborted) return

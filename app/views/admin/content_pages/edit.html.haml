@@ -1,31 +1,40 @@
 = render "admin/shared/header", title: "Page Copy"
-= ui_panel do
+= ui_panel(class: "page-copy-panel", data: {controller: "markdown-link"}) do
   .panel-header
     %div
-      %h2 Edit #{@content_page.title}
-      %p.muted
-        This field accepts full Markdown formatting.
-        = link_to "View the full Markdown syntax guide.", "https://www.markdownguide.org/basic-syntax/", target: "_blank", rel: "noopener"
-  = form_with model: [:admin, @content_page], url: admin_content_page_path(@content_page.slug), method: :patch, class: "admin-form", data: { controller: "markdown-preview", markdown_preview_url_value: preview_admin_content_pages_path } do |form|
+      %h2= @content_page.campsite_check_in? ? "Edit Campsite Check-in & Check-out" : "Edit #{@content_page.title}"
+      - if @content_page.campsite_check_in?
+        %p.muted Participants see this message after choosing dates for a Yosemite campsite.
+    = ui_link "Back to Page Copy", admin_content_path, variant: :secondary
+  = form_with model: [:admin, @content_page], url: admin_content_page_path(@content_page.slug), method: :patch, class: "admin-form aligned-markdown-editor", data: { controller: "markdown-preview", markdown_preview_url_value: preview_admin_content_pages_path } do |form|
     = render "admin/shared/errors", record: @content_page
     .form-grid
       %div
         = required_label form, :title
         = form.text_field :title, required: true
       %div
-        = form.label :subtitle
-        = form.text_field :subtitle
+        - if @content_page.campsite_check_in?
+          = required_label form, :subtitle, "Agreement button text"
+          = form.text_field :subtitle, required: true
+        - else
+          = form.label :subtitle
+          = form.text_field :subtitle
       .form-grid-full
-        = required_label form, :body, "Body"
         .content-page-editor
           .content-page-editor-field
-            = form.text_area :body, rows: 24, required: true, data: { markdown_preview_target: "source", action: "input->markdown-preview#queuePreview" }
-            = render "admin/shared/markdown_quick_reference"
+            = ui_actions(role: "group", aria: {label: "Text formatting"}) do
+              = required_label form, :body, "Body"
+              - { "Heading" => "## ", "Bold" => "**", "Italic" => "*", "List item" => "- " }.each do |name, marker|
+                = ui_button name, variant: :secondary, type: "button", data: {action: "markdown-preview#format", marker: marker}
+              = ui_button "Link", variant: :secondary, type: "button", aria: {haspopup: "dialog", controls: "markdown-link"}, data: {action: "markdown-link#openLink"}
+            = form.text_area :body, rows: 4, required: true,
+              data: {controller: "auto-grow", markdown_link_target: "body", markdown_preview_target: "source", action: "input->auto-grow#fit input->markdown-preview#queuePreview focus->markdown-preview#markBlock blur->markdown-preview#clearBlock selectionchange->markdown-preview#markBlock"}
           .content-page-preview-panel
             .content-page-preview-header
               %h3 Preview
-              %p.muted Updates as you type.
+              %p.muted{data: {markdown_preview_target: "status"}} Updates as you type.
             .content-page-markdown.content-page-preview{data: { markdown_preview_target: "preview" }}
-              = render_content_page_markdown(@content_page.body)
+              = render_content_page_markdown(@content_page.body, source_positions: true)
     = ui_actions(kind: :form) do
       = ui_submit form, "Save content", variant: :primary
+  = render "shared/markdown_link_dialog"

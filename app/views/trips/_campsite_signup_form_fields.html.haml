@@ -150,28 +150,14 @@
     = ui_actions(kind: :form) do
       = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", :type => "button")
       = ui_button("Next", variant: :primary, "data-action" => "signature#continueSignup", "data-signature-target" => "signupStepSubmit", :type => "button")
-  - if !waiver_only && @show_check_in_check_out_step
+  - if !waiver_only && @campsite_check_in
     %section.check-in-check-out-step{"data-signature-target" => "checkInStep", hidden: true}
-      .check-in-check-out-copy
-        %h2 Check-in & check-out
-        %div
-          %h3 Decide who will check in on #{campsite.arrival_date.strftime("%B %-d")}
-          %p If no one checks in on the first day, rangers may give your site away.
-        %div
-          %h3 Share your arrival and departure dates
-          %p
-            After signup, the trip page lists contact details for others at your site.
-            - if safe_external_url(trip.whatsapp_group).present?
-              You can also join the trip’s WhatsApp group there.
-        %div
-          %h3 Tell your group about changes
-          %p Canceling or changing dates? Let everyone know right away. Other Cragmont campers may be able to help with check-in.
-        %div
-          %h3 Check for later arrivals
-          %p At checkout, tell rangers the site is free only if everyone has left and no one else is coming. If unsure, say it’s still in use.
+      .check-in-check-out-copy.content-page-markdown
+        %h2= @campsite_check_in.title
+        = render_content_page_markdown(@campsite_check_in.body)
       = ui_actions(kind: :form) do
         = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
-        = ui_button("I agree to stay in touch", variant: :primary, "data-action" => "signature#acceptCheckInAgreement", type: "button")
+        = ui_button(@campsite_check_in.subtitle, variant: :primary, "data-action" => "signature#acceptCheckInAgreement", type: "button")
   - signing = WaiverSigning.new(user: current_user, trip: trip)
   %section.waiver-intro{data: {signature_target: "intro", url: waiver_trip_path(trip)}, hidden: true}
     = render "shared/waiver_acknowledgement", signing: signing, modal: true

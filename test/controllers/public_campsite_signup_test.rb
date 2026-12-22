@@ -942,7 +942,6 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert_select ".trip-show-mobile-hero .trip-weather-mobile-link[href='https://forecast.weather.gov/yosemite-spring'][target='_blank'][rel='noopener']", text: "Weather"
     assert_select ".trip-show-mobile-hero .trip-photo-album-mobile-link[href='https://photos.app.goo.gl/yosemite-spring'][target='_blank'][rel='noopener']", text: "Photo Album"
     assert_select ".trip-summary-notices a.trip-whatsapp-link[href='https://chat.whatsapp.com/yosemite-spring'][target='_blank'][rel='noopener']", text: "Join the WhatsApp Group"
-    assert_select ".check-in-check-out-copy p", text: /join the trip’s WhatsApp group/
     assert_select ".trip-summary-notices a.trip-weather-link[href='https://forecast.weather.gov/yosemite-spring'][target='_blank'][rel='noopener']", text: "Weather"
     assert_select ".trip-summary-notices a.trip-photo-album-link[href='https://photos.app.goo.gl/yosemite-spring'][target='_blank'][rel='noopener']", text: "Photo Album"
     assert_select ".trip-summary-header .trips-faq-callout", count: 0
@@ -2158,14 +2157,17 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert_select ".minor-fields button.add-person-link", text: "Add another minor"
     assert_select "button", text: "Next"
     assert_select ".check-in-check-out-step[data-signature-target='checkInStep'][hidden]" do
-      assert_select "h2", text: "Check-in & check-out"
-      assert_select "h3", text: "Decide who will check in on June 12"
-      assert_select "h3 + p", text: /first day, rangers may give your site away/
-      assert_select "h3 + p", text: /contact details for others at your site/
-      assert_select "p", text: /WhatsApp/, count: 0
-      assert_select "h3 + p", text: /Let everyone know right away.*help with check-in/
-      assert_select "h3 + p", text: /no one else is coming.*still in use/
-      assert_select "button[data-action='signature#acceptCheckInAgreement']", text: "I agree to stay in touch"
+      assert_select "h2", text: "Check-In and Check-Out"
+      assert_select ".check-in-check-out-copy > p", count: 10
+      assert_select "p", text: /Climbing is a team effort/
+      assert_select "p", text: /rangers may give the campsite away/
+      assert_select "p", text: /Once you’re signed up for this trip, you’ll be able to view the contact information for other confirmed participants\./
+      assert_select "p", text: /WhatsApp group using the link at the top of the trip page/
+      assert_select "p", text: /Plans change—we get it!/
+      assert_select "p", text: /Participants at another Cragmont campsite may be able to help with check-in/
+      assert_select "p", text: /Thanks for looking out for your fellow climbers and helping the whole trip run smoothly\./
+      assert_select "p", text: /Most importantly make sure to have a good time and meet potential climbing partners for this trip or the next!/
+      assert_select "button[data-action='signature#acceptCheckInAgreement']", text: "I agree to communicate with others in my site"
     end
     assert_select ".waiver-intro", text: /not a teaching or instructional organization/
     assert_select "button", text: "Agree and Sign Waiver"

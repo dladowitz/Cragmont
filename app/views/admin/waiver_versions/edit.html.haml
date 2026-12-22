@@ -5,7 +5,7 @@
       %h2 Edit #{@version.number} draft
       %p.muted Save your work to review both sections and preview the PDF.
     = ui_link "Version history", admin_waiver_versions_path, variant: :secondary
-  = form_with model: [:admin, @version], class: "admin-form waiver-editor" do |form|
+  = form_with model: [:admin, @version], class: "admin-form waiver-editor aligned-markdown-editor" do |form|
     = render "admin/shared/errors", record: @version
     - if @conflict
       = link_to "Open latest copy in a new tab", admin_waiver_version_path(@version), target: "_blank", rel: "noopener"
