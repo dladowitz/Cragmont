@@ -37,6 +37,11 @@ class CampsiteReimbursementAttempt < ApplicationRecord
     status == "succeeded"
   end
 
+  def completed_on
+    # Manual reimbursements store an entered calendar date, not a payment instant.
+    automated? ? PacificTime.date(completed_at) : completed_at&.to_date
+  end
+
   def method_label
     METHODS.fetch(method)
   end

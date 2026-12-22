@@ -12,7 +12,7 @@
     %section.help-conversation
       %article.help-reply
         %p.help-reply-heading Original message
-        %p.muted= "You opened this request #{@help_request.created_at.to_fs(:long)}"
+        %p.muted= "You opened this request #{PacificTime.timestamp(@help_request.created_at)}"
         %p
           %strong Reason:
           = @help_request.reason_label
@@ -25,9 +25,9 @@
         %article.help-reply{class: ("admin-help-reply" if reply.admin_reply?)}
           %p.muted
             - if reply.admin_reply?
-              = "Cragmont replied #{reply.created_at.to_fs(:long)}"
+              = "Cragmont replied #{PacificTime.timestamp(reply.created_at)}"
             - else
-              = "You replied #{reply.created_at.to_fs(:long)}"
+              = "You replied #{PacificTime.timestamp(reply.created_at)}"
           = simple_format(reply.message)
           - if reply.files.attached?
             .help-attachment-list

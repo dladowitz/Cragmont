@@ -55,7 +55,7 @@ class JobSchedule < ApplicationRecord
   end
 
   def default_label
-    return "Daily at 04:00 UTC" if key == "refresh_album_covers"
+    return "Daily at 8:00 PM PST or 9:00 PM PDT" if key == "refresh_album_covers"
     return "Hourly at minute 12" if key == "clear_solid_queue_finished_jobs"
 
     "Every #{INTERVALS.fetch(definition.fetch(:interval))}"

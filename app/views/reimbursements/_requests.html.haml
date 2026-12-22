@@ -18,7 +18,7 @@
       %tbody
         - submissions.each do |submission|
           %tr
-            %td{data: { label: "Submitted" }}= submission.created_at.to_date.to_fs(:long)
+            %td{data: { label: "Submitted" }}= PacificTime.date(submission.created_at).to_fs(:long)
             %td{data: { label: "Campground" }}
               %div
                 %strong= submission.campground.name

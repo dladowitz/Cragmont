@@ -26,8 +26,8 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".details-list dd", text: "alex@example.com"
     assert_select ".details-list dt", text: "Phone"
     assert_select ".details-list dd", text: "555-0100"
-    assert_select ".details-list dt", text: "Club member"
-    assert_select ".details-list dd", text: "Yes"
+    assert_select ".details-list dt", text: "Club member", count: 0
+    assert_select ".profile-name h1 + .success-status", text: "Member"
     assert_select ".details-list dt", text: "Latest waiver"
     assert_select "a[href='#{new_profile_waiver_path}']", text: "Sign waiver", count: 1
     assert_select "a[href='#{edit_profile_path}']", text: "Edit profile"
@@ -44,7 +44,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "profile shows latest waiver modal and download action" do
-    travel_to Date.new(2026, 6, 1)
+    travel_to Time.utc(2026, 6, 2, 1, 15)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     waiver = attach_test_waiver_to(signup).waiver
     log_in_as(users(:sam))
@@ -56,9 +56,10 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     download_path = rails_blob_path(waiver.document, disposition: "attachment")
     assert_select ".details-list dt", text: "Latest waiver"
     assert_select "button[aria-controls='profile-latest-waiver']", text: "Signed Jun 1, 2026"
+    assert_select ".profile-name h1 + .warning-status", text: "Non-member"
     assert_select "dialog#profile-latest-waiver" do
       assert_select "h2", "Signed waiver"
-      assert_select ".waiver-document-header p", text: "#{waiver.version_label} · Signed #{waiver.waiver_signed_at.to_fs(:long)}"
+      assert_select ".waiver-document-header p", text: "#{waiver.version_label} · Signed June 1, 2026 6:15 PM PDT"
       assert_select "iframe.waiver-document-iframe[src='#{inline_path}']"
       assert_select "a[href='#{download_path}']", text: "Download Waiver"
     end
@@ -159,7 +160,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
       source: "stripe",
       status: "paid",
       amount_cents: 4000,
-      paid_at: Time.zone.local(2026, 6, 1, 9, 0),
+      paid_at: Time.utc(2026, 6, 1, 1, 0),
       stripe_payment_intent_id: "pi_profile_sam"
     )
     user_signup.payments.create!(
@@ -211,6 +212,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
       assert_select ".status", text: "Waitlisted"
       assert_select "td", text: "$40.00"
       assert_select ".transaction-status", text: "Paid"
+      assert_select ".user-trip-transaction-summary .muted", text: "5/31/26"
       assert_select "button", text: "View"
       assert_select "td", text: /No transactions yet/
       assert_select "td", text: "$90.00", count: 0

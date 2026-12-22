@@ -1,8 +1,6 @@
 require "stringio"
 
 class CampsiteSignupWaiverPdf
-  PACIFIC_TIME_ZONE = ActiveSupport::TimeZone["Pacific Time (US & Canada)"]
-
   def initialize(campsite_signup:, signature_png:)
     @campsite_signup = campsite_signup
     @signature_png = signature_png
@@ -57,7 +55,7 @@ class CampsiteSignupWaiverPdf
   def formatted_metadata_time(value)
     return "None" if value.blank?
 
-    value.in_time_zone(PACIFIC_TIME_ZONE).strftime("%B %-d, %Y %-I:%M %p %Z")
+    PacificTime.timestamp(value)
   end
 
   def divider(pdf)

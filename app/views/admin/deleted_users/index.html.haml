@@ -17,7 +17,7 @@
           %tr
             %td.admin-record-title{role: "cell"}= user.full_name
             %td{role: "cell", "data-label" => "Email"}= user.email.presence || "None"
-            %td{role: "cell", "data-label" => "Deleted"}= user.deleted_at.to_date.to_fs(:long)
+            %td{role: "cell", "data-label" => "Deleted"}= PacificTime.date(user.deleted_at).to_fs(:long)
             %td.table-actions{role: "cell"}
               = ui_actions do
                 = ui_button_to "Restore", restore_admin_deleted_user_path(user), method: :patch, aria: { label: "Restore #{user.full_name}" }

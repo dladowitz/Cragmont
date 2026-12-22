@@ -108,6 +108,10 @@ class ReimbursementRequest < ApplicationRecord
     reimbursement_attempt&.completed_at if paid?
   end
 
+  def reimbursement_date
+    reimbursement_attempt&.completed_on if paid?
+  end
+
   def registration_fee_cents
     (fees_paid * 100).to_i
   end

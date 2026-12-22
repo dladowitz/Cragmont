@@ -272,6 +272,17 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .delete-user-modal { max-width: 30rem; overflow-wrap: anywhere; }
 .delete-user-modal .form-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .user-detail-header .disabled-tooltip { margin-left: 0; }
+.profile-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.profile-name :is(h1, h2) { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.profile-name .status { white-space: nowrap; }
+@media (min-width: 981px) {
+  .profile-show-page .profile-name .status { font-size: 1rem; padding: 4px 10px; }
+}
+.profile-name + .details-list { margin-top: 8px; }
+.profile-panel-header .profile-name + .details-list { margin-top: 0; }
+@media (max-width: 540px) {
+  .profile-name h1 { font-size: clamp(1.65rem, 7.5vw, 2.5rem); }
+}
 @media (max-width: 760px) {
   .user-detail-header .actions { position: relative; }
   .user-detail-header .disabled-tooltip { position: static; }

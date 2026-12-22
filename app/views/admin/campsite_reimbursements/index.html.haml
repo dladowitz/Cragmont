@@ -57,7 +57,7 @@
                           - else
                             %span.campsite-not-reimbursed Not Reimbursed
                         = render "admin/shared/campsite_reimbursement_actions", trip: trip, campsite: campsite, users: @users, trigger_label: "Record manual reimbursement", return_to: "campsite_reimbursements", reimbursement_filters: @selected_reimbursement_filters
-                    %td{role: "cell", "data-label" => "Reimbursed on"}= campsite.reimbursement_completed_at&.strftime("%b %-d, %Y") || "—"
+                    %td{role: "cell", "data-label" => "Reimbursed on"}= campsite.reimbursement_date&.strftime("%b %-d, %Y") || "—"
   - else
     .empty-state
       - if @selected_reimbursement_filters == [ "unreimbursed" ]

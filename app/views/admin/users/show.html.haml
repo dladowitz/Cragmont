@@ -2,7 +2,9 @@
 = ui_panel do
   .panel-header.user-detail-header
     %div
-      %h2= @user.full_name
+      .profile-name
+        %h2= @user.full_name
+        = membership_badge(@user)
       %dl.details-list
         %div
           %dt Email
@@ -10,9 +12,6 @@
         %div
           %dt Phone
           %dd= @user.phone.presence || "None"
-        %div
-          %dt Club member
-          %dd= @user.member? ? "Yes" : "No"
         %div
           %dt Default Password
           %dd= @user.default_password? ? "Yes" : "No"
@@ -27,18 +26,6 @@
       - elsif @user.platform_admin? && current_user.platform_admin?
         %span.disabled-tooltip{tabindex: "0", role: "group", aria: { label: "Remove Super Admin access under Sensitive Admins before deleting this account." }}
           = ui_button "Delete user", variant: :danger, type: "button", disabled: true
-- if policy(@user).view_payment_provider?
-  = render "admin/shared/payment_provider", participant: @user
-- if policy(@user).manage_reimbursement_account?
-  = ui_panel do
-    .panel-header.profile-panel-header
-      %div
-        %h2 Reimbursement Account
-        - if (destination = @user.payout_destination)
-          %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.identifier}"
-        - else
-          %p.muted No reimbursement account set up.
-      = ui_link "Manage reimbursement account", edit_admin_user_payout_destination_path(@user), variant: :secondary
 = ui_panel(data: {controller: "waiver-pdf"}) do
   .panel-header
     %div
@@ -59,7 +46,7 @@
       %tbody
         - @waivers.each do |waiver|
           %tr
-            %td.admin-record-title{role: "cell"}= waiver.waiver_signed_at.to_fs(:long)
+            %td.admin-record-title{role: "cell"}= PacificTime.date(waiver.waiver_signed_at).strftime("%b %-d, %Y")
             %td{role: "cell", "data-label" => "Year"}= waiver.waiver_year
             %td{role: "cell", "data-label" => "Version"}= waiver.version_label
             %td{role: "cell", "data-label" => "Trip"}= waiver.trip&.name || "Standalone"
@@ -83,3 +70,15 @@
     = render "admin/trips/table", trips: @coordinated_trips
   - else
     %p.muted This user is not assigned as a campsite coordinator yet.
+- if policy(@user).manage_reimbursement_account?
+  = ui_panel do
+    .panel-header.profile-panel-header
+      %div
+        %h2 Reimbursement Account
+        - if (destination = @user.payout_destination)
+          %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.identifier}"
+        - else
+          %p.muted No reimbursement account set up.
+      = ui_link "Manage reimbursement account", edit_admin_user_payout_destination_path(@user), variant: :secondary
+- if policy(@user).view_payment_provider?
+  = render "admin/shared/payment_provider", participant: @user

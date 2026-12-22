@@ -194,7 +194,7 @@ class CampsiteSignup < ApplicationRecord
   end
 
   def waiver_document_filename
-    signed_on = (waiver_signed_at || Time.current).strftime("%Y-%m-%d")
+    signed_on = PacificTime.date(waiver_signed_at || Time.current).iso8601
     [
       signed_on,
       filename_part(user.first_name),

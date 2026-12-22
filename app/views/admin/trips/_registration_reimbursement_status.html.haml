@@ -1,4 +1,4 @@
-- reimbursement_date = campsite.reimbursement_completed_at&.strftime("%b %-d, %Y")
+- reimbursement_date = campsite.reimbursement_date&.strftime("%b %-d, %Y")
 - attempt = campsite.reimbursement_attempt
 - registrant = campsite.registered_by
 - can_edit_registration = !trip.deleted? && policy(trip).manage_campsites?

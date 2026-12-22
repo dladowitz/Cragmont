@@ -29,7 +29,7 @@
               = ui_badge((status_label), class: ["transaction-status", status_class])
           %div
             %dt Paid at
-            %dd= payment.paid_at&.strftime("%-m/%-d/%y %l:%M %p") || "None"
+            %dd= PacificTime.timestamp(payment.paid_at, :short) || "None"
           - if payment.paypal_source?
             %div
               %dt PayPal item description
@@ -47,10 +47,10 @@
               %dd= payment.waived_reason.presence || "None"
           %div
             %dt Created at
-            %dd= payment.created_at.strftime("%-m/%-d/%y %l:%M %p")
+            %dd= PacificTime.timestamp(payment.created_at, :short)
           %div
             %dt Updated at
-            %dd= payment.updated_at.strftime("%-m/%-d/%y %l:%M %p")
+            %dd= PacificTime.timestamp(payment.updated_at, :short)
           %div
             %dt Note
             %dd= payment.note.presence || "None"
@@ -152,7 +152,7 @@
               - entry.refunds.each do |refund|
                 %tr{role: "row"}
                   %td.admin-record-title{role: "cell"}= format_cents(refund.amount_cents) + (refund.succeeded? ? "" : " · #{refund.status.humanize}")
-                  %td{role: "cell", "data-label" => "Refunded At"}= refund.refunded_at&.strftime("%-m/%-d/%y %l:%M %p") || "None"
+                  %td{role: "cell", "data-label" => "Refunded At"}= PacificTime.timestamp(refund.refunded_at, :short) || "None"
                   %td{role: "cell", "data-label" => "Refunded By"}= refund.refunded_by&.full_name || "None"
                   %td{role: "cell", "data-label" => "Type"}= refund.refund_type_label
                   %td{role: "cell", "data-label" => "Reason"}= refund.reason.presence || "None"

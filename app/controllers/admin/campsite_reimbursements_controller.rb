@@ -102,7 +102,7 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
           campsite.registered_by&.full_name || "None",
           format("%.2f", campsite.registration_fee_cents.to_i / 100.0),
           campsite.registration_reimbursed? ? "Yes" : "No",
-          campsite.reimbursement_completed_at&.to_date&.iso8601,
+          campsite.reimbursement_date&.iso8601,
           campsite.reimbursement_attempt&.status_label,
           campsite.registration_reimbursement_method_label,
           campsite.reimbursement_attempt&.provider_fee_cents&.then { |fee| format("%.2f", fee / 100.0) }

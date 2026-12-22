@@ -7,7 +7,7 @@
     %h1.report-page-title= @resource.title
     %p.report-meta
       By #{@resource.user.public_name} ·
-      = time_tag @resource.created_at.to_date, @resource.created_at.to_date.to_fs(:long)
+      = time_tag PacificTime.date(@resource.created_at), PacificTime.date(@resource.created_at).to_fs(:long)
     .club-copy.content-page-markdown
       = render_resource_article(@resource)
     = render "actions", resource: @resource

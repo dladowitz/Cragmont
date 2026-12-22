@@ -106,7 +106,7 @@
                         %dd= line.campsite.registration_reimbursed? ? "Yes" : "No"
                       %div
                         %dt Date of Reimbursement
-                        %dd= line.campsite.reimbursement_completed_at&.strftime("%b %-d, %Y") || "None"
+                        %dd= line.campsite.reimbursement_date&.strftime("%b %-d, %Y") || "None"
                       %div
                         %dt Reimbursed By
                         %dd= attempt&.manual_sender_name || line.campsite.registration_reimbursed_by&.full_name || "None"

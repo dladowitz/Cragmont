@@ -4,7 +4,9 @@
   = ui_panel do
     .panel-header.profile-panel-header.user-detail-header
       %div
-        %h1= @user.full_name
+        .profile-name
+          %h1= @user.full_name
+          = membership_badge(@user)
         %dl.details-list
           %div
             %dt Email
@@ -13,13 +15,10 @@
             %dt Phone
             %dd= @user.phone.presence || "None"
           %div
-            %dt Club member
-            %dd= @user.member? ? "Yes" : "No"
-          %div
             %dt Latest waiver
             %dd
               - if @latest_waiver
-                - signed = @latest_waiver.waiver_signed_at.strftime("Signed %b %-d, %Y")
+                - signed = PacificTime.date(@latest_waiver.waiver_signed_at).strftime("Signed %b %-d, %Y")
                 - if @latest_waiver.document.attached?
                   = render "shared/waiver_modal", waiver: @latest_waiver, button_label: signed, modal_id: "profile-latest-waiver"
                 - else
@@ -52,7 +51,7 @@
         %tbody
           - @recent_help_requests.each do |help_request|
             %tr
-              %td{"data-label" => "Sent"}= help_request.created_at.to_fs(:long)
+              %td{"data-label" => "Sent"}= PacificTime.timestamp(help_request.created_at)
               %td{"data-label" => "Subject"}= help_request.subject
               %td{"data-label" => "Reason"}= help_request.reason_label
               %td{"data-label" => "Status"}

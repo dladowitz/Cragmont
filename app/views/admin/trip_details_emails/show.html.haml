@@ -17,7 +17,7 @@
       %strong= @trip_details_email.template_name_snapshot
     %div
       %span.muted Sent
-      %strong= @trip_details_email.sent_at.strftime("%b %-d, %Y %-l:%M %p")
+      %strong= PacificTime.timestamp(@trip_details_email.sent_at)
     %div
       %span.muted Sent by
       %strong= @trip_details_email.sent_by&.full_name || "Unknown"
@@ -45,7 +45,7 @@
             %td{role: "cell", "data-label" => "Status"}
               - status_class = recipient.delivered? ? "success-status" : (recipient.failed? ? "danger-status" : "warning-status")
               = ui_badge((recipient.delivery_status.titleize), class: status_class)
-            %td{role: "cell", "data-label" => "Delivered"}= recipient.delivered_at&.strftime("%b %-d, %Y %-l:%M %p") || "Not delivered"
+            %td{role: "cell", "data-label" => "Delivered"}= PacificTime.timestamp(recipient.delivered_at) || "Not delivered"
   - else
     %p.muted No recipients were recorded.
 

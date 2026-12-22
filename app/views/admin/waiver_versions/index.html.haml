@@ -57,7 +57,7 @@
     %p Publishing a waiver keeps annual signatures valid. A reset applies to everyone. Existing reservations, payments and signed waivers stay on file.
     %p= "#{pluralize(@current_year_signers, 'participant')} #{@current_year_signers == 1 ? 'has' : 'have'} a valid signed waiver for this year and would be forced to re-sign at their next trip signup."
     - if @last_reset
-      %p.muted Last reset by #{@last_reset.admin_name} · #{@last_reset.created_at.to_fs(:long)}
+      %p.muted Last reset by #{@last_reset.admin_name} · #{PacificTime.timestamp(@last_reset.created_at)}
     = render "confirm", id: "reset-waivers", label: "Reset all waiver statuses", title: "Require everyone to sign again?", danger: true,
       message: "Everyone will have to sign again at their next trip signup. Anyone signing now can finish the waiver they opened. This cannot be undone.",
       url: reset_admin_waiver_versions_path, fields: { previous_reset: @last_reset&.id.to_i }

@@ -77,6 +77,13 @@ class Campsite < ApplicationRecord
     reimbursement_attempt&.method_label || REIMBURSEMENT_METHODS.fetch(registration_reimbursement_method, "None")
   end
 
+  def reimbursement_date
+    attempt = reimbursement_attempt
+    return registration_reimbursed_at&.to_date unless attempt
+
+    attempt.completed_on if attempt.succeeded?
+  end
+
   def confirmed_signup_count
     confirmed_capacity_count
   end

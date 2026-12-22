@@ -447,7 +447,7 @@
               %td{role: "cell", "data-label" => "Amount"}= format_cents(refund.amount_cents)
               %td{role: "cell", "data-label" => "Refunded By"}= refund.refunded_by&.full_name || "None"
               %td{role: "cell", "data-label" => "Reason"}= refund.reason.presence || "None"
-              %td{role: "cell", "data-label" => "Date of Refund"}= refund.refunded_at&.strftime("%-m/%-d/%y") || "None"
+              %td{role: "cell", "data-label" => "Date of Refund"}= PacificTime.date(refund.refunded_at)&.strftime("%-m/%-d/%y") || "None"
               = ui_actions(tag: :td, kind: :table, role: "cell") do
                 %div{"data-controller" => "payment-details-trigger", "data-payment-details-trigger-payment-id-value" => payment.id}
                   = ui_button("View", variant: :secondary, class: "admin-table-action-button", "data-action" => "payment-details-trigger#open", type: "button")

@@ -185,7 +185,7 @@
                     = render "waitlist_form", trip: @trip, campsite: campsite
                     - if locked_with_open_spots
                       %p.campsite-lock-notice
-                        Spots filled on #{campsite.signups_locked_at.strftime("%-m/%Y")}.
+                        Spots filled on #{PacificTime.date(campsite.signups_locked_at).strftime("%-m/%Y")}.
                         %br
                         Waitlisted sign ups only
                   - else
@@ -332,7 +332,7 @@
                   %td.waitlist-priority-column{"data-label" => "Priority"}= index + 1
                   %td{"data-label" => "Participant"}= public_member_text(signup.public_waitlist_name)
                   %td{"data-label" => "Member"}= signup.user.member? ? "Member" : "Non-member"
-                  %td{"data-label" => "Joined"}= signup.created_at.in_time_zone.strftime("%-m/%-d/%y %-l:%M%P")
+                  %td{"data-label" => "Joined"}= PacificTime.timestamp(signup.created_at, :short)
                   %td{"data-label" => "Self Signup"}= signup.waitlist_eligible? ? "Enabled" : "Disabled"
                   %td.waitlist-availability-column{"data-label" => "Availability"}= signup_available_from_cards ? "Yes" : "No"
                   - waitlist_action_available = !@trip.archived? && @current_signup&.waitlisted? && signup.id == @current_signup.id

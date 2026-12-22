@@ -19,7 +19,7 @@ class Admin::WaiversControllerTest < ActionDispatch::IntegrationTest
     assert_select "dialog#waiver-pdf iframe:not([src])", count: 1
     [ @waiver, second ].each do |copy|
       assert_select "a[aria-controls='waiver-pdf']:not([target])[href=?]", admin_waiver_path(copy)
-      assert_select ".signed-copies .muted", text: "Signed #{copy.waiver_signed_at.to_fs(:long)}"
+      assert_select ".signed-copies .muted", text: "Signed #{PacificTime.timestamp(copy.waiver_signed_at)}"
     end
     get admin_waiver_path(@waiver)
     assert_response :success

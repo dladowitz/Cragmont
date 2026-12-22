@@ -10,7 +10,7 @@
   - if Rails.env.development?
     %p.muted Local schedules do not run automatically. Run now can start a real job.
   - else
-    %p.muted The scheduler checks for changes every five seconds. Times are in UTC.
+    %p.muted The scheduler checks for changes every five seconds. Times are Pacific.
 
 - @schedules.each do |schedule|
   - definition = schedule.definition

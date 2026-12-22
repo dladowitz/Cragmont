@@ -43,7 +43,7 @@
                   = mail_to help_request.email
               %td{role: "cell", "data-label" => "Status"}
                 = help_request_status_pill(help_request)
-              %td{role: "cell", "data-label" => "Received"}= help_request.created_at.to_fs(:long)
+              %td{role: "cell", "data-label" => "Received"}= PacificTime.timestamp(help_request.created_at)
     - if @total_pages > 1
       %nav.pagination{aria: {label: "Help request pages"}}
         - pagination_params = { status: @selected_statuses }

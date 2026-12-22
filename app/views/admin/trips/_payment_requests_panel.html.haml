@@ -56,7 +56,7 @@
             %td{role: "cell", "data-label" => "Status"}
               - status_class = payment_request.pending? ? "warning-status" : (payment_request.canceled? ? "danger-status" : nil)
               = ui_badge((payment_request.status.titleize), class: status_class)
-            %td{role: "cell", "data-label" => "Created"}= payment_request.created_at.strftime("%-m/%-d/%y")
+            %td{role: "cell", "data-label" => "Created"}= PacificTime.date(payment_request.created_at).strftime("%-m/%-d/%y")
             = ui_actions(tag: :td, kind: :table, role: "cell") do
               - if payment_request.pending?
                 .trip-payment-request-actions
