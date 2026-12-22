@@ -45,6 +45,8 @@ export default class extends Controller {
     "paymentLineItems",
     "paymentSummary",
     "displayedTotal", "feeBreakdown", "subtotalRow", "subtotal", "processingFee",
+    "signingNote",
+    "signatureActions",
     "signupStep",
     "signupStepSubmit",
     "submit",
@@ -273,7 +275,7 @@ export default class extends Controller {
       this.signupStepTarget.hidden = true
       this.introTarget.querySelector('[data-action="signature#showWaiver"]').disabled = true
       this.introTarget.querySelector(".waiver-intro-copy").hidden = true
-      this.introTarget.querySelector(".waiver-intro-note").hidden = true
+      this.signingNoteTarget.hidden = true
       return
     } finally {
       this.loadingWaiver = false
@@ -319,6 +321,7 @@ export default class extends Controller {
   showWaiver() {
     this.acknowledgementInputTarget.value ||= new Date().toISOString()
     this.introTarget.hidden = true
+    this.signatureActionsTarget.prepend(this.signingNoteTarget)
     this.waiverStepTarget.hidden = false
     this.resize()
     this.checkWaiverScroll()

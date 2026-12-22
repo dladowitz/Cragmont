@@ -118,7 +118,7 @@
       %canvas.signature-pad{id: signature_id, "data-signature-target" => "canvas", height: "120", width: "560"}
       = hidden_field_tag "day_trip_signup[waiver_signature_data]", "", data: { signature_target: "input" }
       = hidden_field_tag "day_trip_signup[waiver_acknowledged_at]", "", data: { signature_target: "acknowledgementInput" }
-    = ui_actions(kind: :form, class: "waiver-signature-actions") do
+    = ui_actions(kind: :form, class: "waiver-signature-actions", data: { signature_target: "signatureActions" }) do
       = ui_button("Clear signature", variant: :secondary, "data-action" => "signature#clear", type: "button")
       .waiver-signature-submit-actions
         = ui_button "Sign Up", type: :submit, variant: :primary, data: { signature_target: "submit" }, disabled: true

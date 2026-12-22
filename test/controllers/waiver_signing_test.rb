@@ -39,7 +39,7 @@ class WaiverSigningTest < ActionDispatch::IntegrationTest
     new_booking = outing("2027-04-01").day_trip_signups.create!(user: @signer, status: "confirmed", climbing_abilities: [ "none" ])
     assert_not new_booking.waiver_signed?
     get new_profile_waiver_path
-    assert_select ".waiver-intro-note strong", text: "2026 · v1.000"
+    assert_select ".waiver-signature-actions .waiver-signing-note strong", text: "2026 · v1.000"
   end
 
   test "publishing and resetting while a participant signs preserves both sections without renewing credit" do
@@ -49,6 +49,8 @@ class WaiverSigningTest < ActionDispatch::IntegrationTest
     get waiver_request_path(token)
     reference = css_select("input[name='waiver_reference']").first["value"]
     assert_select ".waiver-intro strong", text: "two"
+    assert_select ".waiver-signature-actions .waiver-signing-note", text: /every calendar year.*sign again that year/m
+    assert_select ".waiver-signing-note", count: 1
     assert_select ".waiver-text li", count: 2
     minor = WaiverVersion.start_draft!(@draft, major_release: false)
     minor.update!(description: "Update", acknowledgement: "Changed")
@@ -62,7 +64,7 @@ class WaiverSigningTest < ActionDispatch::IntegrationTest
     assert copy.document.download.start_with?("%PDF")
     assert_nil @signer.current_waiver_for_year(2027)
     get new_profile_waiver_path
-    assert_select ".waiver-intro", text: /v2.001/
+    assert_select ".waiver-signature-actions .waiver-signing-note strong", text: "2027 · v2.001"
     reference = css_select("input[name='waiver_reference']").first["value"]
     post profile_waiver_path, params: { waiver_reference: reference, waiver: @signature }
     assert_equal minor, @signer.current_waiver_for_year(2027).waiver_version

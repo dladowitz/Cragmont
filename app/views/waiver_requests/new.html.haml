@@ -49,6 +49,7 @@
         = hidden_field_tag "waiver[waiver_signature_data]", "", data: { waiver_signature_target: "input" }
         = hidden_field_tag "waiver[waiver_acknowledged_at]", "", data: { waiver_signature_target: "acknowledgementInput" }
       = ui_actions(kind: :form, class: "waiver-signature-actions") do
+        = render "shared/waiver_signing_note", signing: signing
         = ui_button("Clear signature", variant: :secondary, "data-action" => "waiver-signature#clear", type: "button")
         .waiver-signature-submit-actions
           = ui_link "Cancel", root_path, variant: :secondary

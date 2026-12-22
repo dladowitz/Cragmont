@@ -31,9 +31,9 @@ class WaiverManagementTest < ApplicationSystemTestCase
       click_button "I agree to communicate with others in my site"
       assert_text "Review first"
       assert_no_selector ".waiver-intro-copy", text: /v1\.001|every calendar year|sign again/
-      assert_selector ".waiver-intro-note", text: "Cragmont requires a signed waiver every calendar year."
-      assert_selector ".waiver-intro-note", text: "In rare cases, a major change to the waiver may require you to sign again that year."
-      assert_selector ".waiver-intro-note strong", text: "2026 · v1.001"
+      assert_selector ".waiver-signing-note", text: "Cragmont requires a signed waiver every calendar year."
+      assert_selector ".waiver-signing-note", text: "In rare cases, a major change to the waiver may require you to sign again that year."
+      assert_selector ".waiver-signing-note strong", text: "2026 · v1.001"
       check_widths("acknowledgement")
       label = find(".waiver-intro-footer span").native.rect
       cancel = find(".waiver-intro-footer button", text: "Cancel").native.rect
@@ -44,6 +44,10 @@ class WaiverManagementTest < ApplicationSystemTestCase
       assert_text "Attending June 12, 2026 to June 13, 2026"
       click_button "Agree and Sign Waiver"
       assert_text "Review release"
+      assert_no_selector ".waiver-document", text: /every calendar year|sign again/
+      assert_selector ".waiver-signature-actions .waiver-signing-note", text: /every calendar year.*sign again that year/m
+      assert_selector ".waiver-signature-actions .waiver-signing-note strong", text: "2026 · v1.001"
+      check_widths("signature-footer")
       assert_no_text "Please select dates"
       assert_text "Attending June 12, 2026 to June 13, 2026"
       find("canvas.signature-pad").click
@@ -290,6 +294,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
     within "dialog[open]" do
       click_button "Agree and Sign Waiver"
       assert_text "First copy"
+      assert_selector ".waiver-signature-actions .waiver-signing-note strong", text: "2026 · v1.001"
       assert_no_text "Second copy"
       find("canvas.signature-pad").click
       click_button "Sign Up"
