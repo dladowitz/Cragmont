@@ -14,6 +14,18 @@ module ActiveSupport
 
     SIGNATURE_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=".freeze
 
+    def waiver_pdf_pages(pdf)
+      # Prawn emits each page as a separate stream with hex-encoded text runs.
+      pages = pdf.scan(/\bstream\n(.*?)\nendstream/m).flatten.filter_map do |stream|
+        next unless stream.start_with?("q\n")
+
+        stream.scan(/<([a-f0-9]+)>/i).flatten.map { |hex| [ hex ].pack("H*") }.join
+      end
+      assert_equal pdf.scan(%r{/Type /Page\b}).size, pages.size
+      assert pages.all?(&:present?)
+      pages
+    end
+
     def waiver_signature_params
       {
         campsite_signup: {
