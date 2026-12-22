@@ -389,31 +389,34 @@ class HowTosTest < ApplicationSystemTestCase
     assert_no_selector ".how-to-screenshot"
   end
 
-  test "How-To and Content Pages share a responsive Markdown reference" do
+  test "How-To editors keep the Markdown reference and Page Copy offers responsive formatting controls" do
     log_in_as users(:alex)
+    visit edit_admin_content_page_path("what_to_expect")
+    assert_no_selector ".markdown-formatting-guide"
+    toolbar = find("[aria-label='Text formatting']")
+    assert_equal [ "Heading", "Bold", "Italic", "List item", "Link" ], toolbar.all("button", count: 5).map(&:text)
+    [ 360, 760, 1440 ].each do |width|
+      set_width(width)
+      assert toolbar.evaluate_script("this.scrollWidth <= this.clientWidth && this.getBoundingClientRect().right <= innerWidth")
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    end
+
     article = HowTo.new
     article.save_content!(title: "Instructions", permissions: [], version: 0, steps: [ { text: "First" } ])
-    [ edit_admin_content_page_path("what_to_expect"), edit_admin_how_to_path(article), new_admin_how_to_path ].each do |path|
+    [ edit_admin_how_to_path(article), new_admin_how_to_path ].each do |path|
       visit path
       assert_selector "aside.markdown-formatting-guide h3", text: "Markdown quick reference", count: 1
       assert_link "Full Markdown Reference", href: "https://www.markdownguide.org/extended-syntax/"
       assert_selector ".markdown-formatting-guide li code", count: 5
       introduction = "You can use Markdown for rich formatting in text fields."
-      how_to = path != edit_admin_content_page_path("what_to_expect")
-      if how_to
-        assert_no_text "Use Markdown for headings"
-        assert_selector ".how-to-note > fieldset.how-to-roles"
-        assert_selector ".how-to-note + .how-to-note + .markdown-formatting-guide p", text: introduction
-        assert_selector ".markdown-formatting-guide ~ div .how-to-step:first-child h3", text: "Step 1"
-      else
-        assert_no_text introduction
-      end
+      assert_no_text "Use Markdown for headings"
+      assert_selector ".how-to-note > fieldset.how-to-roles"
+      assert_selector ".how-to-note + .how-to-note + .markdown-formatting-guide p", text: introduction
+      assert_selector ".markdown-formatting-guide ~ div .how-to-step:first-child h3", text: "Step 1"
       [ 360, 760, 1440 ].each do |width|
         set_width(width)
-        if how_to
-          all(".how-to-note", count: 2).each do |note|
-            assert note.evaluate_script("getComputedStyle(this).borderTopWidth === '1px' && this.scrollWidth <= this.clientWidth")
-          end
+        all(".how-to-note", count: 2).each do |note|
+          assert note.evaluate_script("getComputedStyle(this).borderTopWidth === '1px' && this.scrollWidth <= this.clientWidth")
         end
         assert find(".markdown-formatting-guide").evaluate_script("this.scrollWidth <= this.clientWidth && this.getBoundingClientRect().right <= innerWidth")
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
