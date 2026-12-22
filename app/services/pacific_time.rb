@@ -3,6 +3,7 @@ module PacificTime
   FORMATS = {
     long: "%B %-d, %Y %-I:%M %p %Z",
     short: "%-m/%-d/%y %-I:%M %p %Z",
+    short_without_zone: "%-m/%-d/%y %-I:%M %p",
     seconds: "%b %-d, %Y %-I:%M:%S %p %Z"
   }.freeze
 

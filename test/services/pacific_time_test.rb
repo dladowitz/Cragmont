@@ -7,6 +7,8 @@ class PacificTimeTest < ActiveSupport::TestCase
       assert_equal Date.new(2026, 12, 31), PacificTime.date(midnight - 1.second)
       assert_equal "January 1, 2027 12:00 AM PST", PacificTime.timestamp(midnight)
       assert_equal "7/1/27 12:30 PM PDT", PacificTime.timestamp(Time.utc(2027, 7, 1, 19, 30), :short)
+      assert_equal "7/1/27 12:30 PM", PacificTime.timestamp(Time.utc(2027, 7, 1, 19, 30), :short_without_zone)
+      assert_equal "12/31/26 11:59 PM", PacificTime.timestamp(midnight - 1.minute, :short_without_zone)
       assert_nil PacificTime.timestamp(nil)
     end
   end

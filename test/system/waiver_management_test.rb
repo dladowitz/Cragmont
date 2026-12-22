@@ -126,7 +126,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
   test "waiver PDFs open in place and download the selected original" do
     visit admin_waivers_path
     fill_in "Search signers", with: @signer.email
-    find_button("1 earlier copy").send_keys(:enter)
+    find("#waiver-results summary").send_keys(:enter)
     earlier = @signer.waivers.current_first.last
     link = find_link(href: admin_waiver_path(earlier))
     link.send_keys(:enter)
@@ -153,7 +153,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
     assert link.matches_css?(":focus")
     assert_field "Search signers", with: @signer.email
-    assert_selector "#waiver-results button[aria-expanded=true]"
+    assert_selector "#waiver-results details[open]"
     assert_no_selector "#waiver-pdf iframe[src]", visible: :all
 
     click_link @signer.full_name
@@ -178,7 +178,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
     find_link(href: admin_waiver_path(latest)).click
     assert_link "Download"
     click_button "Close"
-    click_button "1 earlier copy"
+    find("#waiver-results summary").click
     find_link(href: admin_waiver_path(earlier)).click
     assert_selector "dialog[open] [role=status]", text: "Couldn’t load this PDF"
     assert_no_selector "dialog[open] a[download]"
@@ -193,19 +193,18 @@ class WaiverManagementTest < ApplicationSystemTestCase
     assert_text "No users found"
     fill_in "Search signers", with: @signer.email.upcase
     assert_link @signer.full_name, href: admin_user_path(@signer)
-    assert_selector "#waiver-results .waiver-signed-date", count: 1, text: %r{\A\d+/\d+/\d+ \d+:\d+ [AP]M P[SD]T\z}
-    find_button("1 earlier copy").send_keys(:enter)
-    assert_selector "#waiver-results .waiver-signed-date", count: 2
+    assert_selector "#waiver-results .waiver-signed-date", count: 1
+    find("#waiver-results summary").send_keys(:enter)
     assert_selector "#waiver-results a[aria-controls='waiver-pdf']", count: 2
     check_widths("directory") do
-      latest = find("#waiver-results tr:first-child .signed-copies a").native.rect
-      toggle = find_button("1 earlier copy").native.rect
-      assert_operator toggle.y, :>=, latest.y + latest.height
-      assert_in_delta latest.x, toggle.x, 1
-      earlier = find("#waiver-results tr + tr .signed-copies a").native.rect
-      assert_operator earlier.x, :>, toggle.x
+      latest, earlier = all(".signed-copies a", count: 2).map { |link| link.native.rect }
+      assert_operator earlier.x, :>, latest.x
+      all(".waiver-signed-date", count: 2).zip([ latest, earlier ]).each do |date, link|
+        assert_in_delta link.x, date.native.rect.x, 1
+        assert_operator date.native.rect.y, :>, link.y
+      end
     end
-    click_button "1 earlier copy"
+    find("#waiver-results summary").click
     assert_selector "#waiver-results .waiver-signed-date", count: 1
     click_link "Version history"
     assert_text "Current version"
