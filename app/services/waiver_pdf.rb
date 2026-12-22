@@ -32,7 +32,6 @@ class WaiverPdf
       detail(pdf, "Participant", user.full_name)
       detail(pdf, "Email", user.email.presence || "None")
       detail(pdf, "Waiver year", @waiver.waiver_year)
-      detail(pdf, "Waiver type", @waiver.display_type)
       render_trip_details(pdf)
       render_minors(pdf)
       divider(pdf)
@@ -41,9 +40,10 @@ class WaiverPdf
 
       pdf.move_down 18
       render_acknowledgement_text(pdf)
-      pdf.move_down 8
+
+      pdf.start_new_page
       render_waiver_metadata(pdf)
-      pdf.move_down 18
+      divider(pdf)
       render_waiver_text(pdf)
 
       pdf.start_new_page
@@ -70,10 +70,6 @@ class WaiverPdf
     @waiver.trip || signup&.trip
   end
 
-  def campsite
-    signup&.campsite
-  end
-
   def includes_minors?
     minors.any?
   end
@@ -94,10 +90,6 @@ class WaiverPdf
 
     detail(pdf, "Trip", trip.name)
     detail(pdf, "Trip dates", "#{trip.start_date.to_fs(:long)} to #{trip.end_date.to_fs(:long)}")
-    return if campsite.blank?
-
-    detail(pdf, "Campsite", "#{campsite.campground.name} site #{campsite.site_number}")
-    detail(pdf, "Campsite dates", "#{campsite.arrival_date.to_fs(:long)} to #{campsite.checkout_date.to_fs(:long)}")
   end
 
   def formatted_metadata_time(value)
@@ -138,7 +130,6 @@ class WaiverPdf
 
   def render_waiver_metadata(pdf)
     pdf.fill_color "000000"
-    divider(pdf)
     detail(pdf, "Waiver Signed at", formatted_metadata_time(@waiver.waiver_signed_at))
     detail(pdf, "Signature digest", @waiver.waiver_signature_digest)
     detail(pdf, "Waiver digest", @waiver.waiver_text_digest)
@@ -165,7 +156,7 @@ class WaiverPdf
         end
       end
     end
-    render_paragraphs(pdf, body)
+    render_paragraphs(pdf, body, keep_with_metadata: @signature_png.present?)
     pdf.fill_color "000000"
   end
 
@@ -181,7 +172,7 @@ class WaiverPdf
     end
   end
 
-  def render_paragraphs(pdf, blocks)
+  def render_paragraphs(pdf, blocks, keep_with_metadata: false)
     heights = blocks.map { |block| pdf.height_of_formatted(block[:runs], **block[:options]) }
     # Keep headings with the following paragraph when the group fits on one page.
     (blocks.length - 2).downto(0) do |index|
@@ -193,8 +184,10 @@ class WaiverPdf
 
     gap = 0
     blocks.each_with_index do |block, index|
-      # Prawn flows paragraphs longer than a whole page without dropping text.
-      if gap + heights[index] > pdf.cursor && heights[index] <= pdf.bounds.height
+      # A signed release already starts on a fresh page. Let Prawn flow an
+      # oversized opening paragraph rather than leaving just the signing details.
+      pinned = keep_with_metadata && index.zero?
+      if !pinned && gap + heights[index] > pdf.cursor && heights[index] <= pdf.bounds.height
         pdf.start_new_page
       else
         pdf.move_down(gap)

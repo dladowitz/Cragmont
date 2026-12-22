@@ -39,20 +39,20 @@
         - else
           %p.muted No reimbursement account set up.
       = ui_link "Manage reimbursement account", edit_admin_user_payout_destination_path(@user), variant: :secondary
-= ui_panel do
+= ui_panel(data: {controller: "waiver-pdf"}) do
   .panel-header
     %div
       %h2 Waivers
     = ui_actions do
       = render "waiver_request_modal", user: @user
   - if @waivers.any?
+    = render "admin/waivers/pdf_dialog"
     %table.admin-record-table.admin-user-waivers-table{role: "table", "aria-label" => "Waivers"}
       %thead
         %tr
           %th Signed
           %th Year
           %th Version
-          %th Type
           %th Trip
           %th Minors
           %th Waiver
@@ -62,11 +62,13 @@
             %td.admin-record-title{role: "cell"}= waiver.waiver_signed_at.to_fs(:long)
             %td{role: "cell", "data-label" => "Year"}= waiver.waiver_year
             %td{role: "cell", "data-label" => "Version"}= waiver.version_label
-            %td{role: "cell", "data-label" => "Type"}= waiver.display_type
             %td{role: "cell", "data-label" => "Trip"}= waiver.trip&.name || "Standalone"
             %td{role: "cell", "data-label" => "Minors"}= waiver.minors_summary
             = ui_actions(tag: :td, kind: :table, role: "cell") do
-              = render "shared/waiver_modal", waiver: waiver, button_label: "View", modal_id: "admin-user-waiver-#{waiver.id}"
+              - if waiver.document.attached?
+                = render "admin/waivers/pdf_link", waiver: waiver, label: "View"
+              - else
+                PDF unavailable
   - else
     %p.muted No waivers signed yet.
 = ui_panel do

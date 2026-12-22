@@ -1,5 +1,5 @@
 = render "admin/shared/header", title: "Waivers"
-= ui_panel(class: "waiver-panel", data: ({ controller: "user-directory" } if @signers.any?)) do
+= ui_panel(class: "waiver-panel", data: ({ controller: "user-directory waiver-pdf" } if @signers.any?)) do
   .panel-header
     %div
       %h2 Signed waivers
@@ -10,6 +10,7 @@
       - if policy(Waiver).backup?
         = ui_link "Download ZIP", backup_admin_waivers_path(format: :zip), variant: :primary, data: {turbo: false}
   - if @signers.any?
+    = render "admin/waivers/pdf_dialog"
     .field.user-directory-search
       = label_tag :waiver_search, "Search signers"
       = search_field_tag :waiver_search, nil, placeholder: "Name or email", autocomplete: "off", aria: { controls: "waiver-results" }, data: { user_directory_target: "search", action: "input->user-directory#filter search->user-directory#filter" }

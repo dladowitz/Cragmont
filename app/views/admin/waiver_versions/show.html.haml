@@ -1,7 +1,9 @@
 = render "admin/shared/header", title: "Waiver #{@version.number}"
 - editable = !@version.published? && policy(Waiver).manage?
 - missing = @version.missing_publication_items
-= ui_panel(class: "waiver-panel") do
+= ui_panel(class: "waiver-panel", data: {controller: "waiver-pdf"}) do
+  - if missing.empty?
+    = render "admin/waivers/pdf_dialog"
   .waiver-overview{class: ("waiver-draft-overview" if editable)}
     .waiver-version-details
       %h2
@@ -25,7 +27,8 @@
     = ui_actions do
       = ui_link "View all versions", admin_waiver_versions_path, variant: :secondary
       - if missing.empty?
-        = ui_link "Preview PDF", pdf_admin_waiver_version_path(@version), variant: :secondary, target: "_blank", rel: "noopener"
+        = ui_link "Preview PDF", pdf_admin_waiver_version_path(@version), variant: :secondary, aria: {controls: "waiver-pdf", haspopup: "dialog"},
+          data: {action: "waiver-pdf#open", waiver_pdf_title_param: "Waiver #{@version.number} · Unsigned preview", turbo: false}
       - if editable
         = ui_link "Edit draft", edit_admin_waiver_version_path(@version), variant: missing.empty? ? :secondary : :primary
       - elsif policy(Waiver).manage? && @version.published?

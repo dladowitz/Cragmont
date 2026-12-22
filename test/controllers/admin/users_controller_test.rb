@@ -183,20 +183,18 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     get admin_user_url(users(:sam))
 
     assert_response :success
-    inline_path = "#{rails_blob_path(waiver.document, disposition: "inline")}#view=FitH"
-    download_path = rails_blob_path(waiver.document, disposition: "attachment")
     assert_select "h2", "Waivers"
-    assert_select "table" do
+    assert_select ".admin-user-waivers-table" do
       assert_select "td", text: waiver.waiver_signed_at.to_fs(:long)
       assert_select "td", text: "2026"
-      assert_select "td", text: "Annual adult"
+      assert_select "th", text: "Type", count: 0
+      assert_select "td", text: "Annual adult", count: 0
       assert_select "td", text: "Yosemite Valley Spring"
-      assert_select "button[aria-controls='admin-user-waiver-#{waiver.id}']", text: "View"
+      assert_select "a[aria-controls='waiver-pdf'][href=?]", admin_waiver_path(waiver), text: "View"
     end
-    assert_select "dialog#admin-user-waiver-#{waiver.id}" do
-      assert_select "h2", "Waiver"
-      assert_select "iframe.waiver-document-iframe[src='#{inline_path}']"
-      assert_select "a[href='#{download_path}']", text: "Download Waiver"
+    assert_select "dialog#waiver-pdf" do
+      assert_select "iframe.waiver-document-iframe:not([src])"
+      assert_select "a[download]", text: "Download"
     end
   end
 
@@ -215,11 +213,11 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     get admin_user_url(users(:sam))
 
     assert_response :success
-    assert_select "table" do
-      assert_select "td", text: "Trip with minors"
+    assert_select ".admin-user-waivers-table" do
+      assert_select "td", text: "Trip with minors", count: 0
       assert_select "td", text: "Standalone"
       assert_select "td", text: "Mika Lee"
-      assert_select "button[aria-controls='admin-user-waiver-#{waiver.id}']", text: "View"
+      assert_select "a[aria-controls='waiver-pdf'][href=?]", admin_waiver_path(waiver), text: "View"
     end
   end
 

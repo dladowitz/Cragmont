@@ -1,0 +1,10 @@
+%dialog#waiver-pdf.signup-modal.waiver-document-modal{aria: {labelledby: "waiver-pdf-title"}, data: {waiver_pdf_target: "dialog", action: "click->waiver-pdf#closeOnBackdrop close->waiver-pdf#onClose turbo:before-cache@document->waiver-pdf#close"}}
+  .signup-modal-content
+    .waiver-pdf-header
+      %h2#waiver-pdf-title{data: {waiver_pdf_target: "title"}}
+      = ui_actions do
+        = ui_link "Download", "#", variant: :primary, hidden: true, download: true, data: {waiver_pdf_target: "download", turbo: false}
+        = ui_button "Close", variant: :secondary, type: "button", autofocus: true, data: {action: "waiver-pdf#close"}
+    .waiver-document-frame
+      %p{role: "status", data: {waiver_pdf_target: "status"}}
+      %iframe.waiver-document-iframe{title: "Waiver PDF", data: {waiver_pdf_target: "frame"}}

@@ -28,8 +28,8 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".details-list dd", text: "555-0100"
     assert_select ".details-list dt", text: "Club member"
     assert_select ".details-list dd", text: "Yes"
-    assert_select ".details-list dt", text: "Current Waiver"
-    assert_select "a[href='#{new_profile_waiver_path}']", text: "Missing"
+    assert_select ".details-list dt", text: "Latest waiver"
+    assert_select "a[href='#{new_profile_waiver_path}']", text: "Sign waiver", count: 1
     assert_select "a[href='#{edit_profile_path}']", text: "Edit profile"
     assert_select "button", text: "Delete account", count: 0
     assert_select "h2", text: "Trips and Transactions"
@@ -43,7 +43,8 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{admin_trip_path(trips(:yosemite))}']", text: "Manage trip"
   end
 
-  test "profile shows current waiver modal and download action" do
+  test "profile shows latest waiver modal and download action" do
+    travel_to Date.new(2026, 6, 1)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     waiver = attach_test_waiver_to(signup).waiver
     log_in_as(users(:sam))
@@ -53,13 +54,39 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     inline_path = "#{rails_blob_path(waiver.document, disposition: "inline")}#view=FitH"
     download_path = rails_blob_path(waiver.document, disposition: "attachment")
-    assert_select ".details-list dt", text: "Current Waiver"
-    assert_select "button[aria-controls='profile-current-waiver']", text: waiver.waiver_signed_at.strftime("%m/%d/%y")
-    assert_select "dialog#profile-current-waiver" do
-      assert_select "h2", "Waiver"
+    assert_select ".details-list dt", text: "Latest waiver"
+    assert_select "button[aria-controls='profile-latest-waiver']", text: "Signed Jun 1, 2026"
+    assert_select "dialog#profile-latest-waiver" do
+      assert_select "h2", "Signed waiver"
+      assert_select ".waiver-document-header p", text: "#{waiver.version_label} · Signed #{waiver.waiver_signed_at.to_fs(:long)}"
       assert_select "iframe.waiver-document-iframe[src='#{inline_path}']"
       assert_select "a[href='#{download_path}']", text: "Download Waiver"
     end
+  end
+
+  test "the latest signature stays visible across years and resets without changing trip eligibility" do
+    travel_to Time.zone.local(2026, 12, 22, 12)
+    signer = users(:sam)
+    signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: signer)
+    attach_test_waiver_to(signup)
+    WaiverReset.issue!(users(:alex), 0)
+    signing = WaiverSigning.new(user: signer, year: 2027)
+    future = WaiverCreator.new(user: signer, signature: WaiverSignatureData.new(SIGNATURE_DATA_URL),
+      acknowledged_at: Time.current, request: ActionDispatch::TestRequest.create,
+      waiver_year: 2027, reference: signing.reference).create!
+    log_in_as signer
+    get profile_url
+    assert_select "a[href=?]", new_profile_waiver_path, count: 0
+    assert_select "button[aria-controls='profile-latest-waiver']", text: "Signed Dec 22, 2026"
+    assert_select "#profile-latest-waiver a[href=?]", rails_blob_path(future.document, disposition: "attachment")
+
+    WaiverReset.issue!(users(:alex), WaiverReset.current_id)
+    assert_nil signer.current_waiver_for_year(2027)
+    travel_to Time.zone.local(2028, 1, 1, 12)
+    log_in_as signer
+    get profile_url
+    assert_select "#profile-latest-waiver a[href=?]", rails_blob_path(future.document, disposition: "attachment")
+    assert_select "a[href=?]", new_profile_waiver_path, count: 0
   end
 
   test "user can sign current waiver from profile" do

@@ -102,6 +102,91 @@ class WaiverManagementTest < ApplicationSystemTestCase
     end
   end
 
+  test "profile opens only the latest signed waiver even when an earlier signature covers a later trip year" do
+    copies = [ Date.current.year + 1, Date.current.year ].map do |year|
+      WaiverCreator.new(user: @admin, signature: WaiverSignatureData.new(SIGNATURE_DATA_URL),
+        acknowledged_at: Time.current, request: ActionDispatch::TestRequest.create,
+        waiver_year: year, reference: WaiverSigning.new(user: @admin, year: year).reference).create!
+    end
+    visit profile_path
+    assert_no_link "Sign waiver"
+    assert_selector ".details-list dt", text: /waiver/i, count: 1
+    check_widths("profile-latest")
+    button = find("button[aria-controls='profile-latest-waiver']")
+    button.send_keys(:enter)
+    within "dialog[open]" do
+      assert_selector "h2", text: "Signed waiver"
+      assert_link "Download Waiver", href: rails_blob_path(copies.last.document, disposition: "attachment")
+      click_button "Close"
+    end
+    assert_no_selector "dialog[open]"
+    assert button.matches_css?(":focus")
+  end
+
+  test "waiver PDFs open in place and download the selected original" do
+    visit admin_waivers_path
+    fill_in "Search signers", with: @signer.email
+    find("#waiver-results summary").send_keys(:enter)
+    earlier = @signer.waivers.current_first.last
+    link = find_link(href: admin_waiver_path(earlier))
+    link.send_keys(:enter)
+    assert_selector "dialog[open] iframe[src^='blob:'][src*='toolbar=0']"
+    assert_selector "dialog[open] button:focus", text: "Close"
+    assert_selector "#waiver-pdf-title", text: @signer.full_name
+    assert_current_path admin_waivers_path
+    assert_equal 1, page.windows.size
+    check_widths("pdf") do
+      assert find("dialog[open]").evaluate_script("this.scrollWidth <= this.clientWidth")
+      assert_link "Download"
+    end
+    browser = page.driver.browser
+    Dir.mktmpdir do |dir|
+      browser.execute_cdp("Browser.setDownloadBehavior", behavior: "allow", downloadPath: dir)
+      click_link "Download"
+      file = File.join(dir, earlier.document.filename.to_s)
+      Selenium::WebDriver::Wait.new(timeout: 5).until { File.exist?(file) }
+      assert_equal earlier.document.download, File.binread(file)
+    ensure
+      browser.execute_cdp("Browser.setDownloadBehavior", behavior: "default")
+    end
+    page.send_keys(:escape)
+    assert_no_selector "dialog[open]"
+    assert link.matches_css?(":focus")
+    assert_field "Search signers", with: @signer.email
+    assert_selector "#waiver-results details[open]"
+    assert_no_selector "#waiver-pdf iframe[src]", visible: :all
+
+    click_link @signer.full_name
+    within(".admin-user-waivers-table") { first("a", text: "View").click }
+    assert_selector "dialog[open] a[download='#{@signer.waivers.current_first.first.document.filename}']"
+    click_button "Close"
+    assert_current_path admin_user_path(@signer)
+
+    original = waiver_versions(:original)
+    visit admin_waiver_version_path(original)
+    click_link "Preview PDF"
+    assert_selector "dialog[open] a[download='Cragmont-#{original.number}-preview.pdf']"
+    assert_text "Unsigned preview"
+    click_button "Close"
+    assert_current_path admin_waiver_version_path(original)
+  end
+
+  test "unavailable PDFs keep the directory open without offering the previous download" do
+    latest, earlier = @signer.waivers.current_first
+    earlier.document.blob.delete
+    visit admin_waivers_path
+    find_link(href: admin_waiver_path(latest)).click
+    assert_link "Download"
+    click_button "Close"
+    find("#waiver-results summary").click
+    find_link(href: admin_waiver_path(earlier)).click
+    assert_selector "dialog[open] [role=status]", text: "Couldn’t load this PDF"
+    assert_no_selector "dialog[open] a[download]"
+    assert_no_selector "dialog[open] iframe[src]", visible: :all
+    click_button "Close"
+    assert_current_path admin_waivers_path
+  end
+
   test "search, review, and edit on phone, tablet and desktop" do
     visit admin_waivers_path
     fill_in "Search signers", with: "unmatched"
@@ -109,7 +194,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
     fill_in "Search signers", with: @signer.email.upcase
     assert_link @signer.full_name, href: admin_user_path(@signer)
     find("#waiver-results summary").send_keys(:enter)
-    assert_selector "#waiver-results a[target='_blank']", count: 2
+    assert_selector "#waiver-results a[aria-controls='waiver-pdf']", count: 2
     check_widths("directory")
     click_link "Version history"
     assert_text "Current version"
