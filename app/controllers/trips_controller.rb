@@ -1,9 +1,9 @@
 class TripsController < ApplicationController
   ARCHIVED_TRIPS_PER_PAGE = 5
 
-  before_action :set_trip, only: :show
+  before_action :set_trip, only: %i[show waiver]
   # Campsites, open spots, and who signed up are members-only, and none of it gets indexed.
-  before_action :require_trip_login, only: %i[past_trips show]
+  before_action :require_trip_login, only: %i[past_trips show waiver]
 
   def index
     # Signed-out visitors see what's planned, not what's open.
@@ -34,6 +34,15 @@ class TripsController < ApplicationController
     @content_page = ContentPage.current!("how_to_think_about_safety")
   end
 
+  def waiver
+    signing = WaiverSigning.new(user: current_user, trip: @trip)
+    render json: {
+      acknowledgement: render_to_string(partial: "shared/waiver_acknowledgement", formats: [ :html ], locals: { signing: signing, modal: true }),
+      release: render_to_string(partial: "shared/waiver_section", formats: [ :html ], locals: { version: signing.version, section: :release }),
+      current: current_user.current_waiver_for_year(signing.year).present?
+    }
+  end
+
   def show
     if @trip.uses_day_trip_signups?
       @day_trip_signups = @trip.day_trip_signups.confirmed.primary.includes(:user, :day_trip_signup_minors, guest_signups: :user).order(:created_at)
@@ -47,7 +56,9 @@ class TripsController < ApplicationController
       render :class_show
     else
       @campsites = @trip.campsites.includes(:campground, { parking_spots: { assigned_campsite_signup: :user } }, campsite_signups: [ :user, :campsite_signup_minors, { guest_of_signup: :user } ]).order(:arrival_date, :site_number)
-      @show_check_in_check_out_step = @campsites.any? { |campsite| campsite.campground.location == "Yosemite National Park" }
+      if @campsites.any? { |campsite| campsite.campground.location == "Yosemite National Park" }
+        @campsite_check_in = ContentPage.current!("campsite_check_in")
+      end
       @climbing_partner_requests = @trip.climbing_partner_requests.includes(:user).order(:created_at, :id)
       @current_climbing_partner_request = @trip.climbing_partner_requests.find_by(user: current_user) if user_signed_in?
       @current_signup = @trip.campsite_signups.active.includes(:campsite, :payments, { guest_of_signup: :user }, guest_signups: [ :user, :campsite ]).find_by(user: current_user) if user_signed_in?

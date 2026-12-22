@@ -11,6 +11,11 @@ class ApplicationController < ActionController::Base
 
   helper_method :current_user, :user_signed_in?
 
+  rescue_from WaiverSigning::InvalidReference do
+    redirect_back fallback_location: root_path, status: :see_other,
+      alert: "This waiver session is no longer valid. Please reopen the waiver to review and sign it."
+  end
+
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
 
   private
@@ -50,7 +55,7 @@ class ApplicationController < ActionController::Base
     respond_to do |format|
       format.html { redirect_back fallback_location: root_path, alert: message }
       format.json { render json: { message: message }, status: :forbidden }
-      format.csv { head :forbidden }
+      format.any { head :forbidden }
     end
   end
 end

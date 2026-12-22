@@ -1,0 +1,23 @@
+- field_name = "waiver_version[#{role}_ids][]"
+- search_id = "waiver-#{role}-search"
+- results_id = "waiver-#{role}-results"
+.waiver-people{data: {controller: "waiver-people", waiver_people_url_value: people_admin_waiver_versions_path, action: "keydown.esc->waiver-people#clear"}}
+  %label{for: search_id}= label
+  %input{id: search_id, type: "search", placeholder: "Search by name or email", autocomplete: "off",
+    aria: {controls: results_id},
+    data: {waiver_people_target: "search", action: "input->waiver-people#search keydown->waiver-people#navigate"}}
+  .muted{role: "status", data: {waiver_people_target: "status"}}
+  %ul.participant-picker-list{id: results_id, aria: {label: "Matching users for #{label}"}, data: {waiver_people_target: "results"}}
+  %template{data: {waiver_people_target: "match"}}
+    %li
+      %div
+        %strong
+        .muted
+      = ui_button "Add", type: "button", variant: :secondary, data: {action: "waiver-people#add"}
+  = hidden_field_tag field_name, "", id: nil
+  %ul{class: "waiver-#{role}-list", aria: {label: label}, data: {waiver_people_target: "selected"}}
+    = render partial: "selected_person", collection: people, locals: {field_name: field_name}
+  %template{data: {waiver_people_target: "person"}}
+    = render "selected_person", selected_person: {}, field_name: field_name
+  - if previous.present?
+    %p.muted Earlier notes · #{previous}

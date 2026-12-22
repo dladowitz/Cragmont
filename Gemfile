@@ -55,6 +55,7 @@ gem "commonmarker", "~> 3.0"
 
 # Generate downloadable CSV reports.
 gem "csv"
+gem "rubyzip", "~> 3.9", require: "zip"
 
 # Authorize admin actions with small, explicit policy classes.
 gem "pundit", "~> 2.5"

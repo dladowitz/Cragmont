@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { reachedWaiverEnd } from "controllers/waiver_scroll"
 
 export default class extends Controller {
   static values = {
@@ -28,7 +29,7 @@ export default class extends Controller {
   }
 
   static targets = [
-    "acknowledgementInput",
+    "acknowledgementInput", "release", "waiverError",
     "arrivalDate",
     "capacityWarning",
     "canvas",
@@ -45,10 +46,13 @@ export default class extends Controller {
     "paymentLineItems",
     "paymentSummary",
     "displayedTotal", "feeBreakdown", "subtotalRow", "subtotal", "processingFee",
+    "signingNote",
+    "signatureActions",
     "signupStep",
     "signupStepSubmit",
     "submit",
     "waiver",
+    "scrollNotice",
     "waiverStep"
   ]
 
@@ -60,7 +64,10 @@ export default class extends Controller {
     this.boundStart = this.start.bind(this)
     this.boundDraw = this.draw.bind(this)
     this.boundStop = this.stop.bind(this)
-    this.boundResize = this.resize.bind(this)
+    this.boundResize = () => {
+      this.resize()
+      this.checkWaiverScroll()
+    }
     this.canvasTarget.addEventListener("mousedown", this.boundStart)
     this.canvasTarget.addEventListener("mousemove", this.boundDraw)
     window.addEventListener("mouseup", this.boundStop)
@@ -223,6 +230,7 @@ export default class extends Controller {
       return
     }
 
+    this.showAttendanceSummary()
     if (this.hasCheckInStepTarget) {
       this.signupStepTarget.hidden = true
       this.checkInStepTarget.hidden = false
@@ -233,12 +241,51 @@ export default class extends Controller {
     this.continueAfterCheckInAgreement()
   }
 
+  showAttendanceSummary() {
+    const modal = this.element.closest(".signup-modal-content")
+    const prompt = modal?.querySelector("[data-attendance-prompt]")
+    if (!prompt || !this.hasArrivalDateTarget || !this.hasCheckoutDateTarget) return
+
+    const format = new Intl.DateTimeFormat("en-US", {
+      month: "long", day: "2-digit", year: "numeric", timeZone: "UTC"
+    })
+    const arrival = this.dateFromInput(this.arrivalDateTarget.value)
+    const checkout = this.dateFromInput(this.checkoutDateTarget.value)
+    if (arrival === null || checkout === null) return
+
+    prompt.hidden = true
+    modal.querySelector("[data-attendance-dates]").textContent = `Attending ${format.format(arrival)} to ${format.format(checkout)}`
+  }
+
   acceptCheckInAgreement() {
     this.checkInStepTarget.hidden = true
     this.continueAfterCheckInAgreement()
   }
 
-  continueAfterCheckInAgreement() {
+  async continueAfterCheckInAgreement() {
+    if (this.loadingWaiver) return
+    this.loadingWaiver = true
+    this.element.setAttribute("aria-busy", "true")
+    try {
+      // A trip page may have been open across a publication or reset.
+      const response = await fetch(this.introTarget.dataset.url, { cache: "no-store", redirect: "error" })
+      if (!response.ok) throw new Error()
+      const { acknowledgement, release, current } = await response.json()
+      this.currentWaiverAvailableValue = current
+      this.introTarget.innerHTML = acknowledgement
+      this.releaseTarget.innerHTML = release
+    } catch {
+      this.waiverErrorTarget.textContent = "The waiver could not load. Reopen the trip and try again."
+      this.introTarget.hidden = false
+      this.signupStepTarget.hidden = true
+      this.introTarget.querySelector('[data-action="signature#showWaiver"]').disabled = true
+      this.introTarget.querySelector(".waiver-intro-copy").hidden = true
+      this.signingNoteTarget.hidden = true
+      return
+    } finally {
+      this.loadingWaiver = false
+      this.element.removeAttribute("aria-busy")
+    }
     if (!this.waiverRequiredForCurrentSelection()) {
       this.element.requestSubmit()
       return
@@ -279,22 +326,19 @@ export default class extends Controller {
   showWaiver() {
     this.acknowledgementInputTarget.value ||= new Date().toISOString()
     this.introTarget.hidden = true
+    this.signatureActionsTarget.prepend(this.signingNoteTarget)
     this.waiverStepTarget.hidden = false
+    this.scrollModalToTop()
+    this.waiverTarget.focus({ preventScroll: true })
     this.resize()
     this.checkWaiverScroll()
   }
 
   checkWaiverScroll() {
-    this.waiverRead = this.waiverScrolledToBottom()
-    this.canvasTarget.classList.toggle("disabled", !this.waiverRead)
+    if (this.waiverRead) return
+
+    this.waiverRead = reachedWaiverEnd(this.waiverTarget, this.canvasTarget, this.scrollNoticeTarget)
     this.update()
-  }
-
-  waiverScrolledToBottom() {
-    const waiver = this.waiverTarget
-    if (waiver.clientHeight === 0) return false
-
-    return waiver.scrollTop + waiver.clientHeight >= waiver.scrollHeight - 2
   }
 
   update() {

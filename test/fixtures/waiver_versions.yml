@@ -1,0 +1,12 @@
+original:
+  major: 1
+  minor: 0
+  description: Original Cragmont waiver
+  publisher_name: Imported from Cragmont
+  published_at: 2026-01-01 00:00:00
+  acknowledgement: <%= TripSignupWaiver.acknowledgement_text.to_json %>
+  release: <%= TripSignupWaiver.text.to_json %>
+
+upcoming:
+  major: 2
+  minor: 0

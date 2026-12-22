@@ -804,6 +804,7 @@ class CampsiteSignupsController < ApplicationController
         user: current_user,
         signature: signature,
         acknowledged_at: acknowledged_at,
+        reference: params[:waiver_reference],
         request: request,
         trip: signup.trip,
         campsite_signup: signup

@@ -1,0 +1,81 @@
+= render "admin/shared/header", title: "Waiver #{@version.number}"
+- editable = !@version.published? && policy(Waiver).manage?
+- missing = @version.missing_publication_items
+= ui_panel(class: "waiver-panel") do
+  .waiver-overview{class: ("waiver-draft-overview" if editable)}
+    .waiver-version-details
+      %h2
+        Waiver #{@version.number}
+        = render "status", version: @version, superseded: @superseded
+      - if @version.published?
+        %p.muted= render "publication", version: @version
+      %h3#waiver-update-reason Reason for update
+      %p= @version.description.presence || "No reason provided yet."
+    - if editable
+      .waiver-publish
+        %h3 Publish #{@version.number}
+        - if missing.empty?
+          - applicable_trips = @version.applies_to
+          %p Once published, this waiver will be used for new signatures on #{applicable_trips}.
+          = render "confirm", id: "publish-waiver", trigger_label: "Publish waiver", label: "Publish #{@version.number}", title: "Publish #{@version.number} permanently?", danger: false,
+            message: "Participants will sign this waiver for #{applicable_trips}.",
+            url: publish_admin_waiver_version_path(@version), fields: { lock_version: @version.lock_version }
+        - else
+          %p Add #{missing.to_sentence} before publishing.
+    = ui_actions do
+      = ui_link "View all versions", admin_waiver_versions_path, variant: :secondary
+      - if missing.empty?
+        = ui_link "Preview PDF", pdf_admin_waiver_version_path(@version), variant: :secondary, target: "_blank", rel: "noopener"
+      - if editable
+        = ui_link "Edit draft", edit_admin_waiver_version_path(@version), variant: missing.empty? ? :secondary : :primary
+      - elsif policy(Waiver).manage? && @version.published?
+        - if @superseded
+          = ui_link "View #{@latest.number}", admin_waiver_version_path(@latest)
+        - elsif @pending_minor
+          = ui_link "Edit #{@pending_minor.number} draft", edit_admin_waiver_version_path(@pending_minor)
+        - else
+          = render "new_minor", version: @version
+  .waiver-attribution
+    - if @version.major_release? && (@version.author_snapshots.any? || @version.authors.present?)
+      %div
+        = render "credits", id: "waiver-authors", label: "Primary authors", people: @version.author_snapshots, previous: @version.authors
+    %div
+      = render "credits", id: "waiver-review-credits", label: "People who helped write or review", people: @version.reviewer_snapshots, previous: @version.reviewers
+    - if @version.major_release? && (@version.lawyer_contacts.any? || @version.lawyers.present?)
+      %div
+        %h3#waiver-lawyers Lawyers involved
+        - if @version.lawyers.present?
+          %p= @version.lawyers
+        - if @version.lawyer_contacts.any?
+          %ul{aria: {labelledby: "waiver-lawyers"}}
+            - @version.lawyer_contacts.each do |contact|
+              %li
+                - if contact["name"].present? || contact["firm"].present?
+                  %div= contact.values_at("name", "firm").compact_blank.join(" · ")
+                - if contact["email"].present?
+                  %div= mail_to contact["email"]
+                - if contact["phone"].present?
+                  %div= contact["phone"]
+                - if (website = safe_external_url(contact["website_url"]))
+                  %div= link_to website, website, target: "_blank", rel: "noopener noreferrer"
+    - if @version.major_release? && @version.legal_cost.present?
+      %div
+        %h3 Approximate legal cost
+        %p= number_to_currency(@version.legal_cost)
+- can_upload = @version.published? && policy(Waiver).manage?
+- if can_upload || @version.supporting_documents.exists?
+  = ui_panel(id: "waiver-documents", class: "waiver-panel") do
+    %h2 Supporting documents
+    = render "documents", version: @version, editable: false
+    - if can_upload
+      = form_with url: documents_admin_waiver_version_path(@version), class: "waiver-supporting-files" do |form|
+        = render "document_upload", form: form, required: true
+        = ui_submit form, "Upload documents", data: {turbo_submits_with: "Uploading…"}
+= ui_panel(class: "waiver-panel") do
+  %h2 Plain-language acknowledgment
+  .waiver-intro-copy
+    = render "shared/waiver_section", version: @version, section: :acknowledgement
+= ui_panel(class: "waiver-panel") do
+  %h2 Full legal release
+  .waiver-document
+    = render "shared/waiver_section", version: @version, section: :release

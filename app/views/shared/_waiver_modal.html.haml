@@ -10,7 +10,7 @@
       .waiver-document-header
         %h2 Waiver
         %p.muted
-          = waiver.display_type
+          = "#{waiver.version_label} · #{waiver.display_type}"
           signed #{waiver.waiver_signed_at.to_fs(:long)}
       .waiver-document-frame
         %iframe.waiver-document-iframe{src: inline_waiver_path, title: "Waiver PDF"}

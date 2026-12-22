@@ -84,6 +84,7 @@ Rails.application.routes.draw do
     get "what-to-expect", on: :collection
     get "day-trip-what-to-expect", to: "trips#day_trip_what_to_expect", as: :day_trip_what_to_expect, on: :collection
     get "how-to-think-about-safety", to: "trips#safety", as: :safety, on: :collection
+    get :waiver, on: :member
     resource :day_trip_signup, only: %i[create destroy]
     resource :class_signup, only: %i[create destroy]
     resource :climbing_partner_request, only: %i[create destroy]
@@ -97,6 +98,18 @@ Rails.application.routes.draw do
   end
 
   namespace :admin do
+    resources :waivers, only: %i[index show] do
+      get :backup, on: :collection
+    end
+    resources :waiver_versions, only: %i[index show create edit update] do
+      get :people, on: :collection
+      post :preview, on: :collection
+      post :publish, on: :member
+      post :reset, on: :collection
+      get :pdf, on: :member
+      post :documents, on: :member
+      get "documents/:document_id", on: :member, action: :document, as: :document
+    end
     resources :how_tos, path: "how-to", except: :destroy do
       member do
         get :preview

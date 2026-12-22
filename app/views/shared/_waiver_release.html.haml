@@ -1,0 +1,8 @@
+- notice_id = "#{signature_id}-scroll-notice"
+- signature_controller = local_assigns.fetch(:modal, false) ? "signature" : "waiver-signature"
+.waiver-review
+  %p.waiver-scroll-notice{id: notice_id, role: "status", "data-#{signature_controller}-target" => "scrollNotice"}
+    Scroll to the bottom of the waiver to unlock the signature box.
+  %section.waiver-text{tabindex: 0, aria: {label: "Full legal release", describedby: notice_id}, "data-action" => "scroll->#{signature_controller}#checkWaiverScroll", "data-#{signature_controller}-target" => "waiver"}
+    .waiver-document{data: {signature_target: ("release" if local_assigns[:modal])}}
+      = render "shared/waiver_section", version: signing.version, section: :release

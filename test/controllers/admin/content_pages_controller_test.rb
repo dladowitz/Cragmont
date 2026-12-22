@@ -5,6 +5,31 @@ class Admin::ContentPagesControllerTest < ActionDispatch::IntegrationTest
     log_in_as(users(:alex))
   end
 
+  test "campsite check-in copy and agreement button use the saved Page Copy values" do
+    get edit_admin_content_page_url("campsite_check_in")
+    assert_response :success
+    assert_select "label[for='content_page_subtitle']", text: /Agreement button text/
+    assert_select "input#content_page_subtitle[required][value='I agree to communicate with others in my site']"
+    assert_select ".content-page-preview p", count: 5
+
+    patch admin_content_page_url("campsite_check_in"), params: { content_page: { subtitle: " " } }
+    assert_response :unprocessable_entity
+    assert_select ".form-errors", text: /Agreement button text/
+    patch admin_content_page_url("campsite_check_in"), params: {
+      content_page: { title: "Our site", subtitle: "Count me in", body: "## Check in\n\n**Say hello** to your group." }
+    }
+    assert_redirected_to edit_admin_content_page_url("campsite_check_in")
+    delete session_url
+    log_in_as(users(:sam))
+    get trip_url(trips(:yosemite))
+    assert_select ".check-in-check-out-step" do
+      assert_select "h2", text: "Our site"
+      assert_select "h2", text: "Check in"
+      assert_select "strong", text: "Say hello"
+      assert_select "button[data-action='signature#acceptCheckInAgreement']", text: "Count me in"
+    end
+  end
+
   test "super admin can edit camping trip what to expect page" do
     get edit_admin_content_page_url("what_to_expect")
 
@@ -16,11 +41,10 @@ class Admin::ContentPagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='content_page[title]'][required]"
     assert_select "form[data-controller='markdown-preview'][data-markdown-preview-url-value='#{preview_admin_content_pages_path}']"
     assert_select "textarea[name='content_page[body]'][required][data-markdown-preview-target='source']", text: /## Camping trips/
-    assert_select "a[href='https://www.markdownguide.org/basic-syntax/']", text: "View the full Markdown syntax guide."
-    assert_select ".markdown-formatting-heading a[href='https://www.markdownguide.org/extended-syntax/']", text: "Full Markdown Reference"
-    assert_select ".markdown-formatting-guide", text: /## Heading/
-    assert_select ".markdown-formatting-guide", text: /\*\*bold text\*\*/
-    assert_select ".markdown-formatting-guide", text: /\[Link text\]\(https:\/\/example\.com\)/
+    assert_select ".markdown-formatting-guide", count: 0
+    assert_select "[aria-label='Text formatting'] button[type='button']" do |buttons|
+      assert_equal [ "Heading", "Bold", "Italic", "List item", "Link" ], buttons.map { |button| button.text.strip }
+    end
     assert_select ".content-page-preview[data-markdown-preview-target='preview'] h2", "Camping trips"
   end
 

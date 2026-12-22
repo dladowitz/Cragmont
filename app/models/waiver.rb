@@ -1,7 +1,10 @@
 class Waiver < ApplicationRecord
   TYPES = %w[annual_adult trip_minor].freeze
 
-  belongs_to :user, -> { with_deleted }
+  belongs_to :user, -> { with_deleted }, optional: true
+  belongs_to :waiver_version, optional: true
+  belongs_to :waiver_reset, optional: true
+
   belongs_to :trip, optional: true
   belongs_to :campsite_signup, optional: true
   has_many :waiver_minors, dependent: :destroy
@@ -15,6 +18,8 @@ class Waiver < ApplicationRecord
   scope :current_first, -> { order(waiver_signed_at: :desc, id: :desc) }
   scope :for_year, ->(year) { where(waiver_year: year) }
 
+  before_validation :snapshot_signer, on: :create
+  validates :user, presence: true, on: :create
   validates :waiver_year, presence: true, numericality: { only_integer: true }
   validates :waiver_type, presence: true, inclusion: { in: TYPES }
   validates :waiver_signed_at, presence: true
@@ -27,14 +32,17 @@ class Waiver < ApplicationRecord
     signed_on = (waiver_signed_at || Time.current).strftime("%Y-%m-%d")
     parts = [
       signed_on,
-      filename_part(user.first_name),
-      filename_part(user.last_name),
+      filename_part(waiver_signer_name),
       waiver_year,
       waiver_type.tr("_", "-")
     ]
     parts << filename_part(trip.name) if trip.present?
     parts << id
     parts.join("-") + ".pdf"
+  end
+
+  def version_label
+    waiver_version&.number || "Historical (version unknown)"
   end
 
   def display_type
@@ -50,6 +58,12 @@ class Waiver < ApplicationRecord
   end
 
   private
+
+  def snapshot_signer
+    self.signer_key = user_id
+    self.signer_email = user&.email
+    self.waiver_signer_name ||= user&.full_name
+  end
 
   def filename_part(value)
     value.to_s.strip.gsub(/[^A-Za-z0-9]+/, "-").gsub(/\A-|-+\z/, "").presence || "Unknown"

@@ -1,0 +1,10 @@
+= hidden_field_tag :waiver_reference, signing.reference, id: nil
+.waiver-intro-copy
+  = render "shared/waiver_section", version: signing.version, section: :acknowledgement
+- if local_assigns[:modal]
+  %p{role: "alert", data: {signature_target: "waiverError"}}
+  .waiver-intro-footer
+    = render "shared/waiver_signing_note", signing: signing
+    = ui_actions(kind: :form) do
+      = ui_button "Cancel", variant: :secondary, data: {action: "modal#close"}, type: "button"
+      = ui_button "Agree and Sign Waiver", data: {action: "signature#showWaiver"}, type: "button"

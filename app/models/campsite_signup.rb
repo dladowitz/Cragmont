@@ -188,7 +188,7 @@ class CampsiteSignup < ApplicationRecord
 
   def waiver_signed?
     return true if waiver&.current?
-    return true if !includes_minors? && user.current_waiver_for_year(trip.start_date.year).present?
+    return true if !includes_minors? && user.current_waiver_for_year(trip.start_date.year, booked_at: created_at).present?
 
     waiver_signed_at.present? && waiver_document.attached?
   end

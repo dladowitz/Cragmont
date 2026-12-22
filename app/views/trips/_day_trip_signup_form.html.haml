@@ -102,35 +102,20 @@
     = ui_actions(kind: :form) do
       = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
       = ui_button("Next", variant: :primary, "data-action" => "signature#continueSignup", "data-signature-target" => "signupStepSubmit", type: "button")
-  %section.waiver-intro{"data-signature-target" => "intro", hidden: true}
-    .waiver-intro-copy
-      - TripSignupWaiver.acknowledgement_blocks.each do |block|
-        %p= block
-    = ui_actions(kind: :form) do
-      = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
-      = ui_button("Agree and Sign Waiver", variant: :primary, "data-action" => "signature#showWaiver", type: "button")
+  - signing = WaiverSigning.new(user: current_user, trip: trip)
+  %section.waiver-intro{data: {signature_target: "intro", url: waiver_trip_path(trip)}, hidden: true}
+    = render "shared/waiver_acknowledgement", signing: signing, modal: true
   %div{"data-signature-target" => "waiverStep", hidden: true}
-    %section.waiver-text{"data-action" => "scroll->signature#checkWaiverScroll", "data-signature-target" => "waiver"}
-      .waiver-document
-        - TripSignupWaiver.blocks.each_with_index do |block, index|
-          - if TripSignupWaiver.title_block?(index)
-            %h3.waiver-title= block
-          - elsif TripSignupWaiver.warning_block?(index)
-            %p.waiver-warning= block
-          - elsif TripSignupWaiver.summary_heading_block?(index)
-            %h4.waiver-summary-heading= block
-          - else
-            %p= block
+    = render "shared/waiver_release", signing: signing, signature_id: signature_id, modal: true
     .signature-field
       .signature-label-row
         %label{for: signature_id}
           Signature
           = required_marker
-        %span You must view all the text to sign
       %canvas.signature-pad{id: signature_id, "data-signature-target" => "canvas", height: "120", width: "560"}
       = hidden_field_tag "day_trip_signup[waiver_signature_data]", "", data: { signature_target: "input" }
       = hidden_field_tag "day_trip_signup[waiver_acknowledged_at]", "", data: { signature_target: "acknowledgementInput" }
-    = ui_actions(kind: :form, class: "waiver-signature-actions") do
+    = ui_actions(kind: :form, class: "waiver-signature-actions", data: { signature_target: "signatureActions" }) do
       = ui_button("Clear signature", variant: :secondary, "data-action" => "signature#clear", type: "button")
       .waiver-signature-submit-actions
         = ui_button "Sign Up", type: :submit, variant: :primary, data: { signature_target: "submit" }, disabled: true

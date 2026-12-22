@@ -1,6 +1,6 @@
 - article = resource.article?
 - link = resource.link?
-%div{data: {controller: "resource-form", resource_form_upload_value: image_resources_path(resource_id: resource.id)}}
+%div{data: {controller: "resource-form markdown-link", resource_form_upload_value: image_resources_path(resource_id: resource.id)}}
   = form_with model: resource, url: (resource.persisted? ? resource_path(resource) : resources_path), class: "admin-form resource-form" do |form|
     = render "admin/shared/errors", record: resource
     %fieldset.radio-field
@@ -31,9 +31,9 @@
           .report-formatting{role: "group", aria: {label: "Text formatting"}}
             - [["Bold", "**"], ["Italic", "*"], ["Heading", "## "], ["List", "- "]].each do |label, marker|
               = ui_button(label, variant: :secondary, type: "button", data: {action: "resource-form#format", resource_form_marker_param: marker})
-            = ui_button "Link", variant: :secondary, type: "button", aria: {haspopup: "dialog", controls: "article-link"}, data: {action: "resource-form#openLink"}
+            = ui_button "Link", variant: :secondary, type: "button", aria: {haspopup: "dialog", controls: "markdown-link"}, data: {action: "markdown-link#openLink"}
             = ui_button "Image", variant: :secondary, type: "button", aria: {haspopup: "dialog", controls: "article-image"}, data: {action: "resource-form#openImage"}
-          = form.text_area :body, rows: 16, required: true, maxlength: Resource::BODY_MAX, aria: {describedby: "article-tip"}, data: {resource_form_target: "body", markdown_preview_target: "source", action: "input->markdown-preview#queuePreview paste->resource-form#pasteImage"}
+          = form.text_area :body, rows: 16, required: true, maxlength: Resource::BODY_MAX, aria: {describedby: "article-tip"}, data: {resource_form_target: "body", markdown_link_target: "body", markdown_preview_target: "source", action: "input->markdown-preview#queuePreview paste->resource-form#pasteImage"}
           %p.muted#article-tip Select words to format them. Select several lines to make a bulleted list.
         .content-page-preview-panel
           .content-page-preview-header
@@ -44,18 +44,7 @@
     = ui_actions(kind: :form) do
       = ui_submit form, (resource.persisted? ? "Save changes" : "Publish resource")
       = ui_link "Cancel", (resource.category_name ? resource_category_path(resource.category) : root_path), variant: :secondary
-  %dialog#article-link.confirmation-modal{aria: {labelledby: "article-link-title"}, data: {resource_form_target: "dialog"}}
-    %form.confirmation-modal-content.admin-form{method: "dialog", data: {action: "submit->resource-form#insertLink"}}
-      %h2#article-link-title Add a link
-      .field
-        = required_label_tag :article_link_text, "Link text"
-        = text_field_tag :article_link_text, nil, required: true, pattern: ".*\\S.*", autofocus: true, data: {resource_form_target: "label"}
-      .field
-        = required_label_tag :article_link_url, "Web address"
-        = url_field_tag :article_link_url, nil, required: true, placeholder: "https://example.com", maxlength: Resource::URL_MAX, data: {resource_form_target: "url", action: "input->resource-form#clearError"}
-      = ui_actions(kind: :form) do
-        = ui_button "Cancel", type: "button", variant: :secondary, data: {action: "resource-form#cancelLink"}
-        = ui_submit_tag "Insert link"
+  = render "shared/markdown_link_dialog"
   %dialog#article-image.confirmation-modal{aria: {labelledby: "article-image-title"}, data: {resource_form_target: "imageDialog", action: "paste->resource-form#pasteImage close->resource-form#resetImage"}}
     %form.confirmation-modal-content.admin-form{method: "dialog", data: {action: "submit->resource-form#insertImage"}}
       %h2#article-image-title Add an image

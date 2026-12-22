@@ -3,6 +3,12 @@ require "stringio"
 class WaiverPdf
   PACIFIC_TIME_ZONE = ActiveSupport::TimeZone["Pacific Time (US & Canada)"]
 
+  def self.preview(version)
+    waiver = Waiver.new(waiver_version: version, waiver_text: version.release,
+      waiver_acknowledgement_text: version.acknowledgement)
+    new(waiver: waiver, signature_png: nil).render
+  end
+
   def initialize(waiver:, signature_png:)
     @waiver = waiver
     @signature_png = signature_png
@@ -12,6 +18,16 @@ class WaiverPdf
     Prawn::Document.new(page_size: "LETTER", margin: 54) do |pdf|
       pdf.text "Cragmont Climbing Trip Waiver", size: 22, style: :bold
       pdf.move_down 18
+
+      detail(pdf, "Waiver version", @waiver.version_label)
+      if @signature_png.nil?
+        pdf.text "Preview only · Unsigned", style: :bold
+        divider(pdf)
+        render_acknowledgement_text(pdf)
+        divider(pdf)
+        render_waiver_text(pdf)
+        next
+      end
 
       detail(pdf, "Participant", user.full_name)
       detail(pdf, "Email", user.email.presence || "None")
@@ -98,12 +114,13 @@ class WaiverPdf
 
   def render_acknowledgement_text(pdf)
     pdf.fill_color "1f2933"
-    pdf.text "Plain-Language Acknowledgement", size: 14, style: :bold
-    pdf.move_down 8
-    acknowledgement_blocks.each do |block|
-      pdf.text block, size: 11, leading: 4
-      pdf.move_down 8
+    title = paragraph("Plain-Language Acknowledgement", size: 14, bold: true, heading: true, gap: 8)
+    body = if markdown?
+      markdown_paragraphs(pdf, @waiver.waiver_acknowledgement_text)
+    else
+      acknowledgement_blocks.map { |text| paragraph(text, size: 11, leading: 4, gap: 8) }
     end
+    render_paragraphs(pdf, [ title, *body ])
   end
 
   def render_minors(pdf)
@@ -127,24 +144,64 @@ class WaiverPdf
     detail(pdf, "Waiver digest", @waiver.waiver_text_digest)
   end
 
+  def markdown?
+    @waiver.waiver_version.present? && !@waiver.waiver_version.original?
+  end
+
   def render_waiver_text(pdf)
-    waiver_blocks.each_with_index do |block, index|
-      if TripSignupWaiver.title_block?(index, includes_minors: includes_minors?)
-        pdf.fill_color "40512b"
-        pdf.text block, size: 22, style: :bold, align: :center
-      elsif TripSignupWaiver.warning_block?(index, includes_minors: includes_minors?)
-        pdf.fill_color "40512b"
-        pdf.text block, size: 12, align: :center
-      elsif TripSignupWaiver.summary_heading_block?(index, includes_minors: includes_minors?)
-        pdf.fill_color "40512b"
-        pdf.text block, size: 16, style: :bold, align: :center
-      else
-        pdf.fill_color "40512b"
-        pdf.text block, size: 10.5, leading: 5
+    pdf.fill_color "40512b"
+    body = if markdown?
+      markdown_paragraphs(pdf, @waiver.waiver_text)
+    else
+      waiver_blocks.each_with_index.map do |text, index|
+        if TripSignupWaiver.title_block?(index, includes_minors: includes_minors?)
+          paragraph(text, size: 22, bold: true, align: :center, heading: true)
+        elsif TripSignupWaiver.warning_block?(index, includes_minors: includes_minors?)
+          paragraph(text, size: 12, align: :center)
+        elsif TripSignupWaiver.summary_heading_block?(index, includes_minors: includes_minors?)
+          paragraph(text, size: 16, bold: true, align: :center, heading: true)
+        else
+          paragraph(text, size: 10.5, leading: 5)
+        end
       end
-      pdf.move_down 14
     end
+    render_paragraphs(pdf, body)
     pdf.fill_color "000000"
+  end
+
+  def paragraph(text, bold: false, heading: false, gap: 14, **options)
+    { runs: [ { text: text, styles: bold ? [ :bold ] : [] } ], options: options, heading: heading, gap: gap }
+  end
+
+  def markdown_paragraphs(pdf, source)
+    options = { size: 11, leading: 4 }
+    blank_line = pdf.height_of("M", **options)
+    WaiverMarkdown.new(source).pdf_paragraphs.map do |block|
+      block.merge(options: options, gap: block[:compact] ? 0 : blank_line)
+    end
+  end
+
+  def render_paragraphs(pdf, blocks)
+    heights = blocks.map { |block| pdf.height_of_formatted(block[:runs], **block[:options]) }
+    # Keep headings with the following paragraph when the group fits on one page.
+    (blocks.length - 2).downto(0) do |index|
+      next unless blocks[index][:heading]
+
+      group = heights[index] + blocks[index][:gap] + heights[index + 1]
+      heights[index] = group if group <= pdf.bounds.height
+    end
+
+    gap = 0
+    blocks.each_with_index do |block, index|
+      # Prawn flows paragraphs longer than a whole page without dropping text.
+      if gap + heights[index] > pdf.cursor && heights[index] <= pdf.bounds.height
+        pdf.start_new_page
+      else
+        pdf.move_down(gap)
+      end
+      pdf.formatted_text(block[:runs], **block[:options])
+      gap = block[:gap]
+    end
   end
 
   def acknowledgement_blocks

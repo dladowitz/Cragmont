@@ -1,0 +1,9 @@
+%h3{id: id}= label
+- if people.any?
+  %ul{aria: {labelledby: id}}
+    - people.each do |person|
+      %li= person.fetch("name")
+- if previous.present?
+  %p= previous
+- elsif people.empty?
+  %p.muted No one listed.

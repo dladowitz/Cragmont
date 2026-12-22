@@ -43,10 +43,11 @@ module ApplicationHelper
     render_content_page_markdown(body, rel: Resource::LINK_REL, images: images)
   end
 
-  def render_content_page_markdown(markdown, rel: "noopener", images: {})
-    html = Commonmarker.to_html(markdown.to_s, options: { extension: { header_ids: nil } })
+  def render_content_page_markdown(markdown, rel: "noopener", images: {}, source_positions: false)
+    html = Commonmarker.to_html(markdown.to_s, options: { extension: { header_ids: nil }, render: { sourcepos: source_positions } })
     tags = %w[p h2 h3 h4 ul ol li strong em a br]
     attributes = %w[href title target rel]
+    attributes << "data-sourcepos" if source_positions
     if images.any?
       fragment = Nokogiri::HTML5.fragment(html)
       fragment.css("img").each do |image|

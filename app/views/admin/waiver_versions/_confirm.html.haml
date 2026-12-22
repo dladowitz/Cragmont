@@ -1,0 +1,12 @@
+%div{data: {controller: "modal"}}
+  = ui_button local_assigns.fetch(:trigger_label, label), variant: danger ? :danger_secondary : :primary, type: "button", aria: {haspopup: "dialog", controls: id}, data: {action: "modal#open"}
+  %dialog.confirmation-modal.admin-confirmation{id: id, aria: {labelledby: "#{id}-title", describedby: "#{id}-message"}, data: {modal_target: "dialog", action: "click->modal#closeOnBackdrop"}}
+    .confirmation-modal-content
+      %h2{id: "#{id}-title"}= title
+      %p{id: "#{id}-message"}= message
+      = form_with url: url, method: :post do |form|
+        - fields.each do |name, value|
+          = hidden_field_tag name, value
+        = ui_actions(kind: :form) do
+          = ui_button "Cancel", variant: :secondary, type: "button", autofocus: true, data: {action: "modal#close"}
+          = ui_submit form, label, variant: danger ? :danger : :primary, data: {turbo_submits_with: "Saving…"}

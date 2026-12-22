@@ -11,7 +11,7 @@ class Admin::UsersController < Admin::BaseController
     authorize @user
     @coordinated_trips = @user.coordinated_trips.order(start_date: :asc, name: :asc)
     @trip_history_rows = UserTripHistory.for_user(@user)
-    @waivers = @user.waivers.includes(:trip, :waiver_minors, campsite_signup: [ :trip, :campsite, :campsite_signup_minors ]).with_attached_document.current_first
+    @waivers = @user.waivers.includes(:waiver_version, :trip, :waiver_minors, campsite_signup: [ :trip, :campsite, :campsite_signup_minors ]).with_attached_document.current_first
   end
 
   def new

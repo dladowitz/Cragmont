@@ -1,0 +1,13 @@
+- documents = version.supporting_documents.with_attached_file
+- if documents.present?
+  %ul.waiver-files{aria: {label: "Supporting documents"}}
+    - documents.each do |document|
+      - file = document.file
+      %li
+        %div
+          = link_to file.filename.to_s, document_admin_waiver_version_path(version, document), download: true, data: {turbo: false}
+          %span.muted= "#{number_to_human_size(file.byte_size)} · #{document.uploader_name} · #{document.created_at.getlocal("-08:00").to_fs(:long)} PST"
+        - if editable
+          %label.checkbox-field
+            = check_box_tag "waiver_version[remove_document_ids][]", document.id, false, id: "remove-document-#{document.id}", aria: {label: "Remove #{file.filename}"}
+            Remove
