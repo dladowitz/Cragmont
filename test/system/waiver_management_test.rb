@@ -30,8 +30,9 @@ class WaiverManagementTest < ApplicationSystemTestCase
       click_button "Next"
       click_button "I agree to communicate with others in my site"
       assert_text "Review first"
-      assert_no_selector ".waiver-intro-copy", text: /v1\.001|every calendar year/
+      assert_no_selector ".waiver-intro-copy", text: /v1\.001|every calendar year|sign again/
       assert_selector ".waiver-intro-note", text: "Cragmont requires a signed waiver every calendar year."
+      assert_selector ".waiver-intro-note", text: "In rare cases, a major change to the waiver may require you to sign again that year."
       assert_selector ".waiver-intro-note strong", text: "2026 · v1.001"
       check_widths("acknowledgement")
       label = find(".waiver-intro-footer span").native.rect
