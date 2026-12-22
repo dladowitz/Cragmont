@@ -21,7 +21,9 @@ class WaiverManagementTest < ApplicationSystemTestCase
       find("input[name='campsite_signup[checkout_date]']").execute_script(
         "this.value = arguments[0]; this.dispatchEvent(new Event('input', { bubbles: true }))", (@site.arrival_date + 1.day).iso8601)
       click_button "Next"
-      click_button "I agree to communicate with others in my site"
+      assert_selector ".check-in-check-out-copy h3", count: 4
+      check_widths("check-in") { assert find(".check-in-check-out-copy").evaluate_script("this.scrollWidth <= this.clientWidth") }
+      find_button("I agree to stay in touch").send_keys(:enter)
       click_button "Agree and Sign Waiver"
       assert_selector ".waiver-text:focus"
       check_widths("scroll-notice")
@@ -45,7 +47,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
       find("input[name='campsite_signup[checkout_date]']").execute_script(
         "this.value = arguments[0]; this.dispatchEvent(new Event('input', { bubbles: true }))", (@site.arrival_date + 1.day).iso8601)
       click_button "Next"
-      click_button "I agree to communicate with others in my site"
+      click_button "I agree to stay in touch"
       assert_text "Review first"
       assert_no_selector ".waiver-intro-copy", text: /v1\.001|every calendar year|sign again/
       assert_selector ".waiver-signing-note", text: "Cragmont requires a signed waiver every calendar year."
@@ -293,7 +295,7 @@ class WaiverManagementTest < ApplicationSystemTestCase
       find("input[name='campsite_signup[checkout_date]']").execute_script(
         "this.value = arguments[0]; this.dispatchEvent(new Event('input', { bubbles: true }))", (@site.arrival_date + 1.day).iso8601)
       click_button "Next"
-      click_button "I agree to communicate with others in my site" if has_button?("I agree to communicate with others in my site", wait: 1)
+      click_button "I agree to stay in touch" if has_button?("I agree to stay in touch", wait: 1)
       assert_text "New acknowledgment"
       assert_text "v1.001"
     end

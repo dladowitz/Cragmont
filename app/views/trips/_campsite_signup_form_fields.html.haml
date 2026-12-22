@@ -153,15 +153,25 @@
   - if !waiver_only && @show_check_in_check_out_step
     %section.check-in-check-out-step{"data-signature-target" => "checkInStep", hidden: true}
       .check-in-check-out-copy
-        %h2 Check-In and Check-Out
-        %p Climbing is a team effort, and a little communication helps everyone have a great trip. Since campsites are shared, please coordinate with the other people at your site about arrival and departure plans. Someone must check in on the first day of the reservation, or the rangers may give the campsite away.
-        %p Once you’re signed up for this trip, you’ll be able to view the contact information for other confirmed participants. Please connect with others at your campsite to make sure someone can handle first-day check-in. You can also join the trip’s WhatsApp group using the link at the top of the trip page.
-        %p Plans change—we get it! If you can’t make the trip or your arrival date changes, let the others at your site know as soon as possible. Someone arriving later may be counting on you to secure the site. Participants at another Cragmont campsite may be able to help with check-in when everyone stays in the loop.
-        %p When you leave, rangers may ask whether the campsite is empty so they can offer it to someone else. Before saying the site is available, please be completely sure no other participants are arriving later. When in doubt, tell the ranger that others are still using the site. Thanks for looking out for your fellow climbers and helping the whole trip run smoothly.
-        %p Most importantly make sure to have a good time and meet potential climbing partners for this trip or the next!
+        %h2 Check-in & check-out
+        %div
+          %h3 Decide who will check in on #{campsite.arrival_date.strftime("%B %-d")}
+          %p If no one checks in on the first day, rangers may give your site away.
+        %div
+          %h3 Share your arrival and departure dates
+          %p
+            After signup, the trip page lists contact details for others at your site.
+            - if safe_external_url(trip.whatsapp_group).present?
+              You can also join the trip’s WhatsApp group there.
+        %div
+          %h3 Tell your group about changes
+          %p Canceling or changing dates? Let everyone know right away. Other Cragmont campers may be able to help with check-in.
+        %div
+          %h3 Check for later arrivals
+          %p At checkout, tell rangers the site is free only if everyone has left and no one else is coming. If unsure, say it’s still in use.
       = ui_actions(kind: :form) do
         = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
-        = ui_button("I agree to communicate with others in my site", variant: :primary, "data-action" => "signature#acceptCheckInAgreement", type: "button")
+        = ui_button("I agree to stay in touch", variant: :primary, "data-action" => "signature#acceptCheckInAgreement", type: "button")
   - signing = WaiverSigning.new(user: current_user, trip: trip)
   %section.waiver-intro{data: {signature_target: "intro", url: waiver_trip_path(trip)}, hidden: true}
     = render "shared/waiver_acknowledgement", signing: signing, modal: true
