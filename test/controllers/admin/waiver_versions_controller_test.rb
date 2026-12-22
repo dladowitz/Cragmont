@@ -91,7 +91,7 @@ class Admin::WaiverVersionsControllerTest < ActionDispatch::IntegrationTest
     person.soft_delete!
     person.permanently_delete!
     get admin_waiver_version_path(@draft)
-    assert_select ".waiver-version-details p.muted", text: "#{@admin.full_name} · #{@draft.published_at.getlocal("-08:00").to_fs(:long)} PST"
+    assert_select ".waiver-version-details p.muted", text: "#{@admin.full_name} · #{PacificTime.timestamp(@draft.published_at)}"
     assert_select "#waiver-update-reason + p", text: @fields[:description]
     assert_select ".waiver-version-details details", count: 0
     assert_select "#waiver-review-credits", text: "People who helped write or review"
@@ -182,12 +182,12 @@ class Admin::WaiverVersionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "publication timestamps use fixed PST in the history, current version and detail view" do
+  test "publication timestamps use Pacific daylight time in the history, current version and detail view" do
     travel_to Time.utc(2027, 7, 2, 7, 30)
     log_in_as assign_role(@admin, :platform_admin)
     @draft.update!(@fields)
     @draft.publish!(@admin, expected_lock: @draft.lock_version)
-    timestamp = "#{@admin.full_name} · July 01, 2027 23:30 PST"
+    timestamp = "#{@admin.full_name} · July 2, 2027 12:30 AM PDT"
     get admin_waiver_versions_path
     assert_select "#current-waiver-version .waiver-current p", text: timestamp
     assert_select "td[data-label='Publication']", text: timestamp
@@ -232,7 +232,7 @@ class Admin::WaiverVersionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#waiver_version_#{@draft.id} td[data-label='Status'] .status", text: "Published"
     get admin_waiver_version_path(minor)
     assert_select ".waiver-version-details .status", text: "Superseded"
-    assert_select ".waiver-version-details p", text: "#{@admin.full_name} · #{minor.published_at.getlocal("-08:00").to_fs(:long)} PST"
+    assert_select ".waiver-version-details p", text: "#{@admin.full_name} · #{PacificTime.timestamp(minor.published_at)}"
   end
 
   test "the publish panel lists only the fields still missing on the saved draft" do

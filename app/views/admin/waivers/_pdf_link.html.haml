@@ -1,3 +1,3 @@
-- title = "#{waiver.waiver_signer_name} · #{waiver.version_label} · Signed #{waiver.waiver_signed_at.to_fs(:long)}"
+- title = "#{waiver.waiver_signer_name} · #{waiver.year_and_version} · Signed #{PacificTime.timestamp(waiver.waiver_signed_at)}"
 = link_to label, admin_waiver_path(waiver), aria: {controls: "waiver-pdf", haspopup: "dialog", label: "View PDF for #{title}"},
   data: {action: "waiver-pdf#open", waiver_pdf_title_param: title, turbo: false}

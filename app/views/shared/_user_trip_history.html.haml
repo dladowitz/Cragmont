@@ -40,7 +40,7 @@
                     .user-trip-transaction-summary
                       %strong= format_cents(entry.amount_cents)
                       = ui_badge((entry.status_label), class: ["transaction-status", entry.status_class])
-                      %span.muted= entry.occurred_at&.strftime("%-m/%-d/%y %l:%M %p") || "No date"
+                      %span.muted= PacificTime.date(entry.occurred_at)&.strftime("%-m/%-d/%y") || "No date"
                     = render "admin/trip_transactions/entry_details",
                       entry: entry,
                       show_trip: false,

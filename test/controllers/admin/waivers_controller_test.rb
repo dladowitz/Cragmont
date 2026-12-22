@@ -10,16 +10,21 @@ class Admin::WaiversControllerTest < ActionDispatch::IntegrationTest
 
   test "the directory groups copies and opens each original" do
     second = attach_test_waiver_to(@signup).waiver
+    second.update!(waiver_version: waiver_versions(:original))
     log_in_as @admin
     get admin_waivers_path
     assert_response :success
+    assert_select "#waiver-results th", count: 3
+    assert_select ".panel-header p", text: "1 signer · 2 signed copies · All times are in Pacific time."
     assert_select "#waiver-results tbody tr", count: 1
     assert_select "tr[data-search-text*=?]", @signer.email
     assert_select "td a[href=?]", admin_user_path(@signer), text: @signer.full_name
     assert_select "dialog#waiver-pdf iframe:not([src])", count: 1
-    [ @waiver, second ].each do |copy|
-      assert_select "a[aria-controls='waiver-pdf']:not([target])[href=?]", admin_waiver_path(copy)
-      assert_select ".signed-copies .muted", text: "Signed #{copy.waiver_signed_at.to_fs(:long)}"
+    assert_not_includes response.body, "Historical (version unknown)"
+    { @waiver => @waiver.waiver_year.to_s, second => "#{second.waiver_year} · v1.000" }.each do |copy, label|
+      assert_select "a[aria-controls='waiver-pdf']:not([target])[href=?]", admin_waiver_path(copy), text: label
+      assert_select ".signed-copies a[href=?] + .waiver-signed-date", admin_waiver_path(copy),
+        text: "Signed #{PacificTime.timestamp(copy.waiver_signed_at, :short_without_zone)}"
     end
     get admin_waiver_path(@waiver)
     assert_response :success

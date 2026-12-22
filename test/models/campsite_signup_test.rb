@@ -267,9 +267,9 @@ class CampsiteSignupTest < ActiveSupport::TestCase
     assert_equal 3, signup.party_capacity_count
   end
 
-  test "builds waiver document filename from signed date participant and campsite" do
+  test "builds waiver document filename from Pacific signing date participant and campsite" do
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
-    signup.waiver_signed_at = Time.zone.local(2026, 5, 25)
+    signup.waiver_signed_at = Time.utc(2026, 5, 26, 1, 30)
 
     assert_equal "2026-05-25-Sam-Lee-Yosemite-Valley-Spring-A12-#{signup.id}.pdf", signup.waiver_document_filename
   end

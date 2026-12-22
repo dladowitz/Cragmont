@@ -1,8 +1,6 @@
 require "stringio"
 
 class WaiverPdf
-  PACIFIC_TIME_ZONE = ActiveSupport::TimeZone["Pacific Time (US & Canada)"]
-
   def self.preview(version)
     waiver = Waiver.new(waiver_version: version, waiver_text: version.release,
       waiver_acknowledgement_text: version.acknowledgement)
@@ -95,7 +93,7 @@ class WaiverPdf
   def formatted_metadata_time(value)
     return "None" if value.blank?
 
-    value.in_time_zone(PACIFIC_TIME_ZONE).strftime("%B %-d, %Y %-I:%M %p %Z")
+    PacificTime.timestamp(value)
   end
 
   def divider(pdf)

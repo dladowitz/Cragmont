@@ -6,7 +6,7 @@
       %li
         %div
           = link_to file.filename.to_s, document_admin_waiver_version_path(version, document), download: true, data: {turbo: false}
-          %span.muted= "#{number_to_human_size(file.byte_size)} · #{document.uploader_name} · #{document.created_at.getlocal("-08:00").to_fs(:long)} PST"
+          %span.muted= "#{number_to_human_size(file.byte_size)} · #{document.uploader_name} · #{PacificTime.timestamp(document.created_at)}"
         - if editable
           %label.checkbox-field
             = check_box_tag "waiver_version[remove_document_ids][]", document.id, false, id: "remove-document-#{document.id}", aria: {label: "Remove #{file.filename}"}

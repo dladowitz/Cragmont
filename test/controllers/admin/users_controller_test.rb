@@ -63,8 +63,8 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1.visually-hidden"
     assert_select ".panel-header", text: /Alex Rivera/
-    assert_select ".details-list dt", text: "Club member"
-    assert_select ".details-list dd", text: "Yes"
+    assert_select ".details-list dt", text: "Club member", count: 0
+    assert_select ".profile-name h2 + .success-status", text: "Member"
     assert_select ".details-list dt", text: "Default Password"
     assert_select ".details-list dd", text: "No"
     assert_select ".details-list dt", text: "Roles"
@@ -136,6 +136,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
       assert_select ".status", text: "Waitlisted"
       assert_select "td", text: "$55.00"
       assert_select ".transaction-status", text: "Paid"
+      assert_select ".user-trip-transaction-summary .muted", text: "6/2/26"
       assert_select "button", text: "View"
       assert_select "td", text: /No transactions yet/
     end
@@ -177,6 +178,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "user details show waiver history with modal download" do
+    travel_to Time.utc(2026, 12, 22, 3, 30)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     waiver = attach_test_waiver_to(signup).waiver
 
@@ -184,8 +186,9 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h2", "Waivers"
+    assert_select ".profile-name h2 + .warning-status", text: "Non-member"
     assert_select ".admin-user-waivers-table" do
-      assert_select "td", text: waiver.waiver_signed_at.to_fs(:long)
+      assert_select "td.admin-record-title", text: "Dec 21, 2026"
       assert_select "td", text: "2026"
       assert_select "th", text: "Type", count: 0
       assert_select "td", text: "Annual adult", count: 0
@@ -196,6 +199,13 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
       assert_select "iframe.waiver-document-iframe:not([src])"
       assert_select "a[download]", text: "Download"
     end
+  end
+
+  test "financial panels follow the trip sections with payment provider last" do
+    log_in_as assign_role(users(:alex), :platform_admin)
+    get admin_user_url(users(:sam))
+    titles = css_select(".panel > h2, .panel > .panel-header > div > h2").map { |heading| heading.text.strip }
+    assert_equal [ "Waivers", "Trips and Transactions", "Coordinated trips", "Reimbursement Account", "Payment Provider" ], titles.last(5)
   end
 
   test "user details show standalone waiver minors" do

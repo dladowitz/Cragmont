@@ -57,6 +57,7 @@ class AdminMemoryTest < ApplicationSystemTestCase
     assert_text "Solid Queue is running in threads"
     assert_selector "[data-memory-target=pages] li", text: "admin/reimbursements#index"
     assert_selector "[data-memory-target=pages] li", text: "7 uncached queries"
+    assert_selector "[data-memory-target=pages] li", text: /\d{1,2}:\d{2}:\d{2}\s+[AP]M P[SD]T/
     assert_selector ".memory-track[data-key=swap] .memory-bars span", count: 3
     assert_selector ".memory-track[data-key=response] .memory-bars span", count: 1
     assert_selector ".memory-track[data-key=database]", text: "Peak 92 ms"

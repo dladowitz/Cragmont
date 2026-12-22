@@ -1,6 +1,6 @@
 - if version.original?
   Imported · Original publisher and date unknown
 - elsif version.published?
-  = "#{version.publisher_name} · #{version.published_at.getlocal("-08:00").to_fs(:long)} PST"
+  = "#{version.publisher_name} · #{PacificTime.timestamp(version.published_at)}"
 - else
   Unpublished

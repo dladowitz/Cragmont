@@ -26,7 +26,7 @@
   %section.help-conversation
     %article.help-reply
       %p.help-reply-heading Original message
-      %p.muted= "#{@help_request.name} opened this request #{@help_request.created_at.to_fs(:long)}"
+      %p.muted= "#{@help_request.name} opened this request #{PacificTime.timestamp(@help_request.created_at)}"
       = simple_format(@help_request.message)
       - if @help_request.images.attached?
         .help-attachment-list
@@ -34,7 +34,7 @@
             = render "help_requests/attachment", attachment: image
     - @help_request.replies.order(created_at: :asc).each do |reply|
       %article.help-reply
-        %p.muted= "#{reply.user.full_name} replied #{reply.created_at.to_fs(:long)}"
+        %p.muted= "#{reply.user.full_name} replied #{PacificTime.timestamp(reply.created_at)}"
         = simple_format(reply.message)
         - if reply.files.attached?
           .help-attachment-list

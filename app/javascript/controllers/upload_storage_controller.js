@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { pacificTimestamp } from "controllers/pacific_time"
 
 export default class extends Controller {
   static targets = ["used", "percent", "remaining", "label", "status", "button"]
@@ -31,7 +32,7 @@ export default class extends Controller {
       this.percentTarget.textContent = data.percent.toFixed(2) + "%"
       this.labelTarget.textContent = data.remaining < 0 ? "Over limit" : "Remaining"
       this.remainingTarget.textContent = this.size(Math.abs(data.remaining))
-      this.statusTarget.textContent = "Measured " + new Date(data.measured_at).toLocaleString()
+      this.statusTarget.textContent = "Measured " + pacificTimestamp(data.measured_at)
     } catch {
       if (request.signal.aborted) return
       this.usedTarget.textContent = "Unknown"

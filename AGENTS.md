@@ -6,6 +6,7 @@ In general make the verbage fun and engaging for rock climbers.
 
 
 ## Coding and Infrastructure Conventions
+- Display timestamps in Pacific time (America/Los_Angeles) with a 12-hour clock, AM/PM, and the correct PST or PDT label for the date. On Signed waivers, state the time zone once beside the counts and omit it from individual rows. Use PacificTime in Ruby and the shared Pacific time formatter in JavaScript. Convert timestamps before extracting a display date. Leave calendar dates and trip wall-clock times intact, and preserve machine formats for storage, APIs, calendar feeds, and backups.
 - Always store uploaded images through Rails Active Storage using Bucketeer in production and staging. Use local disk in development and tests. Never store image bytes or Base64-encoded images in PostgreSQL, even temporarily. Store only image references and metadata there.
 - For page or UI work, read `docs/design-language.md` first and use its first-pass and responsive checks.
 - Use vertical space efficiently. Keep headings, descriptions, and related controls close together. Reserve larger gaps for distinct sections, and preserve readable line spacing and comfortable tap targets.

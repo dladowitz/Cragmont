@@ -5,6 +5,10 @@ module ApplicationHelper
   TRIP_DETAILS_EMAIL_MARKDOWN_TAGS = %w[p h1 h2 h3 h4 ul ol li strong em a br hr].freeze
   TRIP_DETAILS_EMAIL_MARKDOWN_ATTRIBUTES = %w[href title target rel].freeze
 
+  def membership_badge(user)
+    user.member? ? ui_badge("Member", tone: :success) : ui_badge("Non-member", tone: :warning)
+  end
+
   def required_marker
     safe_join([
       tag.span("*", class: "required-marker", aria: { hidden: "true" }),

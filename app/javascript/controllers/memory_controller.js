@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { pacificTimeWithSeconds, pacificTimestamp } from "controllers/pacific_time"
 
 const period = 30_000
 const windowMs = 30 * 60_000
@@ -123,7 +124,7 @@ export default class extends Controller {
     this.render(current, time)
     const mode = hours ? hours + "-hour recording" : "ongoing"
     const status = active ? "Monitoring enabled · " + mode + "." : "Monitoring disabled."
-    this.statusTarget.textContent = status + (current ? " Last sample " + new Date(current.time).toLocaleString() : " No readings yet.")
+    this.statusTarget.textContent = status + (current ? " Last sample " + pacificTimestamp(current.time) : " No readings yet.")
     if (current) this.describe(current.data)
     else this.scopeTarget.textContent = ""
   }
@@ -141,8 +142,8 @@ export default class extends Controller {
       return
     }
     const options = this.saved.map((s, index) => {
-      const time = new Date(s.time).toISOString().slice(11, 19)
-      return new Option(time + " UTC · " + mb(s.dyno ?? s.total) + (s.limit ? " · " + share(100 * (s.dyno ?? s.total) / s.limit) : ""), index)
+      const time = pacificTimeWithSeconds(s.time)
+      return new Option(time + " · " + mb(s.dyno ?? s.total) + (s.limit ? " · " + share(100 * (s.dyno ?? s.total) / s.limit) : ""), index)
     })
     this.pickerTarget.replaceChildren(...options.reverse())
     this.selectReading()
@@ -241,7 +242,7 @@ export default class extends Controller {
       const timing = document.createElement("strong")
       timing.textContent = ms(row.ms)
       const details = document.createElement("small")
-      const time = this.savedValue ? new Date(row.time).toISOString().slice(11, 19) + " UTC" : new Date(row.time).toLocaleTimeString()
+      const time = pacificTimeWithSeconds(row.time)
       details.textContent = [time, "DB " + ms(row.db_ms),
         (row.queries ?? "—") + (row.queries === 1 ? " uncached query" : " uncached queries"),
         row.count + (row.count === 1 ? " request" : " requests") + " for this page in interval"].join(" · ")
@@ -290,7 +291,7 @@ export default class extends Controller {
         const bar = document.createElement("span")
         bar.style.gridColumn = slot
         bar.style.height = (max ? 100 * sample[key] / max : 0) + "%"
-        bar.title = new Date(sample.time).toLocaleTimeString() + " · " + format(sample[key])
+        bar.title = pacificTimeWithSeconds(sample.time) + " · " + format(sample[key])
         bars.append(bar)
       }
     }
@@ -323,7 +324,7 @@ export default class extends Controller {
       if (!columns.has(slot) || columns.get(slot).usage < sample.usage) columns.set(slot, sample)
       if (!this.savedValue) {
         const reading = document.createElement("li")
-        reading.textContent = new Date(sample.time).toLocaleTimeString() + " · " + mb(sample.usage) + " · " + this.quotaText(sample)
+        reading.textContent = pacificTimeWithSeconds(sample.time) + " · " + mb(sample.usage) + " · " + this.quotaText(sample)
         const metrics = this.intervalValues(sample)
         this.metricTargets.forEach((target, index) => {
           if (metrics[index] !== "—") reading.append(" · " + target.previousElementSibling.textContent + " " + metrics[index])
@@ -341,7 +342,7 @@ export default class extends Controller {
       const label = document.createElement("b")
       label.textContent = mb(sample.usage)
       bar.append(label)
-      bar.title = new Date(sample.time).toLocaleTimeString() + " · " + label.textContent + " · " + this.quotaText(sample)
+      bar.title = pacificTimeWithSeconds(sample.time) + " · " + label.textContent + " · " + this.quotaText(sample)
       chart.append(bar)
     }
     for (const [slot, sample] of columns) {

@@ -26,6 +26,6 @@
                 %td{"data-label" => "Status"}
                   = help_request_status_pill(help_request)
                 %td{"data-label" => "Replies"}= help_request.replies.size
-                %td{"data-label" => "Sent"}= help_request.created_at.to_fs(:long)
+                %td{"data-label" => "Sent"}= PacificTime.timestamp(help_request.created_at)
     - else
       %p.muted You have not sent any help requests yet.

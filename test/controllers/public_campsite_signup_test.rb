@@ -3378,7 +3378,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       assert_select "td", text: "1"
       assert_select "td", text: "Alex R."
       assert_select "td", text: "Member"
-      assert_select "td", text: alex_joined_at.strftime("%-m/%-d/%y %-l:%M%P")
+      assert_select "td", text: "5/3/26 9:45 AM PDT"
       assert_select "td:nth-child(5)", text: "Enabled"
       assert_select "td:nth-child(6)", text: "Yes"
       assert_select "button", text: "Signup", count: 0
@@ -3387,7 +3387,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
       assert_select "td", text: "2"
       assert_select "td", text: "Willa W."
       assert_select "td", text: "Non-member"
-      assert_select "td", text: willa_joined_at.strftime("%-m/%-d/%y %-l:%M%P")
+      assert_select "td", text: "5/2/26 2:15 AM PDT"
       assert_select "td:nth-child(5)", text: "Disabled"
       assert_select "td:nth-child(6)", text: "Yes"
       assert_select "button", text: "Signup", count: 0

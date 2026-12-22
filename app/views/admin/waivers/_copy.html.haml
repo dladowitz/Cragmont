@@ -1,7 +1,6 @@
 %div
-  - label = "#{waiver.waiver_year} · #{waiver.version_label}"
   - if waiver.document.attached?
-    = render "admin/waivers/pdf_link", waiver: waiver, label: "#{label} · View PDF"
+    = render "admin/waivers/pdf_link", waiver: waiver, label: waiver.year_and_version
   - else
-    = "#{label} · PDF unavailable"
-  %div.muted Signed #{waiver.waiver_signed_at.to_fs(:long)}
+    = "#{waiver.year_and_version} · PDF unavailable"
+  %div.muted.waiver-signed-date Signed #{PacificTime.timestamp(waiver.waiver_signed_at, :short_without_zone)}

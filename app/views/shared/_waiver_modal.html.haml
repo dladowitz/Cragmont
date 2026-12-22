@@ -9,7 +9,7 @@
     .signup-modal-content
       .waiver-document-header
         %h2{id: "#{modal_id}-title"} Signed waiver
-        %p.muted= "#{waiver.version_label} · Signed #{waiver.waiver_signed_at.to_fs(:long)}"
+        %p.muted= "#{waiver.version_label} · Signed #{PacificTime.timestamp(waiver.waiver_signed_at)}"
       .waiver-document-frame
         %iframe.waiver-document-iframe{src: inline_waiver_path, loading: "lazy", title: "Waiver PDF"}
       = ui_actions(kind: :form) do

@@ -52,8 +52,9 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       patch deny_admin_reimbursement_request_path(submission), params: { version: submission.review_version, denial_reason: "Duplicate" }
       assert submission.reload.pending?
       assert submission.available_for_trip?
-      attempt.update!(status: "succeeded", completed_at: Time.current)
+      attempt.update!(status: "succeeded", completed_at: Time.utc(2026, 6, 16, 1, 30))
       assert submission.reload.paid?
+      assert_equal Date.new(2026, 6, 15), submission.reimbursement_date
       assert submission.available_for_trip?
       get list
       assert_select "button", text: "Reimbursement Details"

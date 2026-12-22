@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { pacificTime } from "controllers/pacific_time"
 
 export default class extends Controller {
   static targets = ["form", "tripFields", "status", "publication", "photos", "previewContent", "writeTab", "previewTab", "publishButton", "hideButton", "cropFields", "cropEmpty", "cropX", "cropY"]
@@ -100,7 +101,7 @@ export default class extends Controller {
     this.statusTarget.textContent = "Saving…"
     await this.request(this.idValue ? this.endpoint : "/admin/trip_reports", this.idValue ? "PATCH" : "POST", { trip_report: this.reportData() })
     this.savedGeneration = generation
-    this.statusTarget.textContent = this.dirty ? "New changes waiting to save…" : `Saved at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+    this.statusTarget.textContent = this.dirty ? "New changes waiting to save…" : `Saved at ${pacificTime(Date.now())}`
   }
 
   submit(event) {

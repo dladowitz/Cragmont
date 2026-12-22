@@ -31,7 +31,7 @@
               - else
                 External link#{" · #{URI.parse(external_url).host}" if external_url}
               · Shared by #{resource.user.public_name} ·
-              = time_tag resource.created_at.to_date, resource.created_at.to_date.to_fs(:long)
+              = time_tag PacificTime.date(resource.created_at), PacificTime.date(resource.created_at).to_fs(:long)
             = render "actions", resource: resource
     - else
       %p.muted Nothing here yet. Be the first to share one.

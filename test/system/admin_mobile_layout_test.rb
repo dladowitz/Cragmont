@@ -16,6 +16,24 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "membership badges sit beside the name on both profile pages" do
+    [ [ profile_path, "Member" ], [ admin_user_path(users(:sam)), "Non-member" ] ].each do |path, label|
+      visit path
+      badge = find(".profile-name .status", text: /\A#{label}\z/i)
+      name = find(".profile-name :is(h1, h2)")
+      [ 320, 360, 760, 980, 981, 1440 ].each do |width|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "#{path} at #{width}px"
+        save_screenshot(Rails.root.join("tmp/screenshots/profile-#{label}-#{width}.png"))
+        expected_size = path == profile_path && width > 980 ? 1.0 : 0.72
+        size = badge.evaluate_script("parseFloat(getComputedStyle(this).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize)")
+        assert_in_delta expected_size, size, 0.01
+        assert_operator badge.native.rect.x, :>, name.native.rect.x + name.native.rect.width
+        assert_in_delta name.native.rect.y + name.native.rect.height / 2, badge.native.rect.y + badge.native.rect.height / 2, 2
+      end
+    end
+  end
+
   test "new camping trip end-date picker starts on the selected start date" do
     visit new_admin_trip_path(trip_type: "camping")
 

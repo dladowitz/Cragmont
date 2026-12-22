@@ -193,9 +193,19 @@ class WaiverManagementTest < ApplicationSystemTestCase
     assert_text "No users found"
     fill_in "Search signers", with: @signer.email.upcase
     assert_link @signer.full_name, href: admin_user_path(@signer)
+    assert_selector "#waiver-results .waiver-signed-date", count: 1
     find("#waiver-results summary").send_keys(:enter)
     assert_selector "#waiver-results a[aria-controls='waiver-pdf']", count: 2
-    check_widths("directory")
+    check_widths("directory") do
+      latest, earlier = all(".signed-copies a", count: 2).map { |link| link.native.rect }
+      assert_operator earlier.x, :>, latest.x
+      all(".waiver-signed-date", count: 2).zip([ latest, earlier ]).each do |date, link|
+        assert_in_delta link.x, date.native.rect.x, 1
+        assert_operator date.native.rect.y, :>, link.y
+      end
+    end
+    find("#waiver-results summary").click
+    assert_selector "#waiver-results .waiver-signed-date", count: 1
     click_link "Version history"
     assert_text "Current version"
     check_widths("versions")

@@ -140,7 +140,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       visit admin_trip_path(campsite.trip)
       assert_no_text "payout-recipient@example.com"
       within "#admin-campsite-#{campsite.id} .campsite-fee-summary" do
-        click_button completed_at.strftime("%b %-d, %Y")
+        click_button PacificTime.date(completed_at).strftime("%b %-d, %Y")
       end
       within "dialog[open]" do
         assert_no_link "Reimbursement history"

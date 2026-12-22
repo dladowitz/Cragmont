@@ -3,7 +3,7 @@
   .panel-header
     %div
       %h2 Signed waivers
-      %p.muted= "#{pluralize(@signers.size, 'signer')} · #{pluralize(@signers.sum(&:size), 'signed copy', 'signed copies')}"
+      %p.muted= "#{pluralize(@signers.size, 'signer')} · #{pluralize(@signers.sum(&:size), 'signed copy', 'signed copies')} · All times are in Pacific time."
     = ui_actions do
       - if policy(Waiver).history?
         = ui_link "Version history", admin_waiver_versions_path, variant: :secondary

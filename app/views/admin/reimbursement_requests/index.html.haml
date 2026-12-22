@@ -26,7 +26,7 @@
           - @requests.each do |submission|
             %tr{role: "row", id: dom_id(submission)}
               %td.admin-record-title{role: "cell"}= submission.user.full_name
-              %td{role: "cell", data: { label: "Submitted" }}= submission.created_at.to_date.to_fs(:long)
+              %td{role: "cell", data: { label: "Submitted" }}= PacificTime.date(submission.created_at).to_fs(:long)
               %td{role: "cell", data: { label: "Campground" }}
                 %div
                   = submission.campground.name

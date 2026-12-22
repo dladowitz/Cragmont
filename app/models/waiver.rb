@@ -29,7 +29,7 @@ class Waiver < ApplicationRecord
   end
 
   def document_filename
-    signed_on = (waiver_signed_at || Time.current).strftime("%Y-%m-%d")
+    signed_on = PacificTime.date(waiver_signed_at || Time.current).iso8601
     parts = [
       signed_on,
       filename_part(waiver_signer_name),
@@ -42,6 +42,10 @@ class Waiver < ApplicationRecord
 
   def version_label
     waiver_version&.number || "Historical (version unknown)"
+  end
+
+  def year_and_version
+    [ waiver_year, waiver_version&.number ].compact.join(" · ")
   end
 
   def display_type

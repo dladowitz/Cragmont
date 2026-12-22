@@ -1,6 +1,6 @@
 module Admin::MemoryHelper
   def recording_window(recording)
-    [ recording.started_at, recording.stopped_at || recording.ends_at ].map { |time| time.utc.strftime("%b %-d, %Y %H:%M:%S") }.join(" – ") + " UTC"
+    [ recording.started_at, recording.stopped_at || recording.ends_at ].map { |time| PacificTime.timestamp(time, :seconds) }.join(" – ")
   end
 
   def database_share(bytes, used)

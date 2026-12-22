@@ -8,7 +8,7 @@
       %dl.details-list.transaction-details-list
         %div
           %dt Created
-          %dd= attempt.created_at.to_fs(:long)
+          %dd= PacificTime.timestamp(attempt.created_at)
         %div
           %dt Recipient
           %dd= attempt.recipient_name.presence || "—"
@@ -22,7 +22,7 @@
           - if attempt.completed_at
             %div
               %dt Paid at
-              %dd= attempt.completed_at.to_fs(:long)
+              %dd= attempt.automated? ? PacificTime.timestamp(attempt.completed_at) : attempt.completed_on.to_fs(:long)
         - if destination
           %div
             %dt Payout destination
