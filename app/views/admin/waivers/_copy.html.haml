@@ -3,4 +3,4 @@
     = render "admin/waivers/pdf_link", waiver: waiver, label: waiver.year_and_version
   - else
     = "#{waiver.year_and_version} · PDF unavailable"
-  %div.muted.waiver-signed-date= PacificTime.timestamp(waiver.waiver_signed_at, :short_without_zone)
+  %div.muted.waiver-signed-date Signed #{PacificTime.timestamp(waiver.waiver_signed_at, :short_without_zone)}

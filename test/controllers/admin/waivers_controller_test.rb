@@ -24,7 +24,7 @@ class Admin::WaiversControllerTest < ActionDispatch::IntegrationTest
     { @waiver => @waiver.waiver_year.to_s, second => "#{second.waiver_year} · v1.000" }.each do |copy, label|
       assert_select "a[aria-controls='waiver-pdf']:not([target])[href=?]", admin_waiver_path(copy), text: label
       assert_select ".signed-copies a[href=?] + .waiver-signed-date", admin_waiver_path(copy),
-        text: PacificTime.timestamp(copy.waiver_signed_at, :short_without_zone)
+        text: "Signed #{PacificTime.timestamp(copy.waiver_signed_at, :short_without_zone)}"
     end
     get admin_waiver_path(@waiver)
     assert_response :success
