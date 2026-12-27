@@ -1,9 +1,15 @@
 - show_details = local_assigns.fetch(:show_details, false)
+- history = local_assigns.fetch(:history, false)
 - if submission.receipts.attached?
+  - attachments = submission.receipts_attachments
+  - attachments = attachments.sort_by(&:id) if history
   %div
-    - submission.receipts_attachments.each_with_index do |image, index|
-      - label = "Receipt #{index + 1}"
-      - path = receipt_path.call(submission, image)
+    - attachments.each_with_index do |receipt, index|
+      - label = "#{history ? 'Image' : 'Receipt'} #{index + 1}"
+      - path = receipt_path.call(submission, receipt)
+      - if receipt.content_type == "application/pdf"
+        %div= receipt_pdf_link(label, path, show_type: !history)
+        - next
       %div{data: { controller: "modal" }}
         = link_to label, path, data: { action: "modal#open", turbo: false }, aria: { haspopup: "dialog" }
         %dialog.signup-modal.help-image-modal{aria: { label: label }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
@@ -14,6 +20,6 @@
             - if show_details
               = render "admin/reimbursement_requests/checklist", submission: submission
             %div{class: ("receipt-review-image" if show_details)}
-              = image_tag path, alt: "#{label} for #{submission.campground.name}", loading: "lazy"
+              = image_tag path, alt: "#{label} for #{submission.expense_label}", loading: "lazy"
 - else
   None

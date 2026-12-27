@@ -1,4 +1,5 @@
-= render "admin/shared/header", title: "Review campsite payout"
+- club_expense = @campsite.is_a?(ReimbursementRequest) && @campsite.club_expense?
+= render "admin/shared/header", title: club_expense ? "Review club expense payout" : "Review campsite payout"
 
 = ui_panel do
   .panel-header
@@ -9,19 +10,31 @@
       - if (sandbox_warning = PaypalPayoutsClient.sandbox_warning(@destination.wallet, @destination.recipient_type))
         %p#payout-sandbox-warning.payout-sandbox-warning.warning-status= sandbox_warning
   %dl.details-list.transaction-details-list
-    - if @trip
+    - if club_expense
       %div
-        %dt Trip
-        %dd= @trip.name
+        %dt Club expense
+        %dd.expense-description= @campsite.description
+      %div
+        %dt Expense date
+        %dd= @campsite.expense_date.to_fs(:long)
+      - if @campsite.paid_to.present?
+        %div
+          %dt Original expense paid to
+          %dd.expense-description= @campsite.paid_to
     - else
+      - if @trip
+        %div
+          %dt Trip
+          %dd= @trip.name
+      - else
+        %div
+          %dt Reservation
+          %dd= "#{@campsite.arrival_date.to_fs(:long)} – #{@campsite.checkout_date.to_fs(:long)}"
       %div
-        %dt Reservation
-        %dd= "#{@campsite.arrival_date.to_fs(:long)} – #{@campsite.checkout_date.to_fs(:long)}"
+        %dt Campsite
+        %dd= [@campsite.campground.name, @campsite.site_number.presence].compact.join(" site ")
     %div
-      %dt Campsite
-      %dd= [@campsite.campground.name, @campsite.site_number.presence].compact.join(" site ")
-    %div
-      %dt Recipient
+      %dt= club_expense ? "Reimbursement recipient" : "Recipient"
       %dd= @campsite.registered_by.full_name
     %div
       - wallet_name = PayoutDestination::WALLETS.fetch(@destination.wallet)

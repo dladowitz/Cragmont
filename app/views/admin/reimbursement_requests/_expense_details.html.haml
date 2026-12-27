@@ -1,0 +1,71 @@
+%section
+  %h3 Request details
+  %dl.details-list.reimbursement-details
+    %div
+      %dt Submitted
+      %dd= PacificTime.date(submission.created_at).to_fs(:long)
+    - if submission.campsite_registration?
+      %div
+        %dt Campground
+        %dd= submission.campground.name
+      %div
+        %dt Location
+        %dd= submission.campground.location
+      %div
+        %dt Campsite #
+        %dd= @payment_subject.site_number.presence || "Not provided"
+      %div
+        %dt Registration #
+        %dd= submission.registration_number.presence || "Not provided"
+      %div
+        %dt Arrival
+        %dd= submission.arrival_date.to_fs(:long)
+      %div
+        %dt Checkout
+        %dd= submission.checkout_date.to_fs(:long)
+      %div
+        %dt Fees paid
+        %dd= @display_amount
+    - else
+      %div
+        %dt Original expense paid to
+        %dd= submission.paid_to.presence || "Not provided"
+      %div
+        %dt Description
+        %dd= submission.description
+      %div
+        %dt Expense date
+        %dd= submission.expense_date.to_fs(:long)
+    - if submission.club_expense? && @receipts.empty?
+      %div
+        %dt Receipts
+        %dd No receipt attached.
+    .finance-request-status
+      %dt Status
+      %dd
+        - if @payment_subject.reimbursement_attempt&.active?
+          Payment in progress
+        - elsif submission.pending? && !submission.ready_for_payment?
+          Awaiting campsite review
+        - else
+          = submission.status.humanize
+    - if submission.campsite_registration?
+      - if submission.last_confirmed_by
+        .finance-attribution
+          %dt Confirmed by
+          %dd= submission.last_confirmed_by.full_name
+      .finance-attribution
+        - site = submission.campsite
+        - trip_link = link_to("Trip", admin_trip_path(site.trip, anchor: "admin-campsite-#{site.id}")) if site && !site.trip.deleted? && policy(site.trip).show?
+        %dt= safe_join(["Added to", trip_link || "Trip", "by"], " ")
+        %dd= submission.campsite_id? ? submission.campsite_created_by&.full_name || "Not recorded" : "Not yet added"
+    - if submission.denied?
+      %div
+        %dt Denial reason
+        %dd.denial-reason= submission.denial_reason.presence || "No reason was recorded for this request."
+      %div
+        %dt Denied by
+        %dd= submission.denied_by&.full_name || "Not recorded"
+      %div
+        %dt Denied on
+        %dd= submission.denied_on&.to_fs(:long) || "Not recorded"

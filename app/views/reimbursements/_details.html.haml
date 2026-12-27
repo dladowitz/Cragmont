@@ -1,0 +1,60 @@
+%dl.details-list.reimbursement-details
+  %div
+    %dt Status
+    %dd= @request.status.humanize
+  %div
+    %dt Submitted
+    %dd= PacificTime.date(@request.created_at).to_fs(:long)
+  - if @request.club_expense?
+    %div
+      %dt Paid to
+      %dd= @request.paid_to.presence || "Not provided"
+    %div
+      %dt Description
+      %dd= @request.description
+    %div
+      %dt Expense date
+      %dd= @request.expense_date.to_fs(:long)
+  - else
+    %div
+      %dt Campground
+      %dd= @request.campground.name
+    %div
+      %dt Location
+      %dd= @request.campground.location
+    %div
+      %dt Campsite #
+      %dd= @request.campsite_number.presence || "Not provided"
+    %div
+      %dt Registration #
+      %dd= @request.registration_number.presence || "Not provided"
+    %div
+      %dt Arrival
+      %dd= @request.arrival_date.to_fs(:long)
+    %div
+      %dt Checkout
+      %dd= @request.checkout_date.to_fs(:long)
+  %div
+    %dt Amount paid
+    %dd= number_to_currency(@request.fees_paid)
+  %div
+    %dt Receipts
+    %dd= render "receipts", submission: @request, receipt_path: method(:receipt_reimbursement_path)
+  - if @request.denied?
+    %div
+      %dt Denied on
+      %dd= @request.denied_on&.to_fs(:long) || "Not recorded"
+    %div
+      %dt Denial reason
+      %dd.denial-reason= @request.denial_reason.presence || "No reason was recorded for this request."
+- if @request.withdrawn?
+  %p.muted You withdrew this request. It is closed and won’t be paid.
+- elsif @request.pending? && !@request.member_editable?
+  %p.muted= @request.campsite_id? ? "This campsite has been added to a trip. Contact the trip coordinator for changes." : "Payment in progress. Editing is locked."
+- if @request.member_editable? || !dialog
+  = ui_actions(kind: :form, class: "reimbursement-detail-actions") do
+    - if @request.member_editable?
+      = ui_link "Edit", edit_reimbursement_path(@request), variant: :primary, data: { turbo_frame: ("reimbursement_detail" if dialog) }
+      = render "withdrawal", editing: false
+    - unless dialog
+      = ui_link "Back to reimbursements", reimbursements_path, variant: :secondary

@@ -337,6 +337,20 @@ class TripReadinessChecklistTest < ActiveSupport::TestCase
     assert_equal "Trip details email was sent to participants.", task.detail
   end
 
+  test "a denied registration is resolved without counting it as paid or removing its cost" do
+    trip = trips(:yosemite)
+    site = campsites(:yosemite_a)
+    trip.campsites.where.not(id: site.id).update_all(registration_fee_cents: 0)
+    site.update!(registration_fee: "84.25")
+    request = users(:sam).reimbursement_requests.create!(campground: campgrounds(:hidden_valley), campsite: site,
+      arrival_date: site.arrival_date, checkout_date: site.checkout_date, fees_paid: "84.25")
+    assert_not tasks_by_key(trip).fetch("all_campsites_reimbursed").source_complete?
+    request.update!(status: :denied, denial_reason: "Duplicate")
+    assert tasks_by_key(trip.reload).fetch("all_campsites_reimbursed").source_complete?
+    assert_not site.reload.registration_reimbursed?
+    assert_equal 8425, TripRevenueSummary.call(trip).campsite_registration_fee_cents
+  end
+
   test "post trip reimbursement check requires every reimbursable campsite to be reimbursed" do
     trip = trips(:yosemite)
     campsites(:yosemite_a).update!(

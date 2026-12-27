@@ -20,6 +20,7 @@ class CampsiteReimbursementAttempt < ApplicationRecord
   validates :method, inclusion: { in: METHODS.keys }
   validates :amount_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :completed_at, presence: true, if: :succeeded?
+  validates :paypal_recipient_type, exclusion: { in: %w[PAYPAL_ME] }, if: :automated?, on: :create
   validates :manual_sender, presence: true, on: :create, unless: :automated?
   validates :manual_reference, length: { maximum: 255 }
 
@@ -27,6 +28,18 @@ class CampsiteReimbursementAttempt < ApplicationRecord
 
   def automated?
     source == "paypal"
+  end
+
+  def club_expense?
+    expense_date.present?
+  end
+
+  def reimbursement_description
+    if club_expense?
+      "Club expense reimbursement for #{expense_description} on #{expense_date.to_fs(:long)}."
+    else
+      "Campsite reimbursement for #{trip_name}, #{site_label}."
+    end
   end
 
   def active?

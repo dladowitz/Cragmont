@@ -288,8 +288,136 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
   .user-detail-header .disabled-tooltip { position: static; }
   .user-detail-header .disabled-tooltip::after { left: 0; width: min(340px, 100%); box-sizing: border-box; }
 }
-.reimbursement-account, .reimbursement-request-group + .reimbursement-request-group { margin-top: 24px; }
+.reimbursement-request-group + .reimbursement-request-group { margin-top: 24px; }
+.reimbursement-account .payout-destination-value {
+  color: var(--text);
+  font-size: clamp(1.375rem, 2vw, 1.5rem);
+  font-weight: 400;
+  line-height: 1.3;
+}
+.reimbursement-account .payout-destination-value strong { font-weight: 700; }
+@media (max-width: 420px) {
+  .reimbursements-title { font-size: 10vw; }
+}
 .reimbursement-request-group > h2 { margin: 0 0 12px; }
+.reimbursement-request-heading { display: grid; gap: 6px; }
+.reimbursement-request-heading > :is(h2, p) { margin: 0; }
+.reimbursement-requests > tbody > tr > td > time,
+.campsite-review td[data-label="Reservation"] time { white-space: nowrap; }
+@media (min-width: 981px) and (max-width: 1200px) {
+  .reimbursement-requests > :is(thead, tbody) > tr > :is(th, td) { padding-inline: 6px; }
+  .admin-record-table.reimbursement-requests th.confirmation-heading { width: 10.5rem; }
+  .admin-record-table.reimbursement-requests:has(.finance-payable-action) th.confirmation-heading { width: 13.125rem; }
+}
+@media (max-width: 400px) {
+  body.admin-body table.admin-record-table.reimbursement-requests > tbody > tr > td[data-label] {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+}
+.reimbursement-request-group td[data-label="Expense"], .expense-description { overflow-wrap: anywhere; }
+.reimbursement-request-group .club-expense-summary { --description-lines: 4; }
+.reimbursement-requests .club-expense-summary { --description-lines: 3; }
+.club-expense-summary > div,
+.club-expense-summary > strong:only-child > .reimbursement-title,
+.reimbursement-requests .club-expense-summary > strong:only-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--description-lines);
+  line-clamp: var(--description-lines);
+  overflow: hidden;
+}
+@media (min-width: 761px) {
+  .reimbursement-request-group .club-expense-summary { max-width: 36ch; }
+}
+@media (min-width: 981px) {
+  .reimbursement-requests .club-expense-summary { max-width: 36ch; }
+}
+.reimbursement-request-group td:is([data-label="Submitted"], [data-label="Date"]) { white-space: nowrap; }
+.reimbursement-request-group .denial-reason-trigger {
+  max-width: fit-content;
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: .8125rem;
+}
+@media (max-width: 760px) {
+  .reimbursement-request-group .denial-reason-trigger { min-height: 44px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  body.profile-show-page .reimbursement-request-group .public-card-table { display: table; overflow: visible; }
+  .reimbursement-request-group :is(th, td) { padding-inline: 6px; }
+}
+.reimbursement-title { color: var(--accent-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.reimbursement-title:hover { text-decoration-thickness: 2px; }
+.signup-modal.reimbursement-dialog { max-width: 40rem; }
+.reimbursement-dialog > turbo-frame { display: block; }
+.reimbursement-dialog .signup-modal-content.payout-destination-panel {
+  grid-template-columns: minmax(0, 1fr);
+  max-height: calc(100dvh - 36px);
+  gap: 14px;
+  padding: clamp(16px, 3vw, 24px);
+  overscroll-behavior: contain;
+}
+.reimbursement-dialog .payout-destination-panel > .panel-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin: 0;
+}
+#reimbursement-dialog-title { font-size: clamp(1.25rem, 4vw, 1.6rem); overflow-wrap: anywhere; }
+.reimbursement-details { margin: 0; }
+#reimbursement-errors .form-errors:focus { outline: 2px solid var(--danger); outline-offset: 2px; }
+.admin-form + .reimbursement-withdrawal { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.reimbursement-dialog .admin-form + .reimbursement-withdrawal { margin-top: 0; }
+.reimbursement-detail-actions > .reimbursement-withdrawal { display: flex; }
+.reimbursement-detail-actions .reimbursement-withdrawal > button { width: 100%; }
+@media (max-width: 820px) {
+  .reimbursement-detail-actions.form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: stretch;
+  }
+  .reimbursement-detail-actions > :is(:only-child, :nth-child(3)) { grid-column: 1 / -1; }
+  .reimbursement-detail-actions > .reimbursement-withdrawal > button { padding-inline: 8px; white-space: normal; }
+}
+.withdrawal-dialog { max-width: 34rem; overflow-wrap: anywhere; }
+#withdrawal-description p { margin-top: 8px; }
+.saved-receipts { min-width: 0; padding: 0; margin: 0; border: 0; }
+.saved-receipts legend { padding: 0; font-weight: 700; }
+.saved-receipts p { margin: 4px 0 8px; }
+.saved-receipt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; }
+.saved-receipt + .saved-receipt { border-top: 1px solid var(--line); }
+.selected-receipts { margin: 0; padding: 0; list-style: none; }
+.selected-receipts > li { flex-wrap: nowrap; padding-block: 4px; }
+.selected-receipts span { min-width: 0; overflow-wrap: anywhere; }
+.selected-receipts .button { flex: none; min-height: 44px; padding: 8px 12px; }
+.saved-receipt a, .payout-destination-panel .saved-receipt .checkbox-field {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.reimbursement-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.reimbursement-choices > div { position: relative; }
+.reimbursement-choices .button { display: flex; align-items: center; gap: 10px; min-height: 60px; }
+.reimbursement-choices .button::before { content: ""; position: absolute; inset: 0; }
+.reimbursement-choices svg {
+  position: relative;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.reimbursement-account-warning + .reimbursement-choices { margin-top: 16px; }
+.reimbursement-choices p { margin: 6px 0 0; }
+.reimbursement-choices + a { display: inline-flex; align-items: center; min-height: 44px; }
 .profile-panel-header { align-items: flex-start; margin-bottom: 0; }
 .profile-panel-header > div:first-child { display: grid; gap: 8px; min-width: 0; }
 .profile-panel-header > div:first-child > :is(h1, h2, p) { margin: 0; }
@@ -602,6 +730,33 @@ textarea { min-height: 112px; }
 .details-list dd { min-width: 0; overflow-wrap: anywhere; }
 .admin-resource-link .resource-name { display: none; }
 .campground-website { min-width: 0; overflow-wrap: anywhere; }
+.campground-booking { min-height: 44px; margin-block: -9px; justify-self: start; cursor: pointer; }
+.campground-booking-detail { margin-top: 8px; }
+.campground-booking-detail input[type="checkbox"]:disabled {
+  appearance: none;
+  flex: 0 0 18px;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  border: 2px solid var(--accent-dark);
+  border-radius: 3px;
+  opacity: 1;
+}
+.campground-booking-detail input:checked { background: var(--accent-dark); }
+.campground-booking-detail input:checked::after {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 9px;
+  margin: 0 auto;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (forced-colors: active) {
+  .campground-booking-detail input[type="checkbox"]:disabled { appearance: auto; }
+  .campground-booking-detail input:checked::after { display: none; }
+}
 th { border-bottom-color: var(--text); color: var(--muted); font-size: .88rem; font-weight: 600; letter-spacing: .06em; }
 td { border-bottom-color: var(--line); }
 table { max-width: 100%; }
@@ -623,6 +778,14 @@ table { max-width: 100%; }
 .trip-status-filter { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .campsite-reimbursement-filter-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .campsite-reimbursement-filter-form > .form-field { flex: 0 1 280px; min-width: 0; margin: 0; }
+.request-status-form > .request-filter-field {
+  display: grid;
+  grid-template-columns: 280px auto;
+  gap: 6px 12px;
+  align-items: center;
+  flex-basis: auto;
+}
+.request-filter-field > label { grid-column: 1 / -1; }
 .request-status-links { display: none; }
 
 @media (max-width: 1280px) {
@@ -724,6 +887,19 @@ table { max-width: 100%; }
     text-decoration: none;
   }
   .request-status-links a[aria-current] { background: var(--accent); color: var(--panel); }
+  .request-filter-current {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-inline: 4px;
+    border-radius: var(--ui-radius);
+    background: var(--accent);
+    color: var(--panel);
+    font-size: .8125rem;
+  }
+  .request-filter-current > a { flex: none; }
   .request-status-links a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 1px; }
   .admin-header { flex-direction: row; align-items: center; min-height: 76px; gap: 10px; }
   .admin-brand { gap: 12px; justify-content: flex-start; min-width: 0; }
@@ -1017,11 +1193,28 @@ table { max-width: 100%; }
 .participant-emails-panel .button,
 .participant-email-copy-button { white-space: nowrap; }
 
-@media (max-width: 340px) {
-  .request-status-links { display: grid; grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 540px) {
+  .request-filter-current { flex-direction: column; gap: 0; padding-bottom: 4px; min-width: 0; }
+  .request-filter-current > a { padding-inline: 0; }
+  .request-filter-current > span { text-align: center; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 440px) {
+  body.profile-show-page .reimbursement-request-group .public-card-table > tbody > tr > td {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .request-status-links { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .request-status-links > * { grid-column: span 2; }
+  .request-status-links > :nth-last-child(-n+2) { grid-column: span 3; }
+  .campsite-review .request-status-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .campsite-review .request-status-links > :nth-child(n) { grid-column: auto; }
+  .campsite-review .request-status-links a { text-align: center; max-width: 100%; }
+  .reimbursement-withdrawal > .button { width: 100%; }
 }
 
 @media (max-width: 360px) {
+  .campsite-review td[data-label="Reservation"] time { font-size: .9rem; }
   .details-list > div,
   .date-pair div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .details-list dt, .date-pair dt { white-space: normal; }
@@ -1155,7 +1348,7 @@ table { max-width: 100%; }
 .payout-destination-panel { max-width: 40rem; }
 .payout-destination-panel .panel-header { display: grid; gap: 8px; }
 .payout-destination-panel .panel-header > :is(h1, p) { margin: 0; }
-.payout-destination-panel h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; }
+.payout-destination-panel h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
 .payout-wallet-options { display: grid; gap: 8px; min-width: 0; margin: 0; }
 .payout-wallet-options legend { margin-bottom: 6px; padding: 0; font-weight: 500; }
 .payout-wallet-options label {
@@ -1210,9 +1403,13 @@ table { max-width: 100%; }
 }
 .payout-wallet-options:not(:has(input[value="venmo"]:checked)) ~ .payout-venmo-recipient-type,
 .payout-wallet-options:not(:has(input[value="venmo"]:checked)) ~ .field .payout-venmo-hint,
+.payout-wallet-options:has(input[value="venmo"]:checked) ~ .field label:has(.payout-venmo-hint) .payout-destination-label,
+.payout-wallet-options:has(input[value="paypal"]:checked) ~ .field .payout-destination-label,
 .payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .payout-paypal-recipient-type,
 .payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .field .payout-paypal-hint,
 .payout-paypal-recipient-type:not(:has(option[value="PHONE"]:checked)) .payout-sandbox-warning { display: none; }
+.receipt-help { display: grid; gap: 8px; }
+.receipt-help > p { margin: 0; text-wrap: pretty; }
 .signup-modal-content.receipt-review {
   grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -1258,16 +1455,45 @@ table { max-width: 100%; }
   text-wrap: balance;
   line-height: 1.3;
 }
-.confirmation-stack > [data-controller="modal"] { margin-left: 0; min-width: 0; text-align: left; }
-.confirmation-stack > .disabled-tooltip { margin-left: 0; }
-.confirmation-stack > .disabled-tooltip::after {
-  top: auto;
-  bottom: calc(100% + 8px);
-  width: fit-content;
-  max-width: 100%;
-  box-sizing: border-box;
+@media (min-width: 1201px) {
+  .reimbursement-requests:has(.finance-payable-action) th.confirmation-heading { width: 18.75rem; }
+}
+@media (min-width: 981px) {
+  .reimbursement-requests .confirmation-stack:has(.finance-payable-action) { min-width: 11.25rem; }
+  .reimbursement-requests .confirmation-stack .button.secondary { max-width: 13.5rem; justify-self: center; }
 }
 .confirmation-stack small { color: var(--muted); }
+.reimbursement-requests .confirmation-actions .confirmation-stack .finance-payable-action {
+  font-size: 1.125rem;
+  min-height: 50px;
+  padding: 10px 15px;
+  overflow-wrap: normal;
+}
+.wallet-payment-action { position: relative; margin-top: 8px; }
+.wallet-payment-action .info-tooltip-box {
+  top: auto;
+  bottom: calc(100% + 8px);
+  width: min(26rem, 100%);
+  transform: translateX(-50%);
+}
+.wallet-payment-action .info-tooltip-box > span { display: inline; color: inherit; font: inherit; }
+.wallet-payment-action:is(:hover, :focus-within) .info-tooltip-box { opacity: 1; }
+@media (max-width: 980px), (hover: none), (pointer: coarse) {
+  .wallet-payment-action .info-tooltip-box {
+    display: block;
+    position: static;
+    transform: none;
+    width: auto;
+    opacity: 1;
+    padding: 4px 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 400;
+    text-align: center;
+  }
+}
 @media (max-width: 980px) {
   .confirmation-actions .confirmation-stack .admin-table-action-button { min-height: 44px; }
 }
@@ -1293,7 +1519,182 @@ table { max-width: 100%; }
   margin-bottom: 16px;
 }
 .confirmation-page > .panel-header > h2 { margin: 0; }
+.request-manual-reimbursement dialog { max-width: 42rem; overflow: hidden; }
+.request-manual-reimbursement .signup-modal-content {
+  text-align: left;
+  max-height: calc(100dvh - 36px);
+  gap: 14px;
+  overscroll-behavior: contain;
+}
+.request-manual-reimbursement .signup-modal-content h2 { margin-bottom: 6px; font-size: 1.5rem; }
+.request-manual-reimbursement .transaction-details-list > div { min-height: 0; }
+.manual-reimbursement-summary time { white-space: nowrap; }
+.manual-reimbursement-summary .requester-account dd { grid-column: -2 / -1; }
+.request-manual-reimbursement .admin-form { gap: 12px 16px; }
+.request-manual-reimbursement .admin-form select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+.reimbursement-sender-label { overflow-wrap: anywhere; }
+@media (min-width: 650px) {
+  .reimbursement-sender-label { display: none; }
+}
+@media (min-width: 650px) {
+  .request-manual-reimbursement .admin-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .request-manual-reimbursement .admin-form > :is(.form-field:has(textarea), .form-field:has(.reimbursement-sender-label), .form-actions) { grid-column: 1 / -1; }
+}
 .confirmation-page > p { margin: 0 0 20px; }
+.admin-expense-details { display: grid; gap: 16px; max-width: 48rem; min-width: 0; }
+.admin-expense-details .details-list dt, .requester-account dt { white-space: normal; }
+.campsite-review-actions.form-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+.campsite-review-actions > .button { white-space: normal; text-wrap: balance; }
+.requester-account dd { min-width: 0; }
+.requester-account strong { font-size: .875rem; }
+.finance-payment > dl:has(.requester-provider) {
+  --payment-row-height: 34px;
+  gap: 0;
+}
+.finance-payment > dl:has(.requester-provider) > div {
+  grid-template-columns: min(7.5rem, 34%) minmax(0, 1fr);
+  align-items: center;
+  row-gap: 2px;
+}
+.finance-payment > dl:has(.requester-provider) > div > dd:first-of-type {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-height: var(--payment-row-height);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+@media (max-width: 980px) {
+  .finance-payment > dl:has(.requester-provider) { --payment-row-height: 44px; }
+}
+@media (max-width: 500px) {
+  .finance-payment > dl:has(.requester-provider) > .requester-note { grid-template-columns: minmax(0, 1fr); }
+}
+.requester-note [data-reimbursement-copy-target=note] { min-width: 0; overflow-wrap: anywhere; }
+.requester-account .payout-destination-value { display: block; }
+[data-reimbursement-copy-target]:not([data-reimbursement-copy-target=feedback]) { user-select: all; }
+.details-list > .requester-account { row-gap: 6px; }
+.reimbursement-shortcuts { grid-column: 1 / -1; }
+.reimbursement-shortcuts small { display: block; margin-top: 4px; line-height: 1.4; }
+.reimbursement-shortcuts [role=status]:empty { margin-top: 0; }
+.details-list > .requester-amount { row-gap: 6px; }
+.admin-expense-details h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.admin-expense-details section, .finance-payment > * { min-width: 0; }
+.finance-payment { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+.finance-payment h3 { margin-bottom: 0; }
+.finance-payment > .reimbursement-details:has(.reimbursement-shortcuts) + .request-manual-reimbursement { margin-top: 8px; }
+.finance-secondary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.request-manual-reimbursement ~ .finance-secondary-actions:has(.denial-modal) { margin-top: 2.5rem; }
+.finance-secondary-actions > .button:disabled { max-width: 100%; white-space: normal; text-wrap: balance; }
+.finance-secondary-actions.expense-action-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: stretch;
+}
+.finance-secondary-actions.expense-action-pair > .button,
+.finance-secondary-actions.expense-action-pair > div > .button {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  white-space: normal;
+  text-wrap: balance;
+  padding-inline: 8px;
+}
+.admin-expense-details.finance-reservation { max-width: none; grid-template-columns: minmax(0, 1fr); }
+.finance-request-status + .finance-attribution { margin-top: 2rem; }
+.finance-reservation-receipts { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
+.finance-reservation-receipts .confirmation-evidence { position: static; display: block; }
+.finance-reservation-receipts .confirmation-receipts { max-height: min(75dvh, 60rem); }
+.finance-reservation-receipts .confirmation-evidence p { margin: 0; }
+@media (min-width: 761px) {
+  .admin-expense-details.finance-reservation { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .finance-reservation .finance-payment { border-top: 0; padding-top: 0; border-left: 1px solid var(--line); padding-left: 24px; }
+}
+.finance-payment > .button, .finance-payment > div:not(.finance-secondary-actions) > .button, .reimbursement-shortcuts .button {
+  width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  text-wrap: balance;
+}
+.wallet-payment-action .button { min-height: 48px; }
+.finance-payment .wallet-payment-action .button { min-height: 72px; }
+.finance-payment > div.request-manual-reimbursement > .button { min-height: 66px; }
+.campsite-reimbursement-table .status.danger-status { white-space: normal; max-width: 100%; }
+.campsite-reimbursement-table td[data-label="Status"] time { display: block; white-space: nowrap; }
+.campsite-reimbursement-status > .finance-payment .wallet-payment-action { margin-top: 0; }
+.campsite-reimbursement-status > .finance-payment .wallet-payment-action .button,
+.campsite-reimbursement-status > .finance-payment > div.request-manual-reimbursement > .button {
+  min-height: 54px;
+  padding: 6px 10px;
+  font-size: .9375rem;
+  line-height: 1.25;
+}
+.campsite-reimbursement-status > .finance-payment > div.request-manual-reimbursement > .button { min-height: 50px; }
+.campsite-reimbursement-status > .finance-payment:has(.wallet-payment-action) > .request-manual-reimbursement { margin-top: 8px; }
+.campsite-reimbursement-status > .finance-payment {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 981px) {
+  .campsite-reimbursement-table .wallet-payment-action .info-tooltip-box.below-action { top: calc(100% + 8px); bottom: auto; }
+  .campsite-reimbursement-trip .table-wrapper:has(.wallet-payment-action) { overflow: visible; }
+  .campsite-reimbursement-table:has(.finance-payment) :is(th, td):nth-child(1) { width: 18%; }
+  .campsite-reimbursement-table:has(.finance-payment) :is(th, td):nth-child(2) { width: 10%; }
+  .campsite-reimbursement-table:has(.finance-payment) :is(th, td):nth-child(3) { width: 16%; }
+  .campsite-reimbursement-table:has(.finance-payment) :is(th, td):nth-child(4) { width: 11%; }
+  .campsite-reimbursement-table:has(.finance-payment) :is(th, td):nth-child(5) { width: 31%; }
+  .campsite-reimbursement-table:has(.finance-payment) :is(th, td):nth-child(6) { width: 14%; }
+  .campsite-reimbursement-table:has(.finance-payment) :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 980px) {
+  body.admin-body table.campsite-reimbursement-table > tbody > tr > td:has(.finance-payment) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .campsite-reimbursement-status:has(.finance-payment) { align-items: stretch; gap: 8px; }
+}
+.admin-expense-details .denial-reason { white-space: pre-wrap; }
+@media (max-width: 760px) {
+  .confirmation-layout:has(> .admin-expense-details) .confirmation-evidence { order: 1; }
+}
+.reimbursement-copy-value { display: flex; align-items: center; gap: 6px; }
+.reimbursement-copy-value .button.reimbursement-copy-icon {
+  flex: none;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-color: transparent;
+}
+.reimbursement-copy-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 980px) {
+  .reimbursement-copy-value .button.reimbursement-copy-icon { width: 44px; min-height: 44px; }
+}
+.expense-receipts { display: grid; gap: 16px; min-width: 0; }
+.expense-receipts figure { margin: 0; min-width: 0; }
+.expense-receipts figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.expense-receipts a { font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
+.expense-receipts iframe {
+  display: block;
+  width: 100%;
+  height: clamp(22rem, 75dvh, 60rem);
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+}
+@media (min-width: 981px) {
+  .expense-receipts + .admin-expense-details { position: sticky; top: 8px; }
+}
+@media (max-width: 980px) {
+  .confirmation-layout:has(> .expense-receipts) { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .expense-receipts { order: 1; }
+  .expense-receipts a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .confirmation-admins {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
@@ -1310,6 +1711,28 @@ table { max-width: 100%; }
   grid-template-columns: minmax(0, 1fr) minmax(340px, 38%);
   align-items: start;
   gap: 24px;
+}
+.trip-assignment-options { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.trip-assignment-options select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.trip-assignment-options .button { flex: none; white-space: normal; }
+@media (max-width: 760px) {
+  .trip-assignment-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; text-align: center; }
+}
+.trip-assignment-receipts + .admin-form { margin-top: 28px; }
+.campsite-review-denial { margin-top: 72px; }
+.campsite-review-denial > div > button { width: 100%; }
+.campsite-review-fields > .admin-form { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.campsite-review-layout .admin-form select { text-overflow: ellipsis; padding-inline: 10px 32px; }
+@media (min-width: 981px) {
+  .confirmation-layout.campsite-review-layout {
+    grid-template-columns: minmax(0, 1fr) max(16.25rem, 26%);
+    gap: 16px;
+  }
+}
+@media (max-width: 980px) {
+  .confirmation-layout.campsite-review-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .campsite-review-layout .confirmation-evidence { position: static; max-height: none; }
+  .campsite-review-layout .confirmation-receipts { max-height: 40dvh; padding-block: 6px; }
 }
 .confirmation-evidence {
   position: sticky;
@@ -1341,13 +1764,27 @@ table { max-width: 100%; }
 }
 .receipt-review-details .muted { display: block; font-size: .875rem; font-weight: 600; }
 .receipt-review-details strong { display: block; font-size: 1rem; font-weight: 600; }
+.trip-reservation-header { margin-bottom: 12px; }
+.trip-reservation-header h2, .trip-reservation p { margin: 0; }
+.trip-reservation { gap: 12px; }
+.trip-reservation .receipt-review-details { max-height: none; }
+.trip-reservation-fields { display: grid; gap: 12px; align-items: end; }
+.trip-reservation-fields label { text-wrap: balance; }
+.trip-reservation-fields .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+@media (min-width: 981px) {
+  .trip-reservation-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trip-reservation-fields:has(#campsite_site_number) { grid-template-columns: 1fr 2fr 2fr; }
+}
 .receipt-review-image { overflow: auto; overscroll-behavior: contain; }
 .receipt-review-image img { display: block; margin: auto; max-height: none; }
 @media (max-width: 760px) {
   .receipt-review-details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 
-.reimbursement-account-warning,
 .payout-sandbox-warning {
   margin: 0;
   padding: 8px 12px;
@@ -1753,3 +2190,18 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .waiver-current > div:first-child { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
 .waiver-current h3 { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 1.4rem; }
 .waiver-current p { margin: 6px 0 0; }
+
+.reimbursement-notifications .panel-header h2 {
+  text-wrap: balance;
+  margin-bottom: 0;
+  font-size: clamp(1rem, 5vw, 1.625rem);
+  line-height: 1.2;
+}
+.reimbursement-notifications .admin-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 42rem; }
+.reimbursement-notifications fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
+.reimbursement-notifications legend { padding: 0; margin-bottom: 18px; font-weight: 400; }
+.reimbursement-notifications .checkbox-field > span { font-weight: 400; }
+.reimbursement-notifications .checkbox-field strong { font-weight: 700; }
+.reimbursement-notifications fieldset p { margin: 4px 0 8px; }
+.reimbursement-notifications .checkbox-field { display: flex; min-height: 44px; overflow-wrap: anywhere; }
+.reimbursement-notifications .checkbox-field input { flex: none; }

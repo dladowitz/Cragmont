@@ -1,0 +1,25 @@
+- content_for :title, "Request reimbursement"
+- content_for :body_class, "profile-edit-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel(class: "payout-destination-panel") do
+    .panel-header
+      %h1 What did you pay for?
+    = render "account_warning"
+    .reimbursement-choices
+      %div
+        = ui_link new_reimbursement_path(request_type: "campsite_registration"), variant: :secondary, aria: { describedby: "campsite-help" } do
+          %svg.campfire{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
+            %path{d: "M15 2c1 5-5 7-4 11-2-1-2-3-2-3-4 6 0 11 7 11s11-7 6-13c0 2-1 3-2 4 1-4-2-8-5-10Z"}
+            %path{d: "M13 20c-1-3 2-4 3-7 0 0 4 4 3 7M4 25l23 5 1-3-23-5ZM4 27l-1 3 9-2M20 24l8-2 1 3-5 1"}
+          %span Campsite registration
+        %p.muted#campsite-help A campsite you reserved for a Cragmont trip.
+      %div
+        = ui_link new_reimbursement_path(request_type: "club_expense"), variant: :secondary, aria: { describedby: "expense-help" } do
+          %svg.dining{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
+            %path{d: "M5 3v8c0 2 1 4 3 4v13a2 2 0 0 0 4 0V15c2 0 3-2 3-4V3M10 3v8M5 11h10"}
+            %path{d: "M26 3c-5 3-6 8-6 15h3v10a2 2 0 0 0 4 0V3Z"}
+          %span Other club expense
+        %p.muted#expense-help Social events, food, firewood, and other things.
+    = link_to "Cancel", reimbursements_path
+%p.background-image-caption Castle Valley, UT. Castleton Tower.

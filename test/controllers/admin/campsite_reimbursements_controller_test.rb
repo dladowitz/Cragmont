@@ -68,23 +68,23 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
     assert_select "th[scope=col]", text: "Reserved by", count: 2
     assert_select "td[data-label='Reserved by']", text: campsites(:yosemite_a).registered_by.full_name
     assert_select "th", text: "Fees paid", count: 2
-    assert_select "th", text: "Reimbursed", count: 2
-    assert_select "th", text: "Reimbursed On", count: 2
+    assert_select "th", text: "Actions", count: 2
+    assert_select "th", text: "Status", count: 2
     assert_select "#campsite-reimbursement-#{campsites(:yosemite_a).id}" do
       assert_select "td", text: "Upper Pines"
       assert_select "td", text: "A12"
       assert_select "td", text: "Alex Rivera"
       assert_select "td", text: "$84.25"
-      assert_select "td[data-label='Reimbursed'] span", text: "Not Reimbursed"
-      assert_select "td", text: "—"
+      assert_select "td[data-label='Status'] .status.danger-status", text: "Not reimbursed"
+      assert_select "td[data-label='Status'] time", count: 0
     end
     assert_select "#campsite-reimbursement-#{campsites(:yosemite_b).id}" do
       assert_select "td", text: "None"
       assert_select "td", text: "$0.00"
     end
     assert_select "#campsite-reimbursement-#{campsites(:jtree_a).id}" do
-      assert_select "td[data-label='Reimbursed']", text: /Reimbursed - Manually Sent\s+· Venmo/
-      assert_select "td", text: "Aug 18, 2026"
+      assert_select "td[data-label='Actions']", text: /Manually sent · Venmo/
+      assert_select "td[data-label='Status']", text: /Reimbursed\s+8\/18\/26/
     end
     assert_select "#campsite-reimbursement-trip-#{trips(:jtree).id} h3", text: "Joshua Tree Winter"
     assert_select "#campsite-reimbursement-trip-#{trips(:jtree).id}", text: /Archived/
@@ -183,8 +183,6 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
       assert_response :success
       assert_select ".admin-nav a[href=?]", admin_campsite_reimbursements_path, count: 0
       assert_select ".admin-nav summary", text: "Finances", count: 0
-      get admin_finances_path
-      assert_redirected_to root_path
       get admin_campsite_reimbursements_path
       assert_redirected_to root_path
       get admin_campsite_reimbursements_path(format: :csv), params: { filters: "1", reimbursement_status: [ "all" ] }
@@ -221,8 +219,64 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
     assert_equal "text/csv", response.media_type
   end
 
+  test "campsite recording shows the saved provider and only current admins in role order" do
+    site = campsites(:yosemite_a)
+    member = users(:sam)
+    site.update!(registered_by: member)
+    combined = User.create!(first_name: "Zoe", last_name: "Finance", password: "password",
+      roles: [ roles(:finance_admin), roles(:platform_admin), roles(:trip_admin) ])
+    payer = User.create!(first_name: "Amy", last_name: "Trip", password: "password", roles: [ roles(:trip_admin) ])
+    field = "#campsite-reimbursement-#{site.id} .request-manual-reimbursement"
+    get admin_campsite_reimbursements_path
+    assert_select "#{field} select[name='campsite[registration_reimbursement_method]'] option[selected][value]:not([value=''])", count: 0
+    destination = member.create_payout_destination!(wallet: "venmo", identifier: "test-wallet", confirmed_at: Time.current)
+    %w[venmo paypal].each do |method|
+      destination.update!(wallet: "paypal", paypal_recipient_type: "PAYPAL_ME", identifier: "TestWallet") if method == "paypal"
+      get admin_campsite_reimbursements_path
+      assert_select field do
+        assert_equal [ "Reserved by", "Campsite", "Dates", "Amount", "Recorded by" ], css_select("#{field} dt").map(&:text)
+        assert_select "dd", text: member.full_name
+        assert_select "dd", text: "$84.25"
+        assert_select "dd", text: "#{users(:alex).full_name} (you)"
+        assert_select ".wallet-payment-action, .requester-account, .reimbursement-copy-icon", count: 0
+        assert_select "select[name='campsite[registration_reimbursement_method]'] option[selected][value=?]", method
+        options = css_select("select[name='campsite[registration_reimbursed_by_id]'] option").drop(1)
+        assert_equal [ combined.id, users(:alex).id, payer.id ], options.map { |option| option["value"].to_i }
+        assert_equal "Zoe Finance (Finance Admin, Super Admin, Trip Admin)", options.first.text
+        assert_equal "Amy Trip (Trip Admin)", options.last.text
+      end
+    end
+  end
+
+  test "direct recording rejects removed roles, changed campsites, missing versions and repeat submissions" do
+    site = campsites(:yosemite_a)
+    path = record_registration_reimbursement_admin_trip_campsite_path(site.trip, site)
+    payer = assign_role(users(:sam), :trip_admin)
+    fields = { manual_version: site.manual_reimbursement_version, campsite: { registration_reimbursed_by_id: payer.id,
+      registration_reimbursed_at: Date.current.iso8601, registration_reimbursement_method: "check" } }
+    assert_no_difference "CampsiteReimbursementAttempt.count" do
+      payer.roles.clear
+      patch path, params: fields
+      assert_match(/current admin/, flash[:alert])
+      assign_role(payer, :trip_admin)
+      patch path, params: fields.except(:manual_version)
+      assert_match(/changed/, flash[:alert])
+      site.update!(registration_fee: "92")
+      patch path, params: fields
+      assert_match(/changed/, flash[:alert])
+    end
+    fields[:manual_version] = site.reload.manual_reimbursement_version
+    assert_difference "CampsiteReimbursementAttempt.count", 1 do
+      2.times { patch path, params: fields }
+    end
+    assert_equal payer, site.reload.reimbursement_attempt.manual_sender
+    assert_equal users(:alex), site.reimbursement_attempt.initiated_by
+  end
+
   test "records reimbursement and returns to the preserved index filter" do
+    assign_role(users(:sam), :trip_admin)
     patch record_registration_reimbursement_admin_trip_campsite_url(trips(:yosemite), campsites(:yosemite_a)), params: {
+      manual_version: campsites(:yosemite_a).reload.manual_reimbursement_version,
       return_to: "campsite_reimbursements",
       filters: "1",
       reimbursement_status: %w[unreimbursed reimbursed],
@@ -245,7 +299,9 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
   end
 
   test "invalid reimbursement returns to the index with an error" do
+    assign_role(users(:sam), :trip_admin)
     patch record_registration_reimbursement_admin_trip_campsite_url(trips(:yosemite), campsites(:yosemite_a)), params: {
+      manual_version: campsites(:yosemite_a).reload.manual_reimbursement_version,
       return_to: "campsite_reimbursements",
       reimbursement_status: [ "all" ],
       campsite: {

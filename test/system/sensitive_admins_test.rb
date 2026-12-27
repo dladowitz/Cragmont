@@ -12,7 +12,7 @@ class SensitiveAdminsTest < ApplicationSystemTestCase
       assert_selector "h2 + p", exact_text: "You may lose access to this page."
       assert_text "Technical Admin role"
       assert_text "lose access to many admin tools"
-      assert_text "individual payment settings"
+      assert_text "view club payment settings"
       click_button "Cancel"
     end
     assert actor.reload.technical_admin?

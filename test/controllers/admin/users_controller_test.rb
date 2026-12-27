@@ -99,6 +99,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "user details show signed up trips with transactions" do
+    assign_role(users(:alex), :finance_admin)
     user = users(:sam)
     signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: user)
     signup.payments.create!(

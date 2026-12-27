@@ -1,7 +1,7 @@
 - new_trip_title = @trip_type_choice_required ? "New trip" : "New #{@trip.trip_type_label.downcase}"
 = render "admin/shared/header", title: new_trip_title
 = ui_panel do
-  .panel-header
+  .panel-header{class: ("trip-reservation-header" if @submission)}
     %div
       %h2= new_trip_title
   - if @trip_type_choice_required

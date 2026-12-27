@@ -1,0 +1,63 @@
+- title = @submission.review_label
+= render "admin/shared/header", title: title
+= ui_panel(class: "confirmation-page", data: { controller: "request-review" }) do
+  .panel-header
+    %h2= title
+  - if @reviewable
+    %p
+      Compare each field with the reservation and receipts. Correct any discrepancies and check each field as you verify it.
+      - if @awaiting_confirmation
+        Saving all seven checks sends the request to Finance for reimbursement. No money is sent.
+    - if @submission.paid?
+      %p.muted This request was already paid. Corrections leave the original payment unchanged.
+  - else
+    %p.muted This reservation is temporarily locked. You can still view the details.
+  = render "admin/shared/errors", record: @submission unless @show_denial
+  .confirmation-layout.campsite-review-layout
+    = render "admin/reimbursement_requests/evidence", receipt_path: method(:receipt_admin_campsite_review_path)
+    .campsite-review-fields
+      = form_with model: @submission, url: admin_campsite_review_path(@submission, @filters), class: "admin-form", data: { controller: "reimbursement" } do |form|
+        = hidden_field_tag :version, @version
+        %strong{role: "status", data: { request_review_target: "status" }}= @submission.confirmed? ? "All fields confirmed" : "#{@submission.confirmed_fields.size} of #{@submission.review_fields.size} confirmed"
+        - labels = { "user" => "Requested by", "campground" => "Campground", "campsite_number" => "Campsite #", "arrival_date" => "Arrival", "checkout_date" => "Checkout",
+                     "registration_number" => "Registration #", "fees_paid" => "Fees paid" }
+        - @submission.review_fields.each do |field|
+          - label = labels.fetch(field)
+          .confirmation-row
+            = hidden_field_tag "review_changes[#{field}]", "0", id: nil, disabled: !@reviewable
+            = check_box_tag "review_changes[#{field}]", "1", @submission.confirmed_fields.include?(field), id: "confirm_#{field}", disabled: !@reviewable, aria: { label: "Confirm #{label}" }, data: { request_review_target: "field", action: "change->request-review#progress" }
+            .field{data: { action: "input->request-review#progress change->request-review#progress" }}
+              - case field
+              - when "user"
+                %strong= label
+                %span= @submission.user.full_name
+              - when "campground"
+                = required_label form, :campground_id, label
+                - options = @campgrounds.map { |camp| ["#{camp.name} — #{camp.location}", camp.id, { data: { confirmation_required: camp.recreation_gov? } }] }
+                = form.select :campground_id, options, {}, required: true, disabled: !@reviewable, data: { reimbursement_target: "campground", action: "change->reimbursement#refresh" }
+              - when "arrival_date", "checkout_date"
+                = required_label form, field, label
+                = form.date_field field, required: true, disabled: !@reviewable
+              - when "fees_paid"
+                = required_label form, field, label
+                .currency-field
+                  %span $
+                  - amount = @submission.errors[:fees_paid].any? ? @submission.fees_paid_before_type_cast : number_with_precision(@submission.fees_paid, precision: 2, delimiter: "")
+                  = form.number_field field, value: amount, min: "0.01", step: "0.01", inputmode: "decimal", required: true, disabled: !@reviewable, data: { action: "blur->request-review#formatFee" }
+              - else
+                = form.label field do
+                  = label
+                  %span{hidden: !@submission.confirmation_required?, data: { reimbursement_target: "marker" }}= required_marker
+                = form.text_field field, disabled: !@reviewable, placeholder: "Not provided", required: @submission.confirmation_required?, data: { reimbursement_target: "conditional" }
+        = ui_actions(kind: :form, class: "campsite-review-actions") do
+          - if @reviewable
+            - if @awaiting_confirmation
+              - complete = "Save and send to finance for reimbursement"
+              - partial = "Save progress"
+              = ui_button @submission.confirmed? ? complete : partial, type: "submit", variant: :primary, data: { request_review_target: "save", complete: complete, partial: partial }
+            - else
+              = ui_submit form, "Save changes", variant: :primary
+          = ui_link "Cancel", admin_campsite_reviews_path(@filters), variant: :secondary
+      - if policy(@submission).deny_reservation?
+        .campsite-review-denial
+          = render "admin/reimbursement_requests/denial", label: "Deny reimbursement", denial_path: deny_admin_campsite_review_path(@submission, @filters)

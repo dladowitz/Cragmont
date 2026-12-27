@@ -1,4 +1,5 @@
 - show_source = local_assigns.fetch(:show_source, true)
+- show_provider = local_assigns.fetch(:show_provider, true)
 - show_remaining_refundable = local_assigns.fetch(:show_remaining_refundable, true)
 - show_waived_reason = local_assigns.fetch(:show_waived_reason, true)
 - show_trip = local_assigns.fetch(:show_trip, false)
@@ -30,7 +31,7 @@
           %div
             %dt Paid at
             %dd= PacificTime.timestamp(payment.paid_at, :short) || "None"
-          - if payment.paypal_source?
+          - if show_provider && payment.paypal_source?
             %div
               %dt PayPal item description
               %dd= payment.paypal_item_description.presence || "Not recorded"
@@ -51,9 +52,10 @@
           %div
             %dt Updated at
             %dd= PacificTime.timestamp(payment.updated_at, :short)
-          %div
-            %dt Note
-            %dd= payment.note.presence || "None"
+          - if show_provider
+            %div
+              %dt Note
+              %dd= payment.note.presence || "None"
         %dl.details-list.transaction-details-list
           %div
             %dt Amount
@@ -65,7 +67,7 @@
             %div
               %dt Remaining refundable
               %dd= format_cents(payment.remaining_refundable_amount_cents)
-          - if show_source
+          - if show_provider && show_source
             %div
               %dt Source
               %dd
@@ -74,7 +76,7 @@
                   = link_to payment.provider_label, stripe_payment_url, target: "_blank", rel: "noopener"
                 - else
                   = payment.provider_label
-          - if payment.online?
+          - if show_provider && payment.online?
             %div
               %dt= "#{payment.provider_label} processing fee"
               %dd= payment.processing_fee_cents.nil? ? "Not available yet" : format_cents(-payment.processing_fee_cents)

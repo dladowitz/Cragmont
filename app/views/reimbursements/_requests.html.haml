@@ -6,36 +6,38 @@
     %table.public-card-table{aria: { label: "#{status.humanize} reimbursement requests" }}
       %thead
         %tr
-          %th Submitted
-          %th Campground
-          %th Arrival
-          %th Checkout
-          %th Registration #
-          %th Fees paid
-          %th Receipts
+          %th Expense
+          %th Date
+          %th Amount paid
+          %th Attachments
           - if status == "denied"
             %th Denial reason
+          %th Submitted
       %tbody
         - submissions.each do |submission|
           %tr
-            %td{data: { label: "Submitted" }}= PacificTime.date(submission.created_at).to_fs(:long)
-            %td{data: { label: "Campground" }}
-              %div
-                %strong= submission.campground.name
-                .muted= submission.campground.location
-                - if submission.campsite_number.present?
+            %td{data: { label: "Expense" }}
+              %div{class: ("club-expense-summary" if submission.club_expense?)}
+                %strong= link_to submission.paid_to.presence || submission.expense_label, reimbursement_path(submission), class: "reimbursement-title", aria: { haspopup: "dialog" }, data: { turbo_frame: "reimbursement_detail", action: "reimbursement-dialog#remember" }
+                - if submission.club_expense? && submission.paid_to.present?
+                  %div= submission.description
+                - elsif submission.campsite_number.present?
                   %div= "Campsite ##{submission.campsite_number}"
-            %td{data: { label: "Arrival" }}= submission.arrival_date.to_fs(:long)
-            %td{data: { label: "Checkout" }}= submission.checkout_date.to_fs(:long)
-            %td{data: { label: "Registration #" }}= submission.registration_number.presence || "—"
-            %td{data: { label: "Fees paid" }}= number_to_currency(submission.fees_paid)
-            %td{data: { label: "Receipts" }}
-              = render "reimbursements/receipts", submission: submission, receipt_path: method(:receipt_reimbursement_path)
+            %td{data: { label: "Date" }}
+              - if submission.club_expense?
+                = reimbursement_history_date(submission.expense_date)
+              - else
+                %div
+                  %div= "Arrival · #{reimbursement_history_date(submission.arrival_date)}"
+                  %div= "Checkout · #{reimbursement_history_date(submission.checkout_date)}"
+            %td{data: { label: "Amount paid" }}= number_to_currency(submission.fees_paid)
+            %td{data: { label: "Attachments" }}
+              = render "reimbursements/receipts", submission: submission, receipt_path: method(:receipt_reimbursement_path), history: true
             - if submission.denied?
               %td{data: { label: "Denial reason" }}
                 %div{data: { controller: "modal" }}
                   - title_id = dom_id(submission, :denial_title)
-                  = ui_button "Show Denial Reason", type: "button", variant: :secondary, aria: { haspopup: "dialog" }, data: { action: "modal#open" }
+                  = ui_button "Reason", type: "button", variant: :secondary, class: "denial-reason-trigger", aria: { haspopup: "dialog" }, data: { action: "modal#open" }
                   %dialog.confirmation-modal.denial-modal{aria: { labelledby: title_id }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
                     .confirmation-modal-content
                       %h2{id: title_id} Denial Reason
@@ -46,3 +48,6 @@
                       %p.denial-reason= submission.denial_reason.presence || "No reason was recorded for this request."
                       = ui_actions(kind: :form) do
                         = ui_button "Close", type: "button", variant: :secondary, data: { action: "modal#close" }
+            %td{data: { label: "Submitted" }}
+              - submitted_on = PacificTime.date(submission.created_at)
+              %time{datetime: submitted_on.iso8601}= reimbursement_history_date(submitted_on)

@@ -6,7 +6,7 @@ class PaymentProvidersTest < ApplicationSystemTestCase
 
   RECONCILIATION_NOTE = "one shared reconciliation job that checks pending orders and refunds every 2½ minutes."
 
-  test "technical admins see club and individual providers as read only" do
+  test "technical admins see only the club provider as read only" do
     users(:sam).roles = [ roles(:technical_admin) ]
     log_in_as users(:sam)
     [ 360, 760, 1440 ].each do |width|
@@ -15,10 +15,8 @@ class PaymentProvidersTest < ApplicationSystemTestCase
       assert_text "Club default: Stripe"
       assert_no_button "Save payment settings"
       assert_no_button "Save processing fees"
-      click_link "Individual payment settings"
-      find("#user_id option[value='#{users(:alex).id}']", visible: :all).select_option
-      click_button "View settings"
-      assert_text "Payment provider: Use club default (Stripe)"
+      assert_no_link "Individual payment settings", visible: :all
+      assert_no_selector "#user_id", visible: :all
       assert_no_selector "input[name=payment_provider]"
       assert_no_button "Save payment settings"
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")

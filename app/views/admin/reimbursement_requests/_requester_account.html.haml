@@ -1,0 +1,30 @@
+- manual = local_assigns.fetch(:manual, false)
+- destination = @payment_destination
+- wallet = PayoutDestination::WALLETS.fetch(destination.wallet) if destination
+- type = PayoutDestination::RECIPIENT_TYPES.fetch(destination.wallet)[destination.recipient_type] if destination
+- if destination && !manual
+  .requester-provider
+    %dt Provider
+    %dd.requester-wallet= wallet
+.requester-account
+  - if manual || !destination
+    %dt{class: ("visually-hidden" if manual)} Reimbursement account
+  - else
+    %dt= { "USER_HANDLE" => "Handle", "PAYPAL_ME" => "PayPal.Me handle", "PHONE" => "Phone", "EMAIL" => "Email" }.fetch(destination.recipient_type, "Recipient")
+  %dd
+    - if destination
+      - if manual
+        - handle = destination.wallet == "venmo" && destination.recipient_type == "USER_HANDLE"
+        %strong= handle ? wallet : [wallet, type].compact.join(" · ")
+      - unless destination.confirmed_at
+        = ui_badge "Unconfirmed", tone: :warning
+      %span.reimbursement-copy-value
+        %span.payout-destination-value{data: { reimbursement_copy_target: "recipient" }}= destination.identifier_for_payout
+        - if @copy_amount
+          = render "admin/reimbursement_requests/copy_icon", field: "recipient"
+      - if !destination.confirmed_at || !type
+        %small Verify this account with the requester before paying.
+      - elsif submission.paid?
+        %small The account used for the payment may have been different.
+    - else
+      No reimbursement account set up.

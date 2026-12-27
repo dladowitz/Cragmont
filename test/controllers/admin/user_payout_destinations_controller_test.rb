@@ -30,7 +30,8 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
 
     get edit_admin_user_payout_destination_url(@member)
     assert_response :success
-    assert_select "input[type=text][value='old-wallet@example.test']"
+    assert_select "input[type=text][value='old-wallet@example.test']", count: 0
+    assert_select ".payout-paypal-hint", text: /saved PayPal account is unchanged/
     assert_select "select[name='payout_destination[paypal_recipient_type]'] option[value=PAYPAL_ID]", count: 0
 
     campsite = campsites(:yosemite_a)
@@ -41,11 +42,11 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       attempt = payment.queue!(token)
       assert_enqueued_emails 1 do
         patch admin_user_payout_destination_url(@member), params: { payout_destination: {
-          wallet: "paypal", paypal_recipient_type: "PHONE", identifier: " (415) 555-0123 ", confirmed_at: Time.current, user_id: @finance.id
+          wallet: "paypal", paypal_recipient_type: "PAYPAL_ME", identifier: " Climber42 ", confirmed_at: Time.current, user_id: @finance.id
         } }
       end
       assert_redirected_to admin_user_url(@member)
-      assert_equal [ "PHONE", "+14155550123" ], [ destination.reload.recipient_type, destination.identifier ]
+      assert_equal [ "PAYPAL_ME", "Climber42" ], [ destination.reload.recipient_type, destination.identifier ]
       assert_in_delta Time.current.to_f, destination.confirmed_at.to_f, 5
       assert_nil @finance.payout_destination
       assert_equal "old-wallet@example.test", attempt.reload.destination_identifier
@@ -55,7 +56,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       other_campsite = campsites(:yosemite_b)
       other_campsite.update!(registered_by: @member, registration_fee: "90")
       other_payment = CampsiteReimbursementPayment.new(other_campsite, @finance)
-      assert_equal destination, other_payment.review.first
+      assert_raises(CampsiteReimbursementPayment::Unavailable) { other_payment.review }
 
       destination.update!(paypal_recipient_type: "EMAIL", identifier: "later-wallet@example.test")
       deliver_enqueued_emails
@@ -63,14 +64,14 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       assert_equal [ @member.email ], notification.to
       assert_equal "Your Cragmont payout information was updated", notification.subject
       text = notification.text_part.body.decoded
-      assert_includes text, "PayPal: +14155550123"
+      assert_includes text, "PayPal: Climber42"
       assert_includes text, "Before: PayPal: old-wallet@example.test (Email address)"
-      assert_includes text, "After: PayPal: +14155550123 (Phone number)"
+      assert_includes text, "After: PayPal: Climber42 (PayPal.Me handle)"
       assert_includes text, edit_profile_payout_destination_path
       refute_includes text, "later-wallet@example.test"
       html = Nokogiri::HTML(notification.html_part.body.decoded)
       assert_includes html.css(".email-header").text, "Cragmont"
-      assert_includes html.css(".email-body").text, "+14155550123"
+      assert_includes html.css(".email-body").text, "Climber42"
       refute_includes html.css(".email-body").text, "later-wallet@example.test"
       assert_equal "Edit reimbursement account", html.at_css("a[href$='#{edit_profile_payout_destination_path}']").text
     end
@@ -79,6 +80,12 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
   test "super admins can add an account and unchanged or invalid edits keep consent" do
     users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
+    get edit_admin_user_payout_destination_url(@member)
+    assert_select "select#payout_destination_venmo_recipient_type" do
+      assert_select "option[value=USER_HANDLE]", text: "Handle"
+      assert_select "option[value=EMAIL]", text: "Email address"
+      assert_select "option[value=PHONE]", text: "US mobile number"
+    end
     patch admin_user_payout_destination_url(@member), params: {
       payout_destination: { wallet: "venmo", venmo_recipient_type: "EMAIL", identifier: "new-wallet@example.test" }
     }

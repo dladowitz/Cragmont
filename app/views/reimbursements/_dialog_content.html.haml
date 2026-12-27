@@ -1,0 +1,9 @@
+.signup-modal-content.payout-destination-panel{data: { reimbursement_dialog_target: "content", action: "submit->reimbursement-dialog#submit turbo:submit-end->reimbursement-dialog#finish" }}
+  .panel-header
+    %h2#reimbursement-dialog-title{tabindex: -1}= editing ? reimbursement_edit_title(@request) : "Reimbursement details"
+    = ui_button "Close", type: "button", variant: :secondary, data: { action: "reimbursement-dialog#close" }
+  - if editing
+    %p.muted Changing details or receipts sends this request back for review.
+    = render "form", dialog: true
+  - else
+    = render "details", dialog: true

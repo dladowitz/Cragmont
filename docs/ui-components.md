@@ -44,6 +44,7 @@ Styles load in this order: tokens, structure, application, components, editorial
 | Component | Supported options |
 | --- | --- |
 | `ui_badge` | `tone:` neutral, success, warning, danger, draft, archived, open, replied, resolved, day_trip, gym_outing, external_class; `pill:` for existing status-pill layout |
+| `ui_warning` | `heading:` for the main message, with a block for the explanation and an optional link |
 | Buttons | `variant:` primary, secondary, outline, danger, danger_secondary |
 | `ui_panel` | `tag:` section (default), article, aside, div |
 | `ui_actions` | `kind:` inline (default), form, table; `tag:` div (default), td, section |
@@ -58,6 +59,15 @@ Use `ui_link` for navigation, `ui_button` for native button interactions, `ui_bu
 HTML options pass through unchanged, including IDs, `data`, ARIA, disabled state, names/values, HTTP methods, nested params, and `button_to` form options. Content blocks support nested accessible labels. Panels and action groups add no wrapper beyond their original element. Empty containers retain HAML's whitespace so existing `:empty` rules do not change behavior.
 
 Navigation menu controls and inline text actions can retain their specialized unskinned markup. Dialog behavior, form fields, accessible table structures, permissions, and business rules remain in their existing domain partials/controllers. This refactor does not replace them with generic widgets.
+
+## Open carabiner warnings
+
+Use `ui_warning` for a nonblocking warning beside the affected task. State the issue in the heading, explain what the person can still do and what will happen, and link to a next step when helpful. The open carabiner is decorative. Keep the entire message in the text column beside it, including on phones.
+
+```haml
+= ui_warning(heading: "You have unpublished changes.") do
+  You can keep editing. Members will see the updated report once you publish it.
+```
 
 ## Verification
 

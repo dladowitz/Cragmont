@@ -5,6 +5,7 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
 
   def index
     authorize CampsiteReimbursement
+    no_store
     @selected_reimbursement_filters = selected_reimbursement_filters
 
     campsites = Campsite
@@ -27,7 +28,6 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
     respond_to do |format|
       format.html do
         @campsites_by_trip = ordered_campsites.group_by(&:trip)
-        @users = User.order(:first_name, :last_name)
       end
       format.csv do
         send_data campsite_reimbursements_csv(ordered_campsites),
@@ -35,6 +35,23 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
           type: "text/csv; charset=utf-8"
       end
     end
+  end
+
+  def payment_link
+    authorize CampsiteReimbursement, :index?
+    no_store
+    site = Campsite.find(params[:id])
+    authorize site.trip, :reimburse_campsites?
+    version = site.payment_link_version
+    return head :conflict unless version && request.headers["X-Reimbursement-Version"] == version
+
+    destination = site.registered_by.payout_destination
+    return render json: { legacyPaypal: true } if destination.wallet == "paypal" && !destination.paypal_me?
+    return render json: {} unless destination.paypal_me? || helpers.venmo_prefill_available?(destination)
+
+    details = { recipient: destination.identifier_for_payout, amount: helpers.reimbursement_decimal_amount(site) }
+    details[:note] = helpers.payment_link_note(site, destination) unless destination.paypal_me?
+    render json: details
   end
 
   private
@@ -63,7 +80,9 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
     conditions = []
     if @selected_reimbursement_filters.include?("unreimbursed")
       conditions << <<~SQL.squish
-        (NOT #{reimbursed} AND (campsites.registration_fee_cents > 0 OR EXISTS (
+        (NOT #{reimbursed} AND NOT EXISTS (
+          SELECT 1 FROM reimbursement_requests rr WHERE rr.campsite_id = campsites.id AND rr.status = 'denied'
+        ) AND (campsites.registration_fee_cents > 0 OR EXISTS (
           SELECT 1 FROM campsite_reimbursements r WHERE r.campsite_id = campsites.id
         )))
       SQL

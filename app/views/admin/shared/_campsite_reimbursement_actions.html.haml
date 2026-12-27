@@ -13,7 +13,7 @@
       = status_label
     - if !attempt.automated?
       %span.muted= "· #{attempt.method_label}"
-    - elsif attempt.masked_destination && can_reimburse
+    - elsif trip_panel && attempt.masked_destination && can_reimburse
       %span.muted= "· #{attempt.method_label} · #{attempt.masked_destination}"
   - if can_reimburse
     - if failure_message
@@ -23,21 +23,34 @@
 - if can_reimburse && campsite.registration_fee_cents.positive? && !campsite.registration_reimbursed? && !attempt&.active?
   - submission = campsite.reimbursement_request
   - if submission && !submission.ready_for_payment?
-    %p.muted A pending request with all fields confirmed is required for this reimbursement.
+    - if submission.denied?
+      %p.muted Reimbursement denied.
+    - else
+      %p.muted A pending request with all fields confirmed is required for this reimbursement.
     = link_to "Review request", edit_admin_reimbursement_request_path(submission, status: submission.status)
   - else
     - can_review = false
     - if PaypalPayoutsClient.sending_enabled?
       - recipient = campsite.registered_by
       - destination = recipient&.payout_destination
-      - can_review = destination&.confirmed_at.present? && destination.recipient_type_supported?
+      - can_review = destination&.confirmed_at.present? && destination.automated_payout_supported?
       - if !recipient
         %p.muted Set Registered by to the person who paid for the campsite.
       - elsif !destination&.confirmed_at
         %p.muted The person listed under Registered by needs to confirm a payout destination in their profile.
+      - elsif destination.paypal_me?
+        %p.muted PayPal.Me requires a manual reimbursement.
       - elsif !can_review
         %p.muted= CampsiteReimbursementPayment::DESTINATION_UPDATE_MESSAGE
-    .campsite-reimbursement-buttons
-      - if can_review
-        = ui_link("Review & Send Reimbursement", review_registration_payout_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters), variant: :secondary)
-      = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, users: users, trigger_label: trigger_label, return_to: return_to, reimbursement_filters: reimbursement_filters
+    - if trip_panel
+      .campsite-reimbursement-buttons
+        - if can_review
+          = ui_link("Review & Send Reimbursement", review_registration_payout_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters), variant: :secondary)
+        = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, return_to: return_to, reimbursement_filters: reimbursement_filters
+    - else
+      .finance-payment{data: { controller: "reimbursement-copy" }}
+        - if campsite.payment_link_version
+          = render "admin/reimbursement_requests/provider_actions", submission: campsite, destination: campsite.registered_by.payout_destination, manual: false
+        = render "admin/shared/campsite_reimbursement_form", trip: trip, campsite: campsite, return_to: return_to, reimbursement_filters: reimbursement_filters
+        - if can_review
+          = ui_link("Review & Send Reimbursement", review_registration_payout_admin_trip_campsite_path(trip, campsite, return_to: return_to, reimbursement_status: reimbursement_filters), variant: :secondary)

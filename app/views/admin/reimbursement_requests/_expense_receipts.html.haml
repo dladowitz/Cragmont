@@ -1,0 +1,15 @@
+%section.expense-receipts{aria: { label: "Receipts" }}
+  - receipts.each_with_index do |receipt, index|
+    - label = "Receipt #{index + 1}"
+    - path = receipt_admin_reimbursement_request_path(submission, receipt)
+    %figure
+      - if receipt.content_type == "application/pdf"
+        %figcaption
+          %strong= "#{label} (PDF)"
+          = link_to "Open PDF", path, target: "_blank", rel: "noopener noreferrer", data: { turbo: false }, aria: { label: "Open PDF for #{label} in a new tab" }
+        %iframe{src: "#{path}#navpanes=0&view=FitH", title: "#{label} (PDF)", loading: "lazy", referrerpolicy: "no-referrer"}
+      - else
+        %figcaption
+          %strong= label
+        .confirmation-preview
+          = image_tag path, alt: "#{label} for #{submission.expense_label}", loading: "lazy"

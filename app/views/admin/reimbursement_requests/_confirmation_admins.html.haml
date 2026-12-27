@@ -1,0 +1,7 @@
+%dl.confirmation-admins
+  %div
+    %dt Fields last confirmed by:
+    %dd= @submission.last_confirmed_by&.full_name || (@submission.confirmed_fields.empty? ? "No confirmations yet" : "Not recorded")
+  %div
+    %dt Campsite added to Trip by:
+    %dd= @submission.campsite_created_by&.full_name || (@submission.campsite_id? ? "Not recorded" : "Not yet created")

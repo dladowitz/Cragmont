@@ -1,10 +1,18 @@
-- options = ReimbursementRequest::STATUS_FILTERS.map { |status| [status.humanize, status] }
-%nav.request-status-links{aria: {label: "Reimbursement status"}}
+- options = local_assigns.fetch(:statuses, ReimbursementRequest::STATUS_FILTERS).map { |status| [status.humanize, status] }
+- count = pluralize(total, "request") if local_assigns.key?(:total)
+%nav.request-status-links{aria: {label: local_assigns.fetch(:filter_label, "Reimbursement status")}}
   - options.each do |label, status|
-    = link_to label, url_for(action: :index, status: status), aria: {current: ("page" if status == selected)}
+    - if count && status == selected
+      .request-filter-current
+        = link_to label, url_for(action: :index, status: status), aria: { current: "page", describedby: "active-request-count" }
+        %span#active-request-count= count
+    - else
+      = link_to label, url_for(action: :index, status: status), aria: {current: ("page" if status == selected)}
 
 = form_with url: { action: :index }, method: :get, class: "campsite-reimbursement-filter-form request-status-form", data: { turbo: false } do
-  .form-field
+  .form-field{class: ("request-filter-field" if count)}
     = label_tag :status, "Status"
     = select_tag :status, options_for_select(options, selected), onchange: "this.form.requestSubmit()"
+    - if count
+      %output.muted{for: "status"}= count
   %noscript= ui_submit_tag "Apply", variant: :secondary

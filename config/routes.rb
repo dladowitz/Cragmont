@@ -57,8 +57,9 @@ Rails.application.routes.draw do
   resources :password_resets, only: %i[new create edit update], param: :token
   get "waiver_requests/:token", to: "waiver_requests#new", as: :waiver_request
   post "waiver_requests/:token", to: "waiver_requests#create"
-  resources :reimbursements, only: %i[index new create] do
+  resources :reimbursements, except: :destroy do
     get :requests, on: :collection
+    patch :withdraw, on: :member
     get "receipts/:attachment_id", on: :member, action: :receipt, as: :receipt
   end
   resource :profile, only: %i[show edit update destroy] do
@@ -146,7 +147,6 @@ Rails.application.routes.draw do
     resources :jobs, only: %i[index update] do
       post :run_now, on: :member
     end
-    get "finances", to: "finances#index", as: :finances
     get "analytics", to: "analytics#index", as: :analytics
     get "memory", to: "memory#show", as: :memory
     resources :memory_recordings, path: "memory/recordings", only: %i[create show destroy]
@@ -155,16 +155,31 @@ Rails.application.routes.draw do
     delete "memory/limit", to: "memory#clear_limit"
     get "memory/upload_storage", to: "memory#upload_storage", as: :memory_upload_storage, defaults: { format: :json }
     get "memory/sample", to: "memory#sample", as: :memory_sample, defaults: { format: :json }
-    resources :reimbursement_requests, path: "finances/reimbursement_requests", only: %i[index edit update] do
+    resource :campsite_review_notifications, path: "campsite_reviews/notifications", controller: :reimbursement_notifications,
+      only: %i[show update], defaults: { inbox: "campsite_review" }
+    resource :finance_reimbursement_notifications, path: "finances/reimbursement_requests/notifications", controller: :reimbursement_notifications,
+      only: %i[show update], defaults: { inbox: "finance" }
+    resources :campsite_reviews, only: %i[index edit update] do
+      patch :deny, on: :member
+      get "receipts/:attachment_id", on: :member, action: :receipt, as: :receipt
+    end
+    scope "campsite_reviews/:reimbursement_request_id", as: :reimbursement_request do
       resource :campsite, only: %i[new create], controller: "reimbursement_request_campsites"
+      resource :trip, only: %i[new create], controller: "trips"
+    end
+    resources :reimbursement_requests, path: "finances/reimbursement_requests", only: %i[index edit update] do
       member do
         patch :deny
+        patch :record_manual_reimbursement
+        get :venmo
+        get :paypal_me
         get :review_payout
         post :send_payout
         get :payout_history
       end
       get "receipts/:attachment_id", on: :member, action: :receipt, as: :receipt
     end
+    get "finances/campsite_reimbursements/:id/payment_link", to: "campsite_reimbursements#payment_link", as: :campsite_payment_link
     get "finances/campsite_reimbursements", to: "campsite_reimbursements#index", as: :campsite_reimbursements
     resources :site_content, path: "content/settings", param: :key, only: %i[edit update]
     resources :content_pages, param: :slug, only: %i[edit update] do

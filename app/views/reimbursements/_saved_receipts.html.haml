@@ -1,0 +1,11 @@
+%fieldset.saved-receipts
+  %legend Saved receipts
+  %p.muted New files are added to these receipts. To replace one, mark it for removal and upload the new file below. Removals take effect when you save.
+  - @saved_receipts.each_with_index do |receipt, index|
+    - id = form.field_id(:remove_receipt_ids, receipt.id)
+    - path = receipt_reimbursement_path(@request, receipt)
+    .saved-receipt
+      = link_to receipt.filename.to_s, path, target: "_blank", rel: "noopener noreferrer", data: { turbo: false }, aria: { label: "Receipt #{index + 1}, #{receipt.filename}, opens in a new tab" }
+      %label.checkbox-field{for: id}
+        = check_box_tag form.field_name(:remove_receipt_ids, multiple: true), receipt.id, @remove_ids.include?(receipt.id.to_s), id: id, data: { reimbursement_target: "removal", action: "change->reimbursement#refresh" }
+        %span= "Remove receipt #{index + 1}"

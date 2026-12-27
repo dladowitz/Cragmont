@@ -7,7 +7,7 @@ class Admin::CampsitesController < Admin::BaseController
 
   def new
     authorize @trip, :manage_campsites?
-    @campsite = @trip.campsites.new
+    @campsite = @trip.campsites.new(Campsite::NEW_FORM_CAPACITIES)
   end
 
   def edit
@@ -75,11 +75,19 @@ class Admin::CampsitesController < Admin::BaseController
     reimbursement_payment.record_manual!(
       sender_id: reimbursement[:registration_reimbursed_by_id], method: reimbursement[:registration_reimbursement_method],
       date: reimbursement[:registration_reimbursed_at], notes: reimbursement[:registration_reimbursement_notes],
-      reference: reimbursement[:manual_reference]
+      reference: reimbursement[:manual_reference], version: params[:manual_version]
     )
     redirect_to registration_reimbursement_redirect_path, notice: "On belay! Campsite reimbursement was recorded.", status: :see_other
   rescue CampsiteReimbursementPayment::Unavailable, ActiveRecord::RecordInvalid => error
-    redirect_to registration_reimbursement_redirect_path, alert: "Wow, that was a whipper. #{error.message}", status: :see_other
+    if request.format.turbo_stream? && params[:manual_version].present? && @campsite.reload.manual_reimbursement_version == params[:manual_version]
+      render turbo_stream: turbo_stream.replace(helpers.dom_id(@campsite, :manual_reimbursement),
+        partial: "admin/shared/campsite_reimbursement_form", locals: { campsite: @campsite, trip: @trip,
+          error: error.message, values: reimbursement, reimbursement_filters: selected_reimbursement_filters,
+          return_to: params[:return_to].presence_in(%w[campsite_reimbursements reimbursement_requests]) }),
+        status: :unprocessable_entity
+    else
+      redirect_to registration_reimbursement_redirect_path, alert: "Wow, that was a whipper. #{error.message}", status: :see_other
+    end
   end
 
   def review_registration_payout

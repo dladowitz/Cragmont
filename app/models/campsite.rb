@@ -18,6 +18,7 @@ class Campsite < ApplicationRecord
     class_name: "CampsiteParkingSpot",
     inverse_of: :campsite
 
+  NEW_FORM_CAPACITIES = { participant_capacity: 6, car_capacity: 2 }.freeze
   REIMBURSEMENT_METHODS = CampsiteReimbursementAttempt::METHODS
 
   normalizes :campsite_url, with: ->(value) { value.strip.presence }
@@ -50,6 +51,31 @@ class Campsite < ApplicationRecord
   def registration_fee=(amount)
     normalized_amount = amount.to_s.delete("$,").strip
     self.registration_fee_cents = normalized_amount.present? ? (BigDecimal(normalized_amount) * 100).round : 0
+  end
+
+  def reimbursable_registration?
+    registration_fee_cents.positive? && !reimbursement_request&.denied?
+  end
+
+  def manual_reimbursement_version
+    return unless registration_fee_cents.positive? && !registration_reimbursed? && !reimbursement_attempt&.active?
+    return if reimbursement_request && !reimbursement_request.ready_for_payment?
+
+    Digest::SHA256.hexdigest([ cache_key_with_version, registered_by_id, registration_fee_cents,
+      reimbursement_request&.cache_key_with_version, reimbursement_attempt&.cache_key_with_version ].to_json)
+  end
+
+  def payment_link_version
+    version = manual_reimbursement_version
+    return unless version && registered_by && !registered_by.deleted_at?
+    return if reimbursement_request && (reimbursement_request.user_id != registered_by_id ||
+      reimbursement_request.registration_fee_cents != registration_fee_cents)
+
+    destination = registered_by.payout_destination
+    return unless destination&.confirmed_at && destination.recipient_type_supported?
+    return if destination.paypal_me? && !PayoutDestination::PAYPAL_ME_HANDLE.match?(destination.identifier)
+
+    Digest::SHA256.hexdigest([ version, destination.cache_key_with_version, campground.cache_key_with_version ].to_json)
   end
 
   def registration_reimbursed?

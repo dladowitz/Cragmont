@@ -1,0 +1,4 @@
+- if @receipts.any? { |receipt| receipt.content_type == "application/pdf" }
+  = render "expense_receipts", submission: @submission, receipts: @receipts
+- else
+  = render "evidence", finance: true, receipt_path: method(:receipt_admin_reimbursement_request_path)

@@ -2,8 +2,9 @@ class PayoutDestination < ApplicationRecord
   WALLETS = { "venmo" => "Venmo", "paypal" => "PayPal" }.freeze
   RECIPIENT_TYPES = {
     "venmo" => { "USER_HANDLE" => "Handle", "EMAIL" => "Email address", "PHONE" => "US mobile number" }.freeze,
-    "paypal" => { "EMAIL" => "Email address", "PHONE" => "Phone number" }.freeze
+    "paypal" => { "PAYPAL_ME" => "PayPal.Me handle", "EMAIL" => "Email address", "PHONE" => "Phone number" }.freeze
   }.freeze
+  PAYPAL_ME_HANDLE = /\A(?![0-9]{7,15}\z)[A-Za-z0-9]{1,20}\z/
   VENMO_HANDLE = /\A[A-Za-z0-9_-]{1,63}\z/
   US_PHONE = /\A(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?[2-9]\d{2}[ .-]?\d{4}\z/
   INTERNATIONAL_PHONE = /\A\+[1-9]\d{1,14}\z/
@@ -39,7 +40,7 @@ class PayoutDestination < ApplicationRecord
     return if identifier.blank?
 
     case type
-    when "USER_HANDLE"
+    when "USER_HANDLE", "PAYPAL_ME"
       handle = identifier.delete_prefix("@")
       "@•••#{handle.last([ handle.length - 1, 3 ].min)}"
     when "PHONE"
@@ -61,6 +62,28 @@ class PayoutDestination < ApplicationRecord
 
   def recipient_type_supported?
     RECIPIENT_TYPES.fetch(wallet, {}).key?(recipient_type)
+  end
+
+  def paypal_me?
+    wallet == "paypal" && recipient_type == "PAYPAL_ME"
+  end
+
+  def automated_payout_supported?
+    recipient_type_supported? && !paypal_me?
+  end
+
+  # Existing email and phone destinations remain valid for historical and automated payouts.
+  # Account forms must explicitly replace them with a new handle.
+  def assign_account(attributes)
+    assign_attributes(attributes.slice(:wallet, :venmo_recipient_type))
+    self.identifier = attributes[:identifier]
+    return unless wallet == "paypal"
+
+    self.paypal_recipient_type = "PAYPAL_ME"
+    if attributes[:paypal_recipient_type].present? && attributes[:paypal_recipient_type] != "PAYPAL_ME"
+      self.identifier = nil
+      errors.add(:identifier, "Enter a PayPal handle to save a PayPal account.")
+    end
   end
 
   def identifier_for_payout
@@ -92,6 +115,9 @@ class PayoutDestination < ApplicationRecord
     return unless WALLETS.key?(wallet)
 
     case recipient_type
+    when "PAYPAL_ME"
+      pattern = PAYPAL_ME_HANDLE
+      message = "Enter your PayPal handle using up to 20 letters and numbers. Omit the link, email address or phone number."
     when "USER_HANDLE"
       pattern = VENMO_HANDLE
       message = "Enter your Venmo handle without the @ symbol, like ahonnold."

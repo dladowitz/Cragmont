@@ -3,6 +3,10 @@ module UiHelper
     render Ui::BadgeComponent.new(text: text, **options), &block
   end
 
+  def ui_warning(heading:, **options, &block)
+    render Ui::WarningComponent.new(heading: heading, **options), &block
+  end
+
   def ui_link(text = nil, url = nil, **options, &block)
     text, url = nil, text if block && url.nil?
     render Ui::ButtonComponent.new(text: text, url: url, kind: :link, **options), &block

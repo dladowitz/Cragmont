@@ -1,0 +1,5 @@
+.field
+  = required_label form, :fees_paid, label
+  .currency-field
+    %span $
+    = form.number_field :fees_paid, min: "0.01", step: "0.01", inputmode: "decimal", required: true

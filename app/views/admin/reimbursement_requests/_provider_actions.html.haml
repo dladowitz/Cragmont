@@ -1,0 +1,33 @@
+= content_tag(submission.is_a?(Campsite) ? :div : :dd, class: "reimbursement-shortcuts") do
+  - legacy_paypal = destination.wallet == "paypal" && !destination.paypal_me?
+  - if manual
+    - if legacy_paypal
+      = ui_link "Open PayPal", "https://www.paypal.com/", variant: :primary, target: "_blank", rel: "noopener noreferrer", referrerpolicy: "no-referrer",
+        data: { turbo: false, turbo_prefetch: false }, aria: { label: "Open PayPal in a new tab" }
+      %small Verify the recipient and amount in PayPal before paying.
+  - else
+    - provider = PayoutDestination::WALLETS.fetch(destination.wallet)
+    - tip_id = dom_id(submission, :payment_tip)
+    - label = "Open #{provider} and pay"
+    - position_tip = "mouseenter->reimbursement-copy#positionTip focusin->reimbursement-copy#positionTip" if submission.is_a?(Campsite)
+    .wallet-payment-action{class: "#{destination.wallet}-payment-action", data: { action: position_tip }}
+      - if legacy_paypal && !submission.is_a?(Campsite)
+        = ui_link label, "https://www.paypal.com/", variant: :primary, target: "_blank", rel: "noopener noreferrer", referrerpolicy: "no-referrer",
+          data: { turbo: false, turbo_prefetch: false }, aria: { describedby: tip_id }
+      - else
+        - if submission.is_a?(Campsite)
+          - path = admin_campsite_payment_link_path(submission)
+        - else
+          - path = destination.paypal_me? ? paypal_me_admin_reimbursement_request_path(submission) : venmo_admin_reimbursement_request_path(submission)
+        = ui_button label, type: "button", variant: :primary, aria: { describedby: tip_id },
+          data: { action: "reimbursement-copy#open#{provider}", url: path, version: submission.payment_link_version }
+      %span.info-tooltip-box{id: tip_id, role: "tooltip"}
+        - if destination.paypal_me? || venmo_prefill_available?(destination)
+          %span This opens a #{provider} payment link with pre-filled recipient and amount.
+          %br
+          %br
+        %span This won’t automatically pay. Confirm details on #{provider} before pressing pay.
+        %br
+        %br
+        %span Make sure you are already logged into #{provider}.
+  %small{role: "status", data: { reimbursement_copy_target: "feedback" }}

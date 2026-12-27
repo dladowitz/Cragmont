@@ -1,0 +1,20 @@
+.confirmation-evidence
+  - if @receipts.any?
+    - first_image = @receipts.find(&:image?)
+    %section.confirmation-receipts{aria: { label: "Receipts" }}
+      .confirmation-tabs
+        - @receipts.each_with_index do |receipt, index|
+          - label = "Receipt #{index + 1}"
+          - if receipt.image?
+            = ui_button label, type: "button", variant: :secondary, aria: { pressed: (receipt == first_image).to_s }, data: { request_review_target: "tab", action: "request-review#showReceipt" }
+          - else
+            = receipt_pdf_link(label, receipt_path.call(@submission, receipt), button: true)
+      - if first_image
+        .confirmation-preview{tabindex: 0, data: { request_review_target: "preview" }}
+          - @receipts.each_with_index do |receipt, index|
+            - next unless receipt.image?
+            = image_tag receipt_path.call(@submission, receipt), alt: "Receipt #{index + 1} for #{@submission.expense_label}", hidden: receipt != first_image, data: { request_review_target: "image" }
+  - else
+    %p.muted No receipt attached.
+  - if @submission.campsite_registration? && !local_assigns[:finance]
+    = render "admin/reimbursement_requests/confirmation_admins"

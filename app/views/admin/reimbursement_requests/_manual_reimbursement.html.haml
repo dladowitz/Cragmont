@@ -1,0 +1,5 @@
+- site = submission.campsite || submission if submission.campsite_registration?
+= render "admin/shared/manual_reimbursement_dialog", record: submission, site: site, recipient_label: "Requested by", recipient: submission.user, amount: @display_amount, error: @manual_error do
+  = form_with scope: :manual_reimbursement, namespace: dom_id(submission), url: record_manual_reimbursement_admin_reimbursement_request_path(submission, @filters), method: :patch, class: "admin-form" do |form|
+    = hidden_field_tag :manual_version, @manual_version, id: nil
+    = render "admin/shared/manual_reimbursement_fields", form: form, values: @manual_values

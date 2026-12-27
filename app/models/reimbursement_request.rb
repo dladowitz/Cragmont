@@ -1,11 +1,11 @@
 class ReimbursementRequest < ApplicationRecord
-  STATUSES = %w[pending paid denied].freeze
+  DESCRIPTION_LIMIT = 1000
+  STATUSES = %w[pending paid denied withdrawn].freeze
   STATUS_FILTERS = (STATUSES + [ "all" ]).freeze
-  RECEIPT_TYPES = %w[image/jpeg image/png image/webp].freeze
-  MAX_RECEIPT_SIZE = 10.megabytes
+  RECEIPT_TYPES = %w[image/jpeg image/png image/webp application/pdf].freeze
 
   belongs_to :user, -> { with_deleted }
-  belongs_to :campground
+  belongs_to :campground, optional: true
   belongs_to :campsite, optional: true
   belongs_to :denied_by, -> { with_deleted }, class_name: "User", optional: true
   belongs_to :last_confirmed_by, -> { with_deleted }, class_name: "User", optional: true
@@ -14,64 +14,140 @@ class ReimbursementRequest < ApplicationRecord
   has_many_attached :receipts
 
   enum :status, STATUSES.index_with(&:itself), default: "pending"
+  enum :request_type, %w[campsite_registration club_expense].index_with(&:itself), validate: true
+  attr_readonly :request_type, :submission_key
 
-  normalizes :campsite_number, :registration_number, with: ->(value) { value.strip.presence }
+  normalizes :campsite_number, :registration_number, :description, :paid_to, with: ->(value) { value.strip.presence }
 
   normalizes :denial_reason, with: ->(value) { value.strip.presence }
   validates :denial_reason, presence: true, if: :denied?
-  validates :arrival_date, :checkout_date, presence: true
+  with_options if: :campsite_registration? do
+    validates :campground, :arrival_date, :checkout_date, presence: true
+    validates :expense_date, :description, :paid_to, absence: true
+  end
   validates :checkout_date, comparison: { greater_than: :arrival_date }, if: -> { arrival_date && checkout_date }
+  with_options if: :club_expense? do
+    validates :expense_date, :description, presence: true
+    validates :description, length: { maximum: DESCRIPTION_LIMIT }
+    validates :paid_to, length: { maximum: 255 }
+    validates :campground_id, :arrival_date, :checkout_date, :campsite_number, :registration_number,
+      :campsite_id, :campsite_created_by_id, absence: true
+    # The payment ledger stores cents in a signed 32-bit integer.
+    validates :fees_paid, numericality: { less_than_or_equal_to: 21_474_836.47 }
+  end
   validates :fees_paid, numericality: { greater_than: 0, less_than: 10_000_000_000 }
   validate :valid_currency
-  # Older Yosemite requests can still change status without a campsite number.
-  validates :campsite_number, presence: true, if: :yosemite?, on: :create
-  validates :registration_number, presence: true, if: :yosemite?
-  validate :valid_receipts
+  # A campground may be flagged after submission. Leave status and trip changes on older requests intact.
+  with_options on: %i[create member_edit campsite_review] do
+    validates :campsite_number, :registration_number, presence: true, if: :confirmation_required?
+    validate :valid_receipts
+  end
 
   REVIEW_FIELDS = %w[user campground campsite_number arrival_date checkout_date registration_number fees_paid].freeze
+  EXPENSE_REVIEW_FIELDS = %w[user expense_date paid_to description fees_paid].freeze
+  TRIP_STATUSES = %w[draft published].freeze
 
-  CORRECTIONS = %w[campground_id campsite_number arrival_date checkout_date registration_number fees_paid].freeze
+  # Confirmations are keyed by field and store the reviewing user's ID. A
+  # legacy key (e.g. location) cannot stand in for a missing required field.
+  scope :confirmed_reservations, -> {
+    REVIEW_FIELDS.reduce(campsite_registration) do |requests, field|
+      requests.where("COALESCE(field_confirmations ->> ?, '') ~ '^[1-9][0-9]*$'", field)
+    end
+  }
+  scope :finance_pending, -> { pending.merge(club_expense.or(confirmed_reservations)) }
+
+  def review_fields
+    club_expense? ? EXPENSE_REVIEW_FIELDS : REVIEW_FIELDS
+  end
+
+  def correction_fields
+    review_fields.excluding("user").map { |field| field == "campground" ? "campground_id" : field }
+  end
 
   def review_version
-    Digest::SHA256.hexdigest([ id, status, campsite_id, user_id, field_confirmations.sort, *attributes.values_at(*CORRECTIONS) ].to_json)
+    parts = [ id, updated_at&.iso8601(6), request_type, status, campsite_id, user_id, field_confirmations.sort,
+      receipts_attachments.map(&:id).sort, *attributes.values_at(*correction_fields) ]
+    parts.push(campsite&.cache_key_with_version, campsite&.reimbursement_attempt&.cache_key_with_version) if campsite_id?
+    Digest::SHA256.hexdigest(parts.to_json)
+  end
+
+  def member_editable?
+    pending? && reviewable? && !reimbursement_attempt&.succeeded?
+  end
+
+  # The controller locks the owner's request and checks the version before applying changes.
+  def update_from_member(attributes, uploads:, remove_ids:)
+    assign_attributes(attributes)
+    receipts_changed = uploads.any? || remove_ids.any?
+    if receipts_changed
+      removed, kept = receipts_attachments.partition { |receipt| remove_ids.include?(receipt.id.to_s) }
+      raise ActiveRecord::RecordNotFound unless removed.size == remove_ids.size
+
+      assign_receipts(kept.map(&:blob), uploads)
+    end
+
+    if changed? || receipts_changed
+      self.field_confirmations = {}
+      self.last_confirmed_by = nil
+    end
+    save(context: :member_edit)
   end
 
   def correct_details(attributes, review_changes, reviewer)
-    return false unless reviewable?
+    return false unless campsite_registration? && reviewable?
 
     assign_attributes(attributes)
     previous_checks = confirmed_fields
-    self.field_confirmations = field_confirmations.slice(*REVIEW_FIELDS)
+    self.field_confirmations = field_confirmations.slice(*review_fields)
     review_changes.each do |field, checked|
-      next unless REVIEW_FIELDS.include?(field)
+      next unless review_fields.include?(field)
 
       if checked == "1"
-        field_confirmations[field] ||= reviewer.id
+        field_confirmations[field] = reviewer.id unless previous_checks.include?(field)
       else
         field_confirmations.delete(field)
       end
     end
-    return false unless valid?
-
-    if yosemite? && campsite_number.blank?
-      errors.add(:campsite_number, "is required for Yosemite National Park")
-      return false
-    end
-
     self.last_confirmed_by = reviewer if (confirmed_fields - previous_checks).any?
-    save!
+    self.finance_review_started_at ||= Time.current if ready_for_payment?
+    save(context: :campsite_review)
   end
 
   def confirmed_fields
-    REVIEW_FIELDS.select { |field| field_confirmations[field].present? }
+    review_fields.select { |field| field_confirmations[field].to_s.match?(/\A[1-9][0-9]*\z/) }
   end
 
   def confirmed?
-    confirmed_fields.size == REVIEW_FIELDS.size
+    confirmed_fields.size == review_fields.size
   end
 
   def ready_for_payment?
-    pending? && confirmed?
+    pending? && (club_expense? || confirmed?)
+  end
+
+  # Once linked, the campsite owns the payment history. A changed amount or
+  # recipient must be reconciled on the trip before using the request screen.
+  def manual_reimbursement_available?
+    return false unless ready_for_payment? && registration_fee_cents.between?(1, 2_147_483_647)
+    if campsite
+      return false if campsite.registered_by_id != user_id || campsite.registration_fee_cents != registration_fee_cents
+      return false if campsite.registration_reimbursed?
+    end
+
+    attempt = (campsite || self).reimbursement_attempt
+    !attempt&.active? && !attempt&.succeeded?
+  end
+
+  def manual_reimbursement_version
+    return unless manual_reimbursement_available?
+
+    attempt = (campsite || self).reimbursement_attempt
+    Digest::SHA256.hexdigest([ review_version, campsite&.cache_key_with_version, attempt&.cache_key_with_version ].to_json)
+  end
+
+  def payment_link_version
+    Digest::SHA256.hexdigest([ manual_reimbursement_version, user.payout_destination&.cache_key_with_version,
+      (campsite || self).campground&.cache_key_with_version ].to_json)
   end
 
   def reviewable?
@@ -79,21 +155,47 @@ class ReimbursementRequest < ApplicationRecord
   end
 
   def denied_on
-    denied_at&.in_time_zone(TripCalendar::TIME_ZONE)&.to_date
+    PacificTime.date(denied_at)
   end
 
   def deniable?
-    pending? && reviewable?
+    return false unless pending?
+    return false if campsite_id? && (!campsite || campsite.registration_reimbursed_at? || campsite.registration_reimbursed?)
+
+    attempt = (campsite || self).reimbursement_attempt
+    !attempt&.active? && !attempt&.succeeded?
   end
 
-  def review_label
-    return "View Campsite Details" unless reviewable?
+  def deny_reimbursement(reviewer:, reason:, version:)
+    transaction do
+      # Match payment lock order. A linked site's ledger owns its payout attempts.
+      linked_id = campsite_id
+      Campsite.lock.find_by(id: linked_id) if linked_id
+      lock!
+      next unless campsite_id == linked_id && deniable? && version == review_version
+
+      update(status: :denied, denied_by: reviewer, denied_at: Time.current, denial_reason: reason)
+    end
+  end
+
+  def review_label(short: false)
+    if club_expense? || !reviewable?
+      return "View details" if short
+
+      return club_expense? ? "View expense details" : "View Campsite Details"
+    end
+
+    return "View details" if short && pending? && confirmed?
 
     paid? ? "Edit Campsite Details" : "Confirm Campsite Details"
   end
 
+  def expense_label
+    club_expense? ? description : campground&.name
+  end
+
   def available_for_trip?
-    campsite_id.nil? && (pending? || (paid? && reimbursement_attempt&.succeeded?))
+    campsite_registration? && campsite_id.nil? && (pending? || (paid? && reimbursement_attempt&.succeeded?))
   end
 
   def reimbursement_attempt
@@ -120,37 +222,74 @@ class ReimbursementRequest < ApplicationRecord
   alias_attribute :site_number, :campsite_number
 
   def matching_trips
-    Trip.active.camping.where(status: %w[published draft])
+    return Trip.none unless campsite_registration?
+
+    Trip.active.camping.where(status: TRIP_STATUSES)
       .where("start_date <= ? AND end_date >= ?", arrival_date, checkout_date)
       .order(:start_date, :name, :id)
   end
 
   def build_trip_campsite
+    return unless campsite_registration?
+
     Campsite.new(campground: campground, site_number: campsite_number, registered_by: user,
       arrival_date: arrival_date, checkout_date: checkout_date, registration_number: registration_number,
       registration_fee_cents: registration_fee_cents)
   end
 
-  def yosemite?
-    campground&.yosemite?
+  # Both trip workflows hold the request lock through the campsite and ledger writes.
+  def add_campsite_to_trip(site, created_by:)
+    unless available_for_trip? && confirmed?
+      site.errors.add(:base, "Confirm every request field before adding the campsite.")
+      return false
+    end
+    if site.overlapping_reservation?
+      site.errors.add(:base, "This campsite is already on the trip for those dates.")
+      return false
+    end
+    return false unless site.save
+
+    campsite_reimbursement&.update!(reimbursement_request: nil, campsite: site)
+    update!(campsite: site, campsite_created_by: created_by)
+  end
+
+  def confirmation_required?
+    campsite_registration? && campground&.recreation_gov?
+  end
+
+  def receipt_limit_mb
+    club_expense? ? 5 : 10
   end
 
   def receipt_uploads=(uploads)
-    files = uploads.compact_blank
-    @invalid_receipt = files.any? do |file|
-      !file.respond_to?(:tempfile) || file.size > MAX_RECEIPT_SIZE ||
-        !RECEIPT_TYPES.include?(Marcel::MimeType.for(file.tempfile))
-    end
-    self.receipts = files unless @invalid_receipt
+    assign_receipts([], uploads.compact_blank)
   end
 
   private
 
+  def assign_receipts(kept, uploads)
+    @invalid_receipt = uploads.any? { |file| !valid_receipt_upload?(file) }
+    self.receipts = kept + uploads unless @invalid_receipt
+  end
+
+  def valid_receipt_upload?(file)
+    return false unless file.is_a?(ActionDispatch::Http::UploadedFile) && file.size.between?(1, receipt_limit_mb.megabytes)
+
+    type = Marcel::MimeType.for(file.tempfile)
+    return false unless RECEIPT_TYPES.include?(type)
+
+    pdf_name = File.extname(file.original_filename.to_s).casecmp?(".pdf")
+    return !pdf_name unless type == "application/pdf"
+
+    # Marcel recognizes a PDF header even in a truncated file. Check its end marker too.
+    pdf_name && File.binread(file.path, 1024, [ file.size - 1024, 0 ].max).include?("%%EOF")
+  end
+
   def valid_receipts
     if @invalid_receipt
-      errors.add(:receipts, "must be JPG, PNG, or WebP images of 10 MB or less each")
-    elsif yosemite? && !receipts.attached?
-      errors.add(:receipts, "must include at least one confirmation image")
+      errors.add(:receipts, "must be PDF, JPG, PNG, or WebP files of #{receipt_limit_mb} MB or less each")
+    elsif confirmation_required? && !receipts.attached?
+      errors.add(:receipts, "must include at least one confirmation receipt")
     end
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -57,6 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
     t.text "notes"
     t.datetime "updated_at", null: false
     t.string "website"
+    t.boolean "recreation_gov", default: false, null: false
     t.index ["name"], name: "index_campgrounds_on_name"
   end
 
@@ -80,8 +81,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
     t.string "recipient_name"
     t.string "initiator_name"
     t.string "manual_sender_name"
-    t.string "trip_name", null: false
-    t.string "site_label", null: false
+    t.string "trip_name"
+    t.string "site_label"
     t.integer "amount_cents", null: false
     t.string "currency", default: "USD", null: false
     t.string "source", null: false
@@ -109,6 +110,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
     t.datetime "updated_at", null: false
     t.string "venmo_recipient_type"
     t.string "paypal_recipient_type"
+    t.date "expense_date"
+    t.string "expense_description", limit: 1000
+    t.string "expense_paid_to", limit: 255
     t.index ["campsite_reimbursement_id"], name: "index_reimbursement_attempts_on_reimbursement"
     t.index ["campsite_reimbursement_id"], name: "index_reimbursement_attempts_on_single_payment", unique: true, where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'processing'::character varying, 'unclaimed'::character varying, 'held'::character varying, 'blocked'::character varying, 'succeeded'::character varying])::text[]))"
     t.index ["initiated_by_id"], name: "index_campsite_reimbursement_attempts_on_initiated_by_id"
@@ -121,6 +125,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
     t.index ["sender_item_id"], name: "index_reimbursement_attempts_on_sender_item_id", unique: true
     t.index ["source", "status"], name: "index_reimbursement_attempts_on_source_status"
     t.check_constraint "amount_cents >= 0 AND currency::text = 'USD'::text", name: "campsite_reimbursement_usd_amount"
+    t.check_constraint "expense_date IS NOT NULL OR expense_paid_to IS NULL", name: "only_expense_attempts_have_paid_to"
+    t.check_constraint "trip_name IS NOT NULL AND site_label IS NOT NULL AND expense_date IS NULL AND expense_description IS NULL OR trip_name IS NULL AND site_label IS NULL AND expense_date IS NOT NULL AND expense_description IS NOT NULL", name: "reimbursement_attempt_details"
   end
 
   create_table "campsite_reimbursement_notices", force: :cascade do |t|
@@ -502,9 +508,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
 
   create_table "reimbursement_requests", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.bigint "campground_id", null: false
-    t.date "arrival_date", null: false
-    t.date "checkout_date", null: false
+    t.bigint "campground_id"
+    t.date "arrival_date"
+    t.date "checkout_date"
     t.string "registration_number"
     t.decimal "fees_paid", precision: 12, scale: 2, null: false
     t.datetime "created_at", null: false
@@ -518,12 +524,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
     t.text "denial_reason"
     t.bigint "denied_by_id"
     t.datetime "denied_at"
+    t.string "request_type", default: "campsite_registration", null: false
+    t.date "expense_date"
+    t.string "description", limit: 1000
+    t.string "paid_to", limit: 255
+    t.uuid "submission_key"
+    t.datetime "finance_review_started_at"
     t.index ["campground_id"], name: "index_reimbursement_requests_on_campground_id"
     t.index ["campsite_created_by_id"], name: "index_reimbursement_requests_on_campsite_created_by_id"
     t.index ["campsite_id"], name: "index_reimbursement_requests_on_campsite_id", unique: true
     t.index ["denied_by_id"], name: "index_reimbursement_requests_on_denied_by_id"
     t.index ["last_confirmed_by_id"], name: "index_reimbursement_requests_on_last_confirmed_by_id"
+    t.index ["user_id", "submission_key"], name: "index_reimbursement_requests_on_user_id_and_submission_key", unique: true, where: "(submission_key IS NOT NULL)"
     t.index ["user_id"], name: "index_reimbursement_requests_on_user_id"
+    t.check_constraint "request_type::text = 'campsite_registration'::text AND campground_id IS NOT NULL AND arrival_date IS NOT NULL AND checkout_date IS NOT NULL AND expense_date IS NULL AND description IS NULL OR request_type::text = 'club_expense'::text AND expense_date IS NOT NULL AND description IS NOT NULL AND campground_id IS NULL AND campsite_id IS NULL AND campsite_created_by_id IS NULL AND arrival_date IS NULL AND checkout_date IS NULL AND campsite_number IS NULL AND registration_number IS NULL", name: "reimbursement_request_details"
+    t.check_constraint "request_type::text = 'club_expense'::text OR paid_to IS NULL", name: "only_club_expenses_have_paid_to"
+  end
+
+  create_table "reimbursement_subscriptions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "inbox", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inbox", "user_id"], name: "index_reimbursement_subscriptions_on_inbox_and_user_id", unique: true
+    t.index ["user_id"], name: "index_reimbursement_subscriptions_on_user_id"
+    t.check_constraint "inbox::text = ANY (ARRAY['campsite_review'::character varying, 'finance'::character varying]::text[])"
   end
 
   create_table "resources", force: :cascade do |t|
@@ -1027,6 +1052,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_213000) do
   add_foreign_key "reimbursement_requests", "users", column: "campsite_created_by_id", on_delete: :nullify
   add_foreign_key "reimbursement_requests", "users", column: "denied_by_id", on_delete: :nullify
   add_foreign_key "reimbursement_requests", "users", column: "last_confirmed_by_id", on_delete: :nullify
+  add_foreign_key "reimbursement_subscriptions", "users", on_delete: :cascade
   add_foreign_key "resources", "users"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

@@ -176,11 +176,11 @@ class Admin::SensitiveAdminsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/PAYPAL_(CHECKOUT|PAYOUTS)_ENABLED=/, response.body)
     assert_includes response.body, "PAYPAL_PAYOUTS_ENABLED"
     [ admin_trips_path, admin_users_path, admin_user_path(@alex), admin_campsite_reimbursements_path,
-      admin_reimbursement_requests_path, admin_analytics_path, admin_finances_path, admin_help_requests_path ].each do |path|
+      admin_reimbursement_requests_path, admin_analytics_path, admin_help_requests_path ].each do |path|
       assert_select ".admin-nav a[href=?]", path, count: 0
     end
     [ admin_trips_path, admin_users_path, admin_user_path(@alex), admin_campsite_reimbursements_path,
-      admin_reimbursement_requests_path, admin_analytics_path, admin_finances_path, admin_help_requests_path ].each do |path|
+      admin_reimbursement_requests_path, admin_analytics_path, admin_help_requests_path ].each do |path|
       get path
       assert_redirected_to root_path
     end
@@ -198,18 +198,18 @@ class Admin::SensitiveAdminsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".admin-nav a[href=?]", admin_analytics_path
   end
 
-  test "technical admins can inspect providers but cannot change defaults overrides or fees" do
+  test "technical admins can inspect club defaults but cannot access individual settings or change providers or fees" do
     assign_role(@sam, :technical_admin)
     log_in_as @sam
     @alex.update!(payment_provider: "paypal", paypal_card_mode: "guest")
     get admin_payment_settings_path
-    assert_select "a[href=?]", admin_individual_payment_settings_path
+    assert_select "a[href=?]", admin_individual_payment_settings_path, count: 0
     assert_select "p", text: "Club default: Stripe"
     assert_select "form[action=?]", admin_processing_fees_path, count: 0
     assert_select "form[action=?]", admin_payment_provider_path, count: 0
     get admin_individual_payment_settings_path(user_id: @alex.id)
-    assert_response :success
-    assert_select "p", text: "Payment provider: PayPal"
+    assert_redirected_to root_path
+    assert_not_includes response.body, "Payment provider: PayPal"
     assert_select "form[action=?]", admin_user_payment_provider_path(@alex), count: 0
     before = SiteSetting.current.attributes
     assert_no_difference "PaymentProviderChange.count" do

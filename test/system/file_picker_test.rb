@@ -3,7 +3,8 @@ require "application_system_test_case"
 class FilePickerTest < ApplicationSystemTestCase
   test "article, receipt and trip uploads use the How-To button style at every width" do
     log_in_as users(:alex)
-    [ new_resource_path, new_reimbursement_path, new_admin_trip_path(trip_type: "day_trip"),
+    [ new_resource_path, new_reimbursement_path(request_type: "campsite_registration"),
+      new_reimbursement_path(request_type: "club_expense"), new_admin_trip_path(trip_type: "day_trip"),
       new_admin_trip_path(trip_type: "gym_outing"), new_help_request_path ].each do |path|
       visit path
       if path == new_resource_path

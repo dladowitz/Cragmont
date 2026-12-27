@@ -60,6 +60,6 @@ class Admin::CampgroundsController < Admin::BaseController
   end
 
   def campground_params
-    params.require(:campground).permit(:name, :location, :website, :notes)
+    params.require(:campground).permit(:name, :location, :website, :recreation_gov, :notes)
   end
 end

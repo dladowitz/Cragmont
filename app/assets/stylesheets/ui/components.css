@@ -128,10 +128,21 @@ input[type="file"]::file-selector-button:hover { background: #e7eee9; }
   background: #ecf8f2;
   color: var(--accent);
 }
-.warning-status {
+.warning-status, .signup-modal .carabiner-warning {
   background: #fff8db;
   color: #936100;
 }
+.carabiner-warning {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--ui-radius);
+  overflow-wrap: anywhere;
+}
+.carabiner-warning strong { display: block; }
 .draft-status {
   background: #fff8db;
   color: #936100;

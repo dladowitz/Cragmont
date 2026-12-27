@@ -412,7 +412,7 @@
                 - reimbursement_title_id = "campsite-reimbursement-title-#{campsite.id}"
                 %section.campsite-fee-summary{aria: { labelledby: reimbursement_title_id }}
                   %h4{id: reimbursement_title_id} Campsite Registration & Reimbursements
-                  = render "registration_reimbursement_status", trip: @trip, campsite: campsite, users: @users
+                  = render "registration_reimbursement_status", trip: @trip, campsite: campsite
               = render "campsite_signup_mode", trip: @trip, campsite: campsite
     - else
       .empty-state

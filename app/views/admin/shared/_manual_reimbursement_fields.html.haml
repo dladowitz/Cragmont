@@ -1,0 +1,21 @@
+.form-field
+  = required_label form, :registration_reimbursed_by_id, "Reimbursed by"
+  = form.collection_select :registration_reimbursed_by_id, reimbursement_senders, :id, method(:reimbursement_sender_label),
+    { prompt: "Select an admin", selected: values[:registration_reimbursed_by_id] }, required: true,
+    data: { request_review_target: "sender", action: "change->request-review#showSender" }
+  %small.reimbursement-sender-label{hidden: true, aria: { hidden: true }, data: { request_review_target: "senderLabel" }}
+.form-field
+  = required_label form, :registration_reimbursement_method, "Reimbursement method"
+  = form.select :registration_reimbursement_method, CampsiteReimbursementAttempt::MANUAL_METHODS.invert, { prompt: "Select a method", selected: values[:registration_reimbursement_method] }, required: true
+.form-field
+  = required_label form, :registration_reimbursed_at, "Date of reimbursement"
+  = form.date_field :registration_reimbursed_at, value: values.fetch(:registration_reimbursed_at, Date.current), required: true, data: { controller: "date-picker", action: "click->date-picker#show focus->date-picker#show" }
+.form-field
+  = form.label :manual_reference, "Confirmation number"
+  = form.text_field :manual_reference, value: values[:manual_reference].to_s, maxlength: 255
+.form-field
+  = form.label :registration_reimbursement_notes, "Notes"
+  = form.text_area :registration_reimbursement_notes, value: values[:registration_reimbursement_notes], rows: 3
+= ui_actions(kind: :form) do
+  = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
+  = ui_submit form, "Record Reimbursement", variant: :primary, data: { turbo_submits_with: "Recording…" }

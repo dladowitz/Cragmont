@@ -17,14 +17,14 @@ module Admin::PermissionsHelper
     ],
     "Finances" => [
       [ "Club payment provider", "Edit", nil, "View", "View", nil ],
-      [ "Individual payment providers", "Edit", nil, "View", "View", nil ],
+      [ "Individual payment providers", "Edit", nil, nil, "View", nil ],
       [ "Campsite processing fees", "Edit", nil, nil, nil, nil ],
       [ "Reimbursement accounts", "Manage", nil, nil, "Manage", nil ],
-      [ "Reimbursement requests", "Review and deny", nil, nil, "Review and deny", nil ],
-      [ "Add a campsite from a request", "Add", nil, nil, nil, nil ],
+      [ "Reimbursement requests", "View, deny and pay", nil, nil, "View, deny and pay", nil ],
       [ "Campsite reimbursements", "View and pay", nil, nil, "View and pay", nil ]
     ],
     "Trips" => [
+      [ "Campsite Review", "Confirm and assign", "Confirm and assign", nil, nil, "Confirm and assign" ],
       [ "Trips and trip details emails", "Manage", "Manage", nil, "View", "Manage" ],
       [ "Create, delete or restore trips", "Manage", "Manage", nil, nil, "Manage" ],
       [ "Assign campsite coordinators", "Assign", "Assign", nil, nil, "Assign" ],

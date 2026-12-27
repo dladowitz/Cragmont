@@ -1,6 +1,7 @@
 upper_pines:
   name: Upper Pines
   location: Yosemite National Park
+  recreation_gov: true
   website: https://example.com/upper-pines
   notes: Near the valley floor.
 

@@ -1,0 +1,14 @@
+- if include_site_number
+  .field
+    = required_label form, :site_number, "Campsite #"
+    = form.text_field :site_number, required: true
+.form-grid
+  .field
+    = required_label form, :participant_capacity
+    = form.number_field :participant_capacity, min: 0, max: 50, required: true
+  .field
+    = required_label form, :car_capacity
+    = form.number_field :car_capacity, min: 0, required: true
+.field
+  = form.label :notes
+  = form.text_area :notes, rows: local_assigns.fetch(:notes_rows, 3)

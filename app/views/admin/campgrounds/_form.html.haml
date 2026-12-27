@@ -10,6 +10,9 @@
   .field
     = form.label :website
     = form.url_field :website
+  = form.label :recreation_gov, class: "checkbox-field campground-booking" do
+    = form.check_box :recreation_gov
+    %span Recreation.gov campground
   .field
     = form.label :notes
     = form.text_area :notes, rows: 5
