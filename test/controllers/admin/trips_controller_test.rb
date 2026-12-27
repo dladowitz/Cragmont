@@ -1417,6 +1417,9 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     zoe = User.create!(first_name: "Zoe", last_name: "Able", email: "zoe-trip-picker@example.com", password: "password")
 
     get new_admin_trip_url(trip_type: "camping")
+    assert_select "label[for=trip_name]", text: /Trip name/
+    assert_select "label[for=trip_name] .required-marker", text: "*"
+    assert_select "input#trip_name[name='trip[name]'][required]"
 
     assert_response :success
     assert_select "h1.visually-hidden"
@@ -1467,6 +1470,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".day-trip-admin-fields"
     assert_select "fieldset.day-trip-admin-fields", count: 0
     assert_select "label[for='trip_name']", text: /Climbing Area Name/
+    assert_select "#trip_name[placeholder], #trip_location[placeholder], #trip_weather_url[placeholder], #trip_whatsapp_group[placeholder], #trip_photo_album_url[placeholder]", count: 0
     assert_select "label[for='trip_meeting_time'] .required-marker", text: "*"
     assert_select "label[for='trip_meeting_location_url']", text: /Meeting Location Map Link/
     assert_select "label[for='trip_campsite_coordinator_id']", text: "Event Coordinator"

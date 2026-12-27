@@ -23,6 +23,9 @@ class PaypalPayoutsClient < PaypalClient
   end
 
   def create_payout(attempt)
+    raise Error.new(code: "MANUAL_PAYMENT_ONLY") if attempt.recipient_type == "PAYPAL_ME"
+
+    label = attempt.club_expense? ? "Cragmont club expense reimbursement" : "Cragmont campsite reimbursement"
     item = {
       recipient_type: attempt.recipient_type,
       recipient_wallet: PayoutDestination::WALLETS.fetch(attempt.method),
@@ -30,11 +33,11 @@ class PaypalPayoutsClient < PaypalClient
       amount: { currency: attempt.currency, value: format("%d.%02d", *attempt.amount_cents.divmod(100)) },
       sender_item_id: attempt.sender_item_id,
       purpose: "NON_GOODS_OR_SERVICES",
-      note: "Cragmont campsite reimbursement"
+      note: label
     }
     item[:application_context] = { social_feed_privacy: "PRIVATE" } if attempt.method == "venmo"
     request(Net::HTTP::Post, "/v1/payments/payouts", payload: {
-      sender_batch_header: { sender_batch_id: attempt.sender_batch_id, email_subject: "Cragmont campsite reimbursement" },
+      sender_batch_header: { sender_batch_id: attempt.sender_batch_id, email_subject: label },
       items: [ item ]
     }, request_id: attempt.request_id)
   end

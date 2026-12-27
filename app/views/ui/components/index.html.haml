@@ -10,6 +10,10 @@
       - Ui::BadgeComponent::TONES.each_key do |tone|
         = ui_badge(tone.to_s.humanize, tone: tone, class: ("trip-type-badge" if %i[day_trip gym_outing external_class].include?(tone)))
   = ui_panel do
+    %h2 Nonblocking warning
+    = ui_warning(heading: "You have unpublished changes.") do
+      You can keep editing. Members will see the updated report once you publish it.
+  = ui_panel do
     %h2 Buttons
     = ui_actions do
       - Ui::ButtonComponent::VARIANTS.each_key do |variant|

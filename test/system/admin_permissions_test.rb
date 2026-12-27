@@ -12,7 +12,12 @@ class AdminPermissionsTest < ApplicationSystemTestCase
       assert_selector ".permissions table", count: 4
       [ "Club payment provider", "Individual payment providers" ].each do |task|
         within(find(".permissions tbody tr", text: task)) do
-          assert_selector "td[data-label='Technical Admin']", exact_text: "View"
+          if task == "Club payment provider"
+            assert_selector "td[data-label='Technical Admin']", exact_text: "View"
+          else
+            assert_selector "td[data-label='Technical Admin'] .visually-hidden", text: "No access", visible: :all
+          end
+          assert_selector "td[data-label='Finance Admin']", exact_text: "View"
           assert_selector "td[data-label='Super Admin']", exact_text: "Edit"
         end
       end

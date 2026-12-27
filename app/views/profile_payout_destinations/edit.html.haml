@@ -7,7 +7,7 @@
     = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form",
       data: { controller: "payout-destination", action: "change->payout-destination#updatePlaceholder" } do |form|
       - consent_error = @destination.errors[:consent].first
-      = render "shared/payout_destination_fields", form: form
+      = render "shared/payout_destination_fields", form: form, venmo_handle_only: true, legacy_venmo: @legacy_venmo
       .field
         = form.label :consent, class: "checkbox-field" do
           = form.check_box :consent, required: true,

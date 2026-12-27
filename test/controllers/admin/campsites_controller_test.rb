@@ -15,6 +15,8 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1.visually-hidden"
     assert_select ".panel-header .eyebrow", text: "Add campsite"
+    assert_select "#campsite_participant_capacity[required][value='6']:not([readonly])"
+    assert_select "#campsite_car_capacity[required][value='2']:not([readonly])"
     assert_select ".panel-header", text: /Yosemite Valley Spring/
     assert_select ".registered-by-picker[data-controller='participant-picker']"
     assert_select "input[type='hidden'][name='campsite[registered_by_id]'][data-participant-picker-target='input'][value='']"
@@ -32,6 +34,18 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='campsite[registration_number]']"
     assert_select "input[name='campsite[arrival_date]'][min='2026-06-12'][max='2026-06-15'][data-controller='date-picker'][data-action*='click->date-picker#show'][data-action*='focus->date-picker#show']"
     assert_select "input[name='campsite[checkout_date]'][min='2026-06-12'][max='2026-06-15'][data-controller='date-picker'][data-action*='click->date-picker#show'][data-action*='focus->date-picker#show']"
+  end
+
+  test "campsite defaults leave cleared values, zero and existing capacities alone" do
+    site = campsites(:yosemite_a)
+    site.update!(participant_capacity: 9, car_capacity: 3)
+    get edit_admin_trip_campsite_path(site.trip, site)
+    assert_select "#campsite_participant_capacity[value='9']"
+    assert_select "#campsite_car_capacity[value='3']"
+    post admin_trip_campsites_path(site.trip), params: { campsite: { participant_capacity: "", car_capacity: 0 } }
+    assert_response :unprocessable_entity
+    assert_select "#campsite_participant_capacity[value]:not([value=''])", count: 0
+    assert_select "#campsite_car_capacity[value='0']"
   end
 
   test "can add campsite to trip" do
@@ -200,7 +214,9 @@ class Admin::CampsitesControllerTest < ActionDispatch::IntegrationTest
 
   test "can record campsite registration reimbursement" do
     campsites(:yosemite_a).update!(registration_fee: "84.25")
+    assign_role(users(:sam), :trip_admin)
     patch record_registration_reimbursement_admin_trip_campsite_url(trips(:yosemite), campsites(:yosemite_a)), params: {
+      manual_version: campsites(:yosemite_a).reload.manual_reimbursement_version,
       campsite: {
         registration_reimbursed_at: "2026-06-16",
         registration_reimbursed_by_id: users(:sam).id,

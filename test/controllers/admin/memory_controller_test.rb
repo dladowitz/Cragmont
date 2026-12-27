@@ -50,7 +50,7 @@ class Admin::MemoryControllerTest < ActionDispatch::IntegrationTest
       patch admin_disable_memory_path, params: { recording_id: 1 }, as: :json
       assert_response :forbidden
       if role
-        get admin_finances_path
+        get admin_trips_path
         assert_select ".admin-nav a[href=?]", admin_memory_path, count: 0
       end
     end

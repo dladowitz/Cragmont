@@ -1,42 +1,87 @@
 class Admin::ReimbursementRequestsController < Admin::BaseController
+  include ReimbursementReceipts
+
   PER_PAGE = 50
 
   before_action { authorize ReimbursementRequest, :index? }
 
   def index
     @status = params[:status].presence_in(ReimbursementRequest::STATUS_FILTERS) || "pending"
-    requests = ReimbursementRequest.all
-    requests = requests.where(status: @status) unless @status == "all"
+    requests = case @status
+    when "pending" then ReimbursementRequest.finance_pending
+    when "all" then ReimbursementRequest.all
+    else ReimbursementRequest.where(status: @status)
+    end
 
     @total_requests = requests.count
     @total_pages = [ @total_requests.fdiv(PER_PAGE).ceil, 1 ].max
     @current_page = params[:page].to_s.to_i.clamp(1, @total_pages)
-    @can_add_campsite = policy(ReimbursementRequest).add_campsite?
-    @requests = requests.includes(:campground, :denied_by, user: :payout_destination, campsite_reimbursement: :attempts,
-      campsite: [ :trip, :campground, :registration_reimbursed_by, :registration_reimbursement_recorded_by, { registered_by: :payout_destination }, { campsite_reimbursement: :attempts } ])
+    @requests = requests.includes(:campground, :user, campsite_reimbursement: :attempts,
+      campsite: [ :trip, { campsite_reimbursement: :attempts } ])
       .order(created_at: :desc, id: :desc)
       .offset((@current_page - 1) * PER_PAGE).limit(PER_PAGE)
   end
 
+  # Resolve sensitive details only after a finance admin chooses to open Venmo.
+  def venmo
+    submission = ReimbursementRequest.find(params[:id])
+    authorize submission, :open_venmo?
+    return head :conflict unless request.headers["X-Reimbursement-Version"] == submission.payment_link_version
+
+    destination = submission.user.payout_destination
+    note = helpers.payment_link_note(submission, destination)
+    return render json: {} unless note
+
+    render json: { recipient: destination.identifier_for_payout, amount: helpers.reimbursement_decimal_amount(submission), note: note }
+  end
+
+  def paypal_me
+    submission = ReimbursementRequest.find(params[:id])
+    authorize submission, :open_paypal_me?
+    no_store
+    return head :conflict unless request.headers["X-Reimbursement-Version"] == submission.payment_link_version
+
+    render json: { recipient: submission.user.payout_destination.identifier, amount: helpers.reimbursement_decimal_amount(submission) }
+  end
+
   def deny
     @submission = ReimbursementRequest.find(params[:id])
-    saved = @submission.with_lock do
-      next unless @submission.deniable? && params[:version] == @submission.review_version
-
-      @submission.update(status: :denied, denied_by: current_user, denied_at: Time.current,
-        denial_reason: params.permit(:denial_reason)[:denial_reason])
-    end
+    saved = @submission.deny_reimbursement(reviewer: current_user, reason: params.permit(:denial_reason)[:denial_reason],
+      version: params[:version])
 
     if saved
       redirect_to admin_reimbursement_requests_path(filters), notice: "Reimbursement denied.", status: :see_other
     elsif @submission.errors.any?
       @submission.restore_attributes(%i[status denied_by_id denied_at])
       @show_denial = true
-      prepare_review
+      prepare_details
       render :edit, status: :unprocessable_entity
     else
       redirect_to edit_admin_reimbursement_request_path(@submission, filters),
         alert: "This request changed. Review its current status before denying it.", status: :see_other
+    end
+  end
+
+  def record_manual_reimbursement
+    @submission = ReimbursementRequest.find(params[:id])
+    @manual_values = params.expect(manual_reimbursement: %i[registration_reimbursed_by_id registration_reimbursement_method
+      registration_reimbursed_at registration_reimbursement_notes manual_reference])
+    CampsiteReimbursementPayment.new(@submission.campsite || @submission, current_user).record_manual!(
+      from_request: @submission, version: params[:manual_version],
+      sender_id: @manual_values[:registration_reimbursed_by_id], method: @manual_values[:registration_reimbursement_method],
+      date: @manual_values[:registration_reimbursed_at], notes: @manual_values[:registration_reimbursement_notes],
+      reference: @manual_values[:manual_reference]
+    )
+    redirect_to admin_reimbursement_requests_path(filters.presence || { status: "paid" }),
+      notice: "Manual reimbursement recorded. No money was sent.", status: :see_other
+  rescue CampsiteReimbursementPayment::Unavailable, ActiveRecord::RecordInvalid => error
+    @submission.reload
+    prepare_details
+    if @manual_version && @manual_version == params[:manual_version]
+      @manual_error = error.message
+      render :edit, status: :unprocessable_entity
+    else
+      redirect_to edit_admin_reimbursement_request_path(@submission, filters), alert: error.message, status: :see_other
     end
   end
 
@@ -69,38 +114,17 @@ class Admin::ReimbursementRequestsController < Admin::BaseController
   end
 
   def edit
-    @submission = ReimbursementRequest.find(params[:id])
-    prepare_review
+    @submission = ReimbursementRequest.with_attached_receipts.find(params[:id])
+    prepare_details
   end
 
+  # Reject stale forms from the former combined review and payment page.
   def update
-    @submission = ReimbursementRequest.find(params[:id])
-    saved = @submission.with_lock do
-      next unless @submission.reviewable? && params[:version] == @submission.review_version
-
-      attributes = params.fetch(:reimbursement_request, {}).permit(*ReimbursementRequest::CORRECTIONS)
-      review_changes = params.fetch(:review_changes, {}).permit(*ReimbursementRequest::REVIEW_FIELDS).to_h
-      @submission.correct_details(attributes, review_changes, current_user)
-    end
-
-    if saved
-      redirect_to admin_reimbursement_requests_path(filters), notice: "Campsite review saved.", status: :see_other
-    elsif !@submission.reviewable?
-      redirect_to edit_admin_reimbursement_request_path(@submission, filters),
-        alert: "This request is read-only. No changes were saved.", status: :see_other
-    elsif @submission.errors.any?
-      prepare_review
-      render :edit, status: :unprocessable_entity
-    else
-      redirect_to edit_admin_reimbursement_request_path(@submission, filters),
-        alert: "The request changed. Review the latest details before editing.", status: :see_other
-    end
+    head :forbidden
   end
 
   def receipt
-    submission = ReimbursementRequest.find(params[:id])
-    image = submission.receipts_attachments.find(params[:attachment_id])
-    send_data image.download, type: image.content_type, filename: image.filename.to_s, disposition: :inline
+    send_receipt ReimbursementRequest.find(params[:id])
   end
 
   private
@@ -109,10 +133,23 @@ class Admin::ReimbursementRequestsController < Admin::BaseController
     params.permit(:page, :status)
   end
 
-  def prepare_review
+  def prepare_details
+    no_store
     @filters = filters
-    @campgrounds = Campground.order(:name)
+    @receipts = @submission.receipts_attachments.to_a
     @version = @submission.errors.any? ? params[:version] : @submission.review_version
-    @reviewable = @submission.reviewable?
+    @payment_subject = @submission.campsite || @submission
+    @payment_destination = @submission.user.payout_destination if policy(@submission.user).manage_reimbursement_account?
+    if @submission.errors.empty? && policy(@submission).payable?
+      @manual_version = @submission.manual_reimbursement_version
+      @manual_values ||= {
+        registration_reimbursed_at: PacificTime.date(Time.current),
+        registration_reimbursement_method: @payment_destination&.wallet
+      }
+    end
+    if @manual_version && @payment_destination&.confirmed_at && @payment_destination.recipient_type_supported? && !@submission.user.deleted_at?
+      @copy_amount = helpers.reimbursement_decimal_amount(@submission)
+    end
+    @display_amount = @copy_amount ? "$#{@copy_amount}" : helpers.number_to_currency(@submission.fees_paid)
   end
 end

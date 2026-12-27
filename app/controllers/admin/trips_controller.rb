@@ -6,6 +6,7 @@ class Admin::TripsController < Admin::BaseController
   before_action :ensure_trip_not_deleted, only: %i[edit update destroy]
   before_action :set_users, only: %i[show new create edit update]
   before_action :set_partner_companies, only: %i[new create edit update]
+  before_action :set_trip_reimbursement, only: %i[new create], if: -> { params.key?(:reimbursement_request_id) }
 
   def index
     authorize Trip
@@ -65,7 +66,7 @@ class Admin::TripsController < Admin::BaseController
       @trip_payment_request = trip_payment_request
       @trip_details_email = @trip.trip_details_email
       @trip_revenue_summary = TripRevenueSummary.call(@trip)
-      @reimbursable_campsites = @campsites.select { |campsite| campsite.registration_fee_cents.positive? }
+      @reimbursable_campsites = @campsites.select(&:reimbursable_registration?)
       @reimbursed_campsites_count = @reimbursable_campsites.count(&:registration_reimbursed?)
       @trip_expense_refunds = CampsiteSignupPaymentRefund.trip_expense_refund_type
         .joins(campsite_signup_payment: :campsite_signup)
@@ -81,6 +82,18 @@ class Admin::TripsController < Admin::BaseController
   end
 
   def new
+    if @submission
+      return unless reimbursement_needs_trip?
+
+      campground = @submission.campground
+      @trip = Trip.new(trip_type: "camping", cost_cents: 0,
+        name: campground&.name, location: campground&.location,
+        start_date: @submission.arrival_date, end_date: @submission.checkout_date)
+      @campsite = @submission.build_trip_campsite
+      @campsite.assign_attributes(Campsite::NEW_FORM_CAPACITIES)
+      return
+    end
+
     if params[:trip_type].blank?
       @trip_type_choice_required = true
       @trip = Trip.new
@@ -100,6 +113,8 @@ class Admin::TripsController < Admin::BaseController
   end
 
   def create
+    return create_trip_with_campsite if @submission
+
     @trip = Trip.new(trip_params)
     authorize @trip
     @gym_meetup_schedule = GymMeetupSchedule.new(gym_meetup_schedule_params.merge(trip: @trip))
@@ -150,6 +165,54 @@ class Admin::TripsController < Admin::BaseController
   end
 
   private
+
+  def set_trip_reimbursement
+    authorize Trip, :create?
+    authorize ReimbursementRequest, :campsite_review?
+    @submission = ReimbursementRequest.find(params[:reimbursement_request_id])
+    @filters = params.slice(:status, :page).permit(:status, :page)
+    @return_path = admin_campsite_reviews_path(@filters)
+  end
+
+  def reimbursement_needs_trip?
+    unless @submission.available_for_trip? && @submission.confirmed? && params[:version] == @submission.review_version
+      redirect_to @return_path, alert: "This request changed or is no longer available. Review it again before creating a trip.", status: :see_other
+      return false
+    end
+    authorize @submission, :review_reservation?
+    true
+  end
+
+  def create_trip_with_campsite
+    fields = trip_params
+    unless fields[:trip_type] == "camping" && ReimbursementRequest::TRIP_STATUSES.include?(fields[:status])
+      return redirect_to @return_path, alert: "Choose a draft or published camping trip for this reservation.", status: :see_other
+    end
+
+    @trip = Trip.new(fields)
+    authorize @trip, :manage_campsites?
+    @submission.with_lock(requires_new: true) do
+      next unless reimbursement_needs_trip?
+
+      @campsite = @submission.build_trip_campsite
+      editable = %i[participant_capacity car_capacity notes]
+      editable << :site_number if @submission.campsite_number.blank?
+      @campsite.assign_attributes(params.fetch(:campsite, {}).permit(*editable))
+      @campsite.site_number = @campsite.site_number.to_s.strip
+      next unless @trip.save
+
+      @campsite.trip = @trip
+      raise ActiveRecord::Rollback unless @submission.add_campsite_to_trip(@campsite, created_by: current_user)
+    end
+    return if performed?
+
+    if @campsite.persisted?
+      redirect_to admin_trip_path(@trip, anchor: "admin-campsite-#{@campsite.id}"),
+        notice: "Trip created and campsite added.", status: :see_other
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
 
   def set_trip
     @trip = Trip.find(params[:id])

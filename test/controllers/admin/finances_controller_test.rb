@@ -5,34 +5,21 @@ class Admin::FinancesControllerTest < ActionDispatch::IntegrationTest
     log_in_as(users(:alex))
   end
 
-  test "super admin can view the finances hub" do
-    users(:alex).roles = [ roles(:platform_admin) ]
-    get admin_finances_url
-
-    assert_response :success
-    assert_select ".admin-nav summary", text: "Finances"
-    assert_select "h2", "Finances"
-    assert_select ".finance-action-list a[href='#{admin_campsite_reimbursements_path}']", text: "Campsite Reimbursements"
-    assert_select ".finance-action-list button[disabled]", text: "Trip Profitability — Coming soon"
-    assert_select ".finance-action-list button[disabled]", text: "TBD — Coming soon", count: 0
-  end
-
-  test "finance admins can view the finances hub" do
-    assign_role(users(:sam), :finance_admin)
-    log_in_as(users(:sam))
-    get admin_finances_url
-    assert_response :success
-    assert_select ".admin-nav summary", text: "Finances"
-  end
-
-  test "user without admin access cannot view the finances hub" do
-    delete session_url
-    log_in_as(users(:sam))
-
-    get admin_finances_url
-
-    assert_redirected_to root_url
-    assert_equal "Wow, that was a whipper. You do not have permission to access that page.", flash[:alert]
+  test "Finances goes straight to each authorized page without a standalone landing" do
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/admin/finances") }
+    paths = [ admin_reimbursement_requests_path, admin_campsite_reimbursements_path, admin_payment_settings_path ]
+    [ :finance_admin, :platform_admin ].each do |role|
+      users(:alex).roles = [ roles(role) ]
+      paths.each do |path|
+        get path
+        assert_response :success
+        menu = css_select(".admin-nav details").find { |group| group.at_css("summary").text == "Finances" }
+        assert_equal paths, menu.css("a").map { |link| link["href"] }
+        assert_select ".admin-nav a[aria-current=page][href=?]", path
+        assert_select "a[href='/admin/finances']", count: 0
+        assert_select "a", text: "Back to Finances", count: 0
+      end
+    end
   end
 
   test "trip admins cannot open payment settings or reimbursement requests from Finances" do

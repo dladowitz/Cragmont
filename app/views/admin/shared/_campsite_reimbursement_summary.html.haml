@@ -1,16 +1,25 @@
 - reimbursement_date = campsite.reimbursement_date&.strftime("%b %-d, %Y")
 %dl.details-list.transaction-details-list
+  - if attempt&.club_expense?
+    %div
+      %dt Expense date
+      %dd= attempt.expense_date.to_fs(:long)
+    - if attempt.expense_paid_to.present?
+      %div
+        %dt Original expense paid to
+        %dd.expense-description= attempt.expense_paid_to
+  - else
+    %div
+      %dt Site Name
+      %dd= campsite.campground.name
+    %div
+      %dt Site Number
+      %dd= campsite.site_number
   %div
-    %dt Site Name
-    %dd= campsite.campground.name
-  %div
-    %dt Site Number
-    %dd= campsite.site_number
-  %div
-    %dt Registered By
+    %dt= attempt&.club_expense? ? "Requested by" : "Registered By"
     %dd= campsite.registered_by&.full_name || "None"
   %div
-    %dt Fees Paid
+    %dt= attempt&.club_expense? ? "Amount paid" : "Fees Paid"
     %dd= format_cents(attempt&.amount_cents || campsite.registration_fee_cents)
   %div
     %dt Reimbursed

@@ -45,10 +45,14 @@ class Admin::PermissionsControllerTest < ActionDispatch::IntegrationTest
       assert_equal JobSchedulePolicy.new(actor, JobSchedule).update?, tasks["Jobs"][index] == "Schedule and run"
       assert_equal TripPolicy.new(actor, Trip).analytics?, tasks["Analytics"][index].present?
       assert_equal UserPolicy.new(actor, User).manage_payment_provider?, tasks["Individual payment providers"][index] == "Edit"
+      assert_equal UserPolicy.new(actor, User).view_payment_provider?, tasks["Individual payment providers"][index].present?
+      assert_equal UserPolicy.new(actor, User).manage_reimbursement_account?, tasks["Reimbursement accounts"][index].present?
       settings = SiteSettingPolicy.new(actor, SiteSetting)
       assert_equal settings.update_payment_provider?, tasks["Club payment provider"][index] == "Edit"
       assert_equal settings.update_processing_fees?, tasks["Campsite processing fees"][index].present?
       assert_equal CampsiteReimbursementPolicy.new(actor, CampsiteReimbursement).index?, tasks["Campsite reimbursements"][index].present?
+      assert_equal ReimbursementRequestPolicy.new(actor, ReimbursementRequest).campsite_review?, tasks["Campsite Review"][index].present?
+      assert_equal ReimbursementRequestPolicy.new(actor, ReimbursementRequest).index?, tasks["Reimbursement requests"][index] == "View, deny and pay"
       assert_equal TripPolicy.new(actor, trips(:jtree)).reimburse_campsites?, tasks["Campsite reimbursements"][index] == "View and pay"
     end
   end

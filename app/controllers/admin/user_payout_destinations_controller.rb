@@ -3,6 +3,7 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
 
   def edit
     load_destination
+    @destination.identifier = nil if @legacy_paypal
   end
 
   def update
@@ -10,9 +11,9 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
     saved = @user.with_lock do
       load_destination
       previous = @destination.notification_settings if @destination.persisted?
-      @destination.assign_attributes(destination_params)
+      @destination.assign_account(destination_params)
       @destination.confirmed_at = Time.current if @destination.payout_details_changed?
-      @destination.save
+      @destination.errors.empty? && @destination.save
     end
 
     if saved
@@ -42,6 +43,7 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
 
   def load_destination
     @destination = @user.payout_destination || @user.build_payout_destination
+    @legacy_paypal = @destination.wallet == "paypal" && !@destination.paypal_me?
   end
 
   def destination_params

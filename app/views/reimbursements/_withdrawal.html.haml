@@ -1,0 +1,17 @@
+.reimbursement-withdrawal{data: { controller: "modal" }}
+  = ui_button "Withdraw request", type: "button", variant: :danger_secondary, aria: { haspopup: "dialog" }, data: { action: "modal#open" }
+  %dialog.confirmation-modal.withdrawal-dialog{aria: { labelledby: "withdrawal-title", describedby: "withdrawal-description" }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+    .confirmation-modal-content
+      %h2#withdrawal-title Withdraw this request?
+      #withdrawal-description
+        %strong= "#{@saved_label} · #{@saved_date.to_fs(:long)} · #{number_to_currency(@saved_amount)}"
+        %p
+          Cragmont won’t pay this request. You can still see it and its receipts in your Withdrawn history.
+          - if editing
+            Unsaved changes will be discarded.
+          This can’t be undone.
+      = form_with url: withdraw_reimbursement_path(@request), method: :patch, data: { turbo_frame: "_top" } do
+        = hidden_field_tag :version, @version, id: nil
+        = ui_actions(kind: :form) do
+          = ui_submit_tag "Withdraw request", variant: :danger, data: { turbo_submits_with: "Withdrawing…" }
+          = ui_button "Cancel", type: "button", variant: :secondary, autofocus: true, data: { action: "modal#close" }

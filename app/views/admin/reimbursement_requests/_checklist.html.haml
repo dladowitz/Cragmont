@@ -4,6 +4,7 @@
              "registration_number" => ["Registration #", submission.registration_number], "fees_paid" => ["Fees paid", number_to_currency(submission.fees_paid)] }
 .receipt-review-details{role: "group", aria: { label: "Request details" }}
   - fields.each_value do |label, value|
+    - next if local_assigns[:skip_blank] && value.blank?
     %div
       %span.muted= label
       %strong= value.presence || "Not provided"

@@ -21,7 +21,7 @@ class Admin::PlatformAccessTest < ActionDispatch::IntegrationTest
     assert_select ".trip-reimbursement-summary, .campsite-fee-summary, .campsite-registration-reimbursement-modal", count: 0
     get post_trip_admin_trip_path(trips(:yosemite))
     assert_select "#readiness-post_trip", text: /All campsites reimbursed/, count: 0
-    [ admin_finances_path, admin_payment_settings_path, admin_individual_payment_settings_path,
+    [ admin_payment_settings_path, admin_individual_payment_settings_path,
       admin_campsite_reimbursements_path, admin_reimbursement_requests_path,
       edit_admin_user_payout_destination_path(@other) ].each do |path|
       get path

@@ -1,0 +1,20 @@
+- title = @finance ? "Reimbursement Requests · Notify Admins" : "Campsite Review · Notify Admins"
+= render "admin/shared/header", title: title
+= ui_panel(class: "reimbursement-notifications") do
+  .panel-header
+    %h2= title
+  = form_with url: request.path, method: :patch, class: "admin-form" do |form|
+    - if @error
+      .form-errors{role: "alert"}= @error
+    %fieldset
+      %legend= @finance ? "Who should get an email when a new request is ready for Finance?" : "Who should get an email when a new campsite needs review?"
+      = hidden_field_tag "user_ids[]", "", id: nil
+      - @reviewers.each do |reviewer|
+        %label.checkbox-field
+          = check_box_tag "user_ids[]", reviewer.id, @selected.include?(reviewer.id), id: dom_id(reviewer, :notify)
+          %span= safe_join([tag.strong(reviewer.full_name), reimbursement_admin_roles(reviewer)], " ")
+      - if @reviewers.empty?
+        %p No eligible admins have an email address on file.
+    = ui_actions(kind: :form) do
+      = ui_submit form, "Save changes", variant: :primary, data: { turbo_submits_with: "Saving…" }
+      = ui_link "Cancel", @back_path, variant: :secondary

@@ -1,4 +1,4 @@
-Campsite reimbursement for <%= @attempt.trip_name %>, <%= @attempt.site_label %>.
+<%= @attempt.reimbursement_description %>
 
 Payment status: <%= @status.humanize %>
 Amount: <%= format_cents(@attempt.amount_cents) %>

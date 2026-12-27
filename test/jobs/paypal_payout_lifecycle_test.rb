@@ -63,6 +63,47 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     end
   end
 
+  test "club expense notifications use the saved expense while provider messages omit private details" do
+    with_paypal_env do
+      expense = @recipient.reimbursement_requests.create!(request_type: "club_expense", expense_date: "2026-06-30",
+        description: "Club event supplies", paid_to: "Private Vendor", fees_paid: "84.25")
+      assert_empty expense.field_confirmations
+      service = CampsiteReimbursementPayment.new(expense, @finance)
+      attempt = service.queue!(service.review.last)
+      handler = lambda do |req|
+        case req.path
+        when "/v1/oauth2/token" then oauth_response
+        when "/v1/payments/payouts"
+          payload = JSON.parse(req.body)
+          assert_equal "Cragmont club expense reimbursement", payload.dig("sender_batch_header", "email_subject")
+          assert_equal "Cragmont club expense reimbursement", payload.fetch("items").sole["note"]
+          refute_includes req.body, expense.description
+          refute_includes req.body, expense.paid_to
+          [ 201, { batch_header: batch(attempt).fetch("batch_header") } ]
+        when "/v1/payments/payouts/#{@batch_id}" then [ 200, batch(attempt, item_status: "SUCCESS") ]
+        when "/v1/payments/payouts-item/#{@item_id}" then [ 200, item(attempt, "RETURNED") ]
+        else flunk("Unexpected PayPal endpoint #{req.path}")
+        end
+      end
+      fake_paypal(handler) do
+        PaypalPayoutJob.perform_now(attempt.id)
+        PaypalPayoutSyncJob.perform_now(attempt_id: attempt.id)
+        assert expense.reload.paid?
+        expense.update!(description: "Updated club event")
+        message = PayoutMailer.reimbursement_status(attempt.notices.find_by!(status: "succeeded"))
+        assert_equal [ @recipient.email ], message.to
+        [ message.text_part, message.html_part ].each do |part|
+          assert_includes part.body.decoded, "Club event supplies on June 30, 2026"
+          refute_match(/campsite/i, part.body.decoded)
+        end
+        PaypalPayoutSyncJob.perform_now(item_id: @item_id)
+        assert expense.reload.pending?
+        assert expense.reviewable?
+        assert_not expense.available_for_trip?
+      end
+    end
+  end
+
   test "standalone request confirmations are rechecked before submission" do
     with_live_venmo_env do
       submission = @recipient.reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
@@ -232,7 +273,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
       assert_equal "INSUFFICIENT_FUNDS", attempt.failure_code
       assert_equal "DEBUG123", attempt.provider_debug_id
       assert_empty attempt.notices
-      payment.record_manual!(sender_id: @finance.id, method: "check", date: Date.current.iso8601, notes: nil, reference: "123")
+      payment.record_manual!(version: @site.reload.manual_reimbursement_version, sender_id: @finance.id, method: "check", date: Date.current.iso8601, notes: nil, reference: "123")
       assert @site.reload.registration_reimbursed?
       assert_equal %w[succeeded failed], @site.campsite_reimbursement.attempts.pluck(:status)
     end

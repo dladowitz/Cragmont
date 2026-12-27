@@ -1,0 +1,41 @@
+- title_id = dom_id(record, :manual_reimbursement_title)
+.request-manual-reimbursement{id: dom_id(record, :manual_reimbursement), data: { controller: "modal request-review", modal_open_value: error.present?.to_s }}
+  = ui_button "Record manual reimbursement", type: "button", variant: :secondary, class: ("record-external-reimbursement-button" if record.is_a?(Campsite)), aria: { haspopup: "dialog" }, data: { action: "modal#open" }
+  %dialog.signup-modal.campsite-registration-reimbursement-modal{aria: { labelledby: title_id }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+    .signup-modal-content
+      %div
+        %h2{id: title_id, tabindex: -1, autofocus: true} Record manual reimbursement
+        %p
+          Record a payment already made outside Cragmont.
+          %strong No money will be sent.
+      - if error
+        .form-errors{role: "alert"}= error
+      %dl.details-list.transaction-details-list.manual-reimbursement-summary{data: { controller: "reimbursement-copy" }}
+        %div
+          %dt= recipient_label
+          %dd= recipient&.full_name || "Not assigned"
+        - if site
+          %div
+            %dt Campsite
+            %dd.expense-description= [site.campground.name, reimbursement_campsite_label(site.site_number)].compact.join(" · ")
+          %div
+            %dt Dates
+            %dd
+              %time{datetime: site.arrival_date.iso8601}= site.arrival_date.strftime("%b %-d, %Y")
+              –
+              %time{datetime: site.checkout_date.iso8601}= site.checkout_date.strftime("%b %-d, %Y")
+        - else
+          = render "admin/reimbursement_requests/requester_account", submission: record, manual: true
+        .requester-amount
+          %dt Amount
+          %dd= amount
+          - if !site && @copy_amount
+            = render "admin/reimbursement_requests/provider_actions", submission: record, destination: @payment_destination, manual: true
+        - unless site
+          %div
+            %dt Club expense
+            %dd.expense-description= [record.paid_to, record.description, record.expense_date.to_fs(:long)].compact.join(" · ")
+        %div
+          %dt Recorded by
+          %dd= "#{current_user.full_name} (you)"
+      = yield

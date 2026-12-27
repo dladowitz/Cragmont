@@ -13,13 +13,49 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     log_in_as(users(:alex))
   end
 
+  test "fresh campsite capacities are editable and retries retain the submitted values" do
+    get @new_path
+    assert_select "#campsite_participant_capacity[required][value='6']:not([readonly])"
+    assert_select "#campsite_car_capacity[required][value='2']:not([readonly])"
+    submit(participant_capacity: 9, car_capacity: "")
+    assert_response :unprocessable_entity
+    assert_select "#campsite_participant_capacity[value='9']"
+    assert_select "#campsite_car_capacity[value]:not([value=''])", count: 0
+  end
+
+  test "flagging a campground leaves already reviewed older requests available for trip linking" do
+    @submission.update!(campsite_number: nil, registration_number: nil)
+    @submission.campground.update!(recreation_gov: true)
+    assert @submission.reload.confirmed?
+    assert_difference("Campsite.count") { submit }
+    assert @submission.reload.campsite
+    assert @submission.pending?
+  end
+
+  test "a member correction prevents adding a campsite from a stale trip form even after another review" do
+    get @new_path
+    version = css_select("input[name=version]").first["value"]
+    log_in_as(@submission.user)
+    patch reimbursement_path(@submission), params: { version: version, reimbursement_request: { campsite_number: "20" } }
+    assert_empty @submission.reload.field_confirmations
+    @submission.update!(field_confirmations: @submission.review_fields.index_with { users(:alex).id })
+    log_in_as(users(:alex))
+    assert_no_difference "Campsite.count" do
+      post @path, params: { version: version, campsite: { trip_id: @trip.id, participant_capacity: 6, car_capacity: 2, site_number: "007B" } }
+    end
+    assert_redirected_to admin_campsite_reviews_path
+    assert_match(/changed/, flash[:alert])
+    assert_nil @submission.reload.campsite
+  end
+
   test "request details are authoritative and a campsite can only be created once" do
     get @new_path, params: { status: "all", page: 2 }
     assert_response :success
     assert_select "option[value='#{@trip.id}']", text: /Yosemite Valley Spring/
     assert_select "input[value='007B']"
-    assert_select "a", text: "Create Camping Trip", count: 0
-    assert_select "a[href='#{admin_reimbursement_requests_path(status: "all", page: 2)}']", text: "Cancel"
+    path = new_admin_reimbursement_request_trip_path(@submission, status: "all", page: 2, version: @submission.review_version)
+    assert_select ".trip-assignment-options a[href=?]", path, text: "Create trip and add campsite"
+    assert_select "a[href='#{admin_campsite_reviews_path(status: "all", page: 2)}']", text: "Cancel"
     assert_difference "Campsite.count", 1 do
       submit(registered_by_id: users(:alex).id, registration_fee: 0, campground_id: campgrounds(:upper_pines).id)
     end
@@ -44,18 +80,18 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
 
   test "a paid request carries its payment history onto the trip without a second payout" do
     payment = CampsiteReimbursementPayment.new(@submission, users(:alex))
-    payment.record_manual!(sender_id: users(:alex).id, method: "check", date: Date.current.to_s, notes: nil, reference: "123")
+    payment.record_manual!(version: @submission.reload.manual_reimbursement_version, sender_id: users(:alex).id, method: "check", date: Date.current.to_s, notes: nil, reference: "123")
     attempt = @submission.reload.reimbursement_attempt
     assert @submission.paid?
-    get admin_reimbursement_requests_path(status: "paid")
+    get admin_campsite_reviews_path(status: "needs_trip")
     assert_select "a", text: "Edit Campsite Details"
-    get edit_admin_reimbursement_request_path(@submission)
+    get edit_admin_campsite_review_path(@submission)
     assert_select "#reimbursement_request_registration_number:not([disabled])"
     assert_select "button", text: "Deny Reimbursement", count: 0
     patch deny_admin_reimbursement_request_path(@submission), params: { version: @submission.review_version, denial_reason: "Duplicate" }
     assert @submission.reload.paid?
 
-    path = admin_reimbursement_request_path(@submission)
+    path = admin_campsite_review_path(@submission)
     assert_no_difference "CampsiteReimbursementAttempt.count" do
       patch path, params: { version: @submission.review_version, reimbursement_request: { registration_number: "REG-36", fees_paid: "75" } }
       assert_equal "REG-36", @submission.reload.registration_number
@@ -66,7 +102,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
       site = @submission.reload.campsite
       assert_equal "REG-36", site.registration_number
       get edit_admin_reimbursement_request_path(@submission)
-      assert_select "#reimbursement_request_registration_number[disabled]"
+      assert_select ".reimbursement-details dd", text: "REG-36"
       patch path, params: { version: @submission.review_version, reimbursement_request: { registration_number: "REG-37" } }
       assert_equal "REG-36", @submission.reload.registration_number
       assert_equal "REG-36", site.reload.registration_number
@@ -82,7 +118,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     submit
     site = @submission.reload.campsite
     payment = CampsiteReimbursementPayment.new(site, users(:alex))
-    payment.record_manual!(sender_id: users(:alex).id, method: "check", date: Date.current.to_s, notes: nil, reference: "123")
+    payment.record_manual!(version: site.manual_reimbursement_version, sender_id: users(:alex).id, method: "check", date: Date.current.to_s, notes: nil, reference: "123")
     attempt = site.reload.reimbursement_attempt
     signup = create_campsite_signup!(campsite: site, user: users(:sam))
     assert_no_difference "Campsite.count" do
@@ -108,7 +144,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
       assert_raises(CampsiteReimbursementPayment::Unavailable) do
         CampsiteReimbursementPayment.new(@submission, users(:alex)).review
       end
-      get admin_reimbursement_requests_path(status: "paid")
+      get admin_campsite_reviews_path(status: "needs_trip")
       assert_select "a", text: "Edit Campsite Details"
       assert_select "a", text: "Review & Send Reimbursement", count: 0
       submit
@@ -117,14 +153,27 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     end
   end
 
-  test "when no trip covers the dates the admin can open the camping form directly" do
+  test "assigned finance coordinators can select their trip but cannot create a new one" do
+    @trip.update!(campsite_coordinator: users(:alex))
+    users(:alex).roles = [ roles(:finance_admin) ]
+    get @new_path
+    assert_response :success
+    assert_select "option[value=?]", @trip.id
+    assert_select "a", text: "Create trip and add campsite", count: 0
+    get new_admin_reimbursement_request_trip_path(@submission, version: @submission.review_version), as: :json
+    assert_response :forbidden
+  end
+
+  test "when no trip covers the dates only confirmed requests offer the trip and campsite form" do
     @submission.update!(checkout_date: @trip.end_date.tomorrow)
     get @new_path, params: { status: "all", page: 2 }
-    assert_select "a[href='#{admin_reimbursement_requests_path(status: "all", page: 2)}']", text: "Back to requests"
-    assert_select "a[href='#{new_admin_trip_path(trip_type: "camping")}']", text: "Create Camping Trip"
-    get new_admin_trip_path(trip_type: "camping")
-    assert_response :success
-    assert_select "input[name='trip[trip_type]'][value='camping']"
+    assert_select "a[href='#{admin_campsite_reviews_path(status: "all", page: 2)}']", text: "Back to requests"
+    path = new_admin_reimbursement_request_trip_path(@submission, status: "all", page: 2, version: @submission.review_version)
+    assert_select "a[href='#{path}']", text: "Create trip and add campsite"
+    @submission.update!(field_confirmations: {})
+    get @new_path
+    assert_select "a", text: "Create trip and add campsite", count: 0
+    assert_select "a", text: "Confirm Campsite Details"
   end
 
   test "published and draft trips are labeled and adding a campsite keeps a draft unpublished" do
@@ -155,7 +204,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     end
   end
 
-  test "both finance and trip permissions are required" do
+  test "finance coordinators are restricted to their own trips" do
     log_in_as(users(:sam))
     assign_role(users(:sam), "finance_admin")
     assert_no_difference "Campsite.count" do
@@ -163,8 +212,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
       assert_redirected_to root_path
       trips(:jtree).update!(campsite_coordinator: users(:sam))
       get @new_path
-      assert_select "a", text: "Back to requests"
-      assert_select "a", text: "Create Camping Trip", count: 0
+      assert_redirected_to root_path
       submit
       assert_redirected_to root_path
     end
@@ -182,7 +230,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
       %w[paid denied].each do |status|
         @submission.update!(status: status, denial_reason: ("Duplicate reservation" if status == "denied"))
         submit
-        assert_redirected_to admin_reimbursement_requests_path
+        assert_redirected_to admin_campsite_reviews_path
       end
     end
   end
@@ -192,7 +240,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     assert_no_difference("Campsite.count") { submit }
     assert_response :unprocessable_entity
     assert_select ".form-errors", text: /Confirm every request field/
-    path = admin_reimbursement_request_path(@submission)
+    path = admin_campsite_review_path(@submission)
     patch path, params: { version: @submission.review_version, review_changes: { fees_paid: "1" } }
     assert @submission.reload.confirmed?
     assert_difference("Campsite.count") { submit }
@@ -201,14 +249,14 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     @submission.update!(field_confirmations: @submission.field_confirmations.except("fees_paid"))
     assert_match(/all fields confirmed/, assert_raises(CampsiteReimbursementPayment::Unavailable) { payment.queue!("invalid") }.message)
     assert_raises(CampsiteReimbursementPayment::Unavailable) do
-      payment.record_manual!(sender_id: users(:alex).id, method: "check", date: Date.current.iso8601, notes: "", reference: "")
+      payment.record_manual!(version: @submission.reload.manual_reimbursement_version, sender_id: users(:alex).id, method: "check", date: Date.current.iso8601, notes: "", reference: "")
     end
   end
 
   test "details distinguish the last confirming admin from the campsite creator" do
     @submission.update!(field_confirmations: {})
-    path = admin_reimbursement_request_path(@submission)
-    get edit_admin_reimbursement_request_path(@submission)
+    path = admin_campsite_review_path(@submission)
+    get edit_admin_campsite_review_path(@submission)
     assert_select ".confirmation-evidence > p + .confirmation-admins"
     assert_select ".confirmation-admins dt", text: "Fields last confirmed by:"
     assert_select ".confirmation-admins dt", text: "Campsite added to Trip by:"
@@ -217,7 +265,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
 
     patch path, params: { version: @submission.review_version, review_changes: { user: "1" } }
     assert_equal users(:alex), @submission.reload.last_confirmed_by
-    assign_role(users(:sam), "finance_admin")
+    assign_role(users(:sam), "trip_admin")
     log_in_as(users(:sam))
     checks = ReimbursementRequest::REVIEW_FIELDS.index_with { "1" }
     patch path, params: { version: @submission.review_version, review_changes: checks }
@@ -232,8 +280,12 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     submit
     assert_equal users(:alex), @submission.reload.campsite_created_by
     get edit_admin_reimbursement_request_path(@submission)
-    assert_select ".confirmation-admins div:first-child dd", text: users(:sam).full_name
-    assert_select ".confirmation-admins div:last-child dd", text: users(:alex).full_name
+    assert_select ".confirmation-admins", count: 0
+    assert_select ".finance-request-status + .finance-attribution dt", text: "Confirmed by"
+    assert_select ".finance-request-status + .finance-attribution dd", text: users(:sam).full_name
+    assert_select ".finance-attribution + .finance-attribution dt", text: "Added to Trip by"
+    assert_select ".finance-attribution + .finance-attribution dd", text: users(:alex).full_name
+    assert_select ".finance-attribution", count: 2
   end
 
   test "linked requests are read-only even for trip managers and stale forms" do
@@ -243,18 +295,20 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     edit_path = edit_admin_reimbursement_request_path(@submission)
     campsite_path = admin_trip_path(@trip, anchor: "admin-campsite-#{site.id}")
     get admin_reimbursement_requests_path
-    assert_select "a[href='#{edit_path}?page=1&status=pending']", text: "View Campsite Details"
+    assert_select "a[href='#{edit_path}?page=1&status=pending']", text: "View details to pay or record reimbursement"
     get edit_path
-    assert_select ".confirmation-row input[type=checkbox][disabled][checked]", count: 7
+    assert_select ".confirmation-row, input[name^=review_changes]", count: 0
     assert_select ".confirmation-row .field input:not([disabled]), .confirmation-row select:not([disabled])", count: 0
     assert_select "input[type=submit][value=Save]", count: 0
-    assert_select ".panel-header a[href='#{campsite_path}']", text: "View Trip"
+    assert_select ".panel-header a, .finance-payment a, .finance-reservation-receipts a", text: "View Trip", count: 0
+    assert_select ".finance-attribution dt a[href='#{campsite_path}']", text: "Trip", count: 1
+    assert_select ".finance-attribution dd a", count: 0
     assert_select "a[href='#{edit_admin_trip_campsite_path(@trip, site)}']", count: 0
 
     [ original_version, @submission.review_version ].each do |version|
-      patch admin_reimbursement_request_path(@submission), params: { version: version,
+      patch admin_campsite_review_path(@submission), params: { version: version,
         reimbursement_request: { campsite_number: "008", fees_paid: "83.15" }, review_changes: { fees_paid: "0" } }
-      assert_redirected_to edit_path
+      assert_redirected_to root_path
       assert @submission.reload.confirmed?
       assert_equal "007B", @submission.campsite_number
       assert_equal "007B", site.reload.site_number
@@ -271,12 +325,12 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     assign_role(users(:sam), "finance_admin")
     log_in_as(users(:sam))
     get edit_path
-    assert_select "a[href='#{campsite_path}']", text: "View Trip"
-    assert_select ".confirmation-row input[type=checkbox][disabled]", count: 7
+    assert_select ".finance-attribution dt a[href='#{campsite_path}']", text: "Trip"
+    assert_select ".confirmation-row", count: 0
     patch admin_reimbursement_request_path(@submission), params: {
       version: @submission.review_version, review_changes: { fees_paid: "0" }
     }
-    assert_redirected_to edit_path
+    assert_response :forbidden
     assert @submission.reload.confirmed?
   end
 
@@ -284,6 +338,6 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
 
   def submit(overrides = {})
     fields = { trip_id: @trip.id, participant_capacity: 6, car_capacity: 2, site_number: "007B" }
-    post @path, params: { campsite: fields.merge(overrides) }
+    post @path, params: { version: @submission.reload.review_version, campsite: fields.merge(overrides) }
   end
 end

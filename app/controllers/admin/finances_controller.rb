@@ -1,8 +1,4 @@
 class Admin::FinancesController < Admin::BaseController
-  def index
-    raise Pundit::NotAuthorizedError unless policy(SiteSetting).payment_settings? || policy(CampsiteReimbursement).index?
-  end
-
   def payment_settings
     authorize SiteSetting, :payment_settings?
     @settings = SiteSetting.current if policy(SiteSetting).update_processing_fees?

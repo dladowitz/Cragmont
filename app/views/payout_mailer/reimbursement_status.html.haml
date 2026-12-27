@@ -1,6 +1,6 @@
 %h1= @status == "succeeded" ? "Your reimbursement was paid" : "Update on your reimbursement"
 
-%p Campsite reimbursement for #{@attempt.trip_name}, #{@attempt.site_label}.
+%p= @attempt.reimbursement_description
 
 %p
   %strong Payment status:

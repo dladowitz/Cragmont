@@ -6,6 +6,9 @@
       %p= @campground.location
       - if (website_url = campground_website_url(@campground))
         %p.campground-website= link_to website_url, website_url, rel: "noopener", target: "_blank"
+      %label.checkbox-field.campground-booking-detail{for: "campground_recreation_gov"}
+        = check_box_tag "campground_recreation_gov", "1", @campground.recreation_gov?, disabled: true
+        %span Recreation.gov campground
     = ui_actions do
       = ui_link "Edit campground", edit_admin_campground_path(@campground), variant: :secondary
       = ui_button_to "Delete campground", admin_campground_path(@campground), method: :delete, variant: :danger

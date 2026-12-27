@@ -5466,12 +5466,6 @@ th {
   align-items: center;
 }
 
-.campsite-reimbursement-status .campsite-not-reimbursed {
-  color: var(--danger);
-  font-size: inherit;
-  font-weight: 500;
-}
-
 .campsite-reimbursement-table {
   display: table;
   min-width: 860px;

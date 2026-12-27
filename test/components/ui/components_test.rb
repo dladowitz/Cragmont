@@ -3,6 +3,17 @@ require "test_helper"
 class Ui::ComponentsTest < ActionView::TestCase
   include UiHelper
 
+  test "warnings keep the decorative open carabiner beside an escaped heading and caller content" do
+    html = Nokogiri::HTML.fragment(ui_warning(heading: "Check <details>", class: "example") do
+      link_to "Review details", "/details"
+    end)
+    warning = html.at_css("p.example.carabiner-warning.warning-status[role=status]")
+    message = warning.at_css("svg.open-carabiner[aria-hidden=true][focusable=false] + span")
+    assert_equal "Check <details>", message.at_css("strong").text
+    assert_equal "Review details", message.at_css("a[href='/details']").text
+    assert_nil message.at_css("details")
+  end
+
   test "badges escape text and preserve semantics and hooks" do
     html = Nokogiri::HTML.fragment(ui_badge("<script>alert(1)</script>", tone: :warning, id: "capacity", data: { readiness_count_key: "overall" }))
     assert_nil html.at_css("script")

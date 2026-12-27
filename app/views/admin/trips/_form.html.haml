@@ -1,5 +1,6 @@
 - recurring_gym_form = trip.gym_outing? && trip.new_record?
-= form_with model: [:admin, trip], class: "admin-form", html: { id: "admin-trip-form" }, data: { controller: ("gym-repeat" if recurring_gym_form), turbo: (false if recurring_gym_form) } do |form|
+- trip_url = admin_reimbursement_request_trip_path(@submission, @filters) if @submission
+= form_with model: [:admin, trip], url: trip_url, class: "admin-form", html: { id: "admin-trip-form" }, data: { controller: ("gym-repeat" if recurring_gym_form), turbo: (false if recurring_gym_form) } do |form|
   - coordinator_field_id = "trip_campsite_coordinator_id"
   - coordinator_options = [{ label: "Unassigned", value: "", search_text: "unassigned" }] + @users.map { |user| { label: user.full_name, value: user.id, search_text: [user.full_name, user.email].compact.join(" ").downcase } }
   - selected_coordinator_value = trip.campsite_coordinator_id.to_s
@@ -9,6 +10,16 @@
   - group_fire_night_options = [["None", Trip::GROUP_FIRE_NIGHT_NONE]] + Trip::GROUP_FIRE_NIGHT_DAYS.map { |night| [night.titleize, night] }
   = render "admin/shared/errors", record: trip
   = form.hidden_field :trip_type
+  - if @submission
+    = hidden_field_tag :version, @submission.review_version
+    = render "admin/shared/errors", record: @campsite
+    %fieldset.admin-trip-form-section.trip-reservation
+      %legend Campsite to be added
+      = render "admin/reimbursement_requests/checklist", submission: @submission, skip_blank: true
+      .trip-reservation-fields
+        = fields_for :campsite, @campsite do |site_form|
+          = render "admin/reimbursement_request_campsites/fields", form: site_form, include_site_number: @submission.campsite_number.blank?, notes_rows: 1
+      %p.muted Saving adds this campsite to the new trip. The trip dates must cover the full reservation. No payment will be sent.
   - if recurring_gym_form
     - schedule = @gym_meetup_schedule || GymMeetupSchedule.new(trip: trip)
     %fieldset.admin-trip-form-section
@@ -100,18 +111,22 @@
             = form.label :photo_album_url, "Google Photo Album"
             = form.url_field :photo_album_url
   - else
+    - new_camping_trip = trip.camping? && trip.new_record?
     - trip_basics = capture do
       .form-grid{class: ("admin-day-trip-top-grid" if trip.uses_day_trip_signups?)}
         .field.admin-trip-name-field
-          = required_label form, :name, (trip.gym_outing? ? "Gym outing name" : "Climbing Area Name")
-          = form.text_field :name, required: true
+          - if new_camping_trip
+            = required_label form, :name, "Trip name"
+          - else
+            = required_label form, :name, (trip.gym_outing? ? "Gym outing name" : "Climbing Area Name")
+          = form.text_field :name, required: true, placeholder: ("Upper Pines" if new_camping_trip)
         - if trip.uses_day_trip_signups?
           .field.admin-trip-participant-capacity-field
             = required_label form, :participant_capacity, "Number of participants"
             = form.number_field :participant_capacity, min: (trip.gym_outing? ? 1 : 0), required: true
         .field.admin-trip-location-field
           = required_label form, :location
-          = form.text_field :location, required: true
+          = form.text_field :location, required: true, placeholder: ("Yosemite Valley" if new_camping_trip)
         - if trip.uses_day_trip_signups?
           .field.admin-trip-location-image-field
             = form.label :day_trip_image, "Location image"
@@ -131,7 +146,8 @@
             = form.date_field :end_date, required: true, data: { controller: "date-picker", action: "click->date-picker#show focus->date-picker#show", date_picker_default_from_value: (form.field_name(:start_date) if trip.new_record?) }
         .field.admin-trip-status-field
           = required_label form, :status
-          = form.select :status, Trip.statuses.keys.map { |status| [status.titleize, status] }, {}, required: true
+          - statuses = @submission ? ReimbursementRequest::TRIP_STATUSES : Trip.statuses.keys
+          = form.select :status, statuses.map { |status| [status.titleize, status] }, {}, required: true
           - if trip.member_priority_active?
             %p.muted= trip.member_priority_message
         - if policy(trip).assign_coordinator?
@@ -215,14 +231,14 @@
       .form-grid.admin-trip-resource-fields
         .field
           = form.label :whatsapp_group, "WhatsApp group"
-          = form.url_field :whatsapp_group
+          = form.url_field :whatsapp_group, placeholder: ("https://chat.whatsapp.com/ExampleGroupInvite" if new_camping_trip)
         - unless trip.gym_outing?
           .field
             = form.label :weather_url, "Weather"
-            = form.url_field :weather_url
+            = form.url_field :weather_url, placeholder: ("https://climbingweather.com/area/518/detail/USA/California/Yosemite-National-Park" if new_camping_trip)
         .field
           = form.label :photo_album_url, "Google Photo Album"
-          = form.url_field :photo_album_url
+          = form.url_field :photo_album_url, placeholder: ("https://photos.app.goo.gl/BsK1pLGLWDWkJkWK7" if new_camping_trip)
         - if trip.day_trip?
           .field
             = form.label :sun_exposure, "Sun Exposure"
@@ -271,8 +287,12 @@
           = form.number_field :uncounted_minor_age_limit, min: 0, max: 17, step: 1, required: true
       %p.muted Minors younger than the age limit are free and do not count toward campsite capacity.
   = ui_actions(kind: :form) do
-    = form.submit
-    = ui_link "Cancel", trip.persisted? ? admin_trip_path(trip) : admin_trips_path, variant: :secondary
+    - if @submission
+      = ui_submit form, "Create trip and add campsite", variant: :primary
+      = ui_link "Cancel", @return_path, variant: :secondary
+    - else
+      = form.submit
+      = ui_link "Cancel", trip.persisted? ? admin_trip_path(trip) : admin_trips_path, variant: :secondary
     - if trip.persisted? && policy(trip).destroy?
       .danger-form-action
         - if trip.delete_blocked_by_participants?

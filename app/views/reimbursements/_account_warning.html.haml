@@ -1,6 +1,5 @@
 - unless current_user.payout_destination
-  %p.reimbursement-account-warning.warning-status{role: "status"}
-    %strong You haven’t set up a reimbursement account yet.
-    You can still submit a request.
-    = link_to "Set up a reimbursement account", edit_profile_payout_destination_path
-    to receive payments through PayPal or Venmo.
+  = ui_warning(heading: "You haven’t set up a Venmo or PayPal reimbursement account yet.", class: "reimbursement-account-warning") do
+    You can submit a request now, but Cragmont can’t pay you until you set up an account.
+    = link_to_if local_assigns.fetch(:show_setup_link, true), "Set up a reimbursement account", edit_profile_payout_destination_path
+    so we know where to send your payment.

@@ -1,0 +1,7 @@
+- if @total_pages > 1
+  %nav.pagination{aria: { label: label }}
+    - if @current_page > 1
+      = ui_link "Previous", url_for(action: :index, status: @status, page: @current_page - 1), variant: :secondary
+    %span.pagination-summary Page #{@current_page} of #{@total_pages}
+    - if @current_page < @total_pages
+      = ui_link "Next", url_for(action: :index, status: @status, page: @current_page + 1), variant: :secondary

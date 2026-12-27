@@ -5,22 +5,25 @@
   = ui_panel do
     .panel-header.profile-panel-header
       %div
-        %h1 Reimbursements
-      = ui_link "Request Campsite Reimbursement", new_reimbursement_path, variant: :primary
-    .panel-header.profile-panel-header.reimbursement-account
+        %h1.reimbursements-title Reimbursements
+      = ui_link "Request reimbursement", new_reimbursement_path, variant: :primary
+  = ui_panel(class: "reimbursement-account", aria: { labelledby: "reimbursement-account-heading" }) do
+    .panel-header.profile-panel-header
       %div
-        %h2 Reimbursement Account
-        %p.muted Allows Cragmont to send you reimbursement payments for things like campsite registration fees.
+        %h2#reimbursement-account-heading Reimbursement Account
         - if @destination
-          %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(@destination.wallet)} · #{@destination.identifier}"
-        - else
-          %p.muted Choose where Cragmont should send your campsite reimbursements.
-      = ui_link "Manage reimbursement account", edit_profile_payout_destination_path, variant: :secondary
-    = render "account_warning"
+          %p.muted Cragmont sends payments for campsite registrations and other club expenses here.
+          %p.payout-destination-value= member_reimbursement_account(@destination)
+      - account_action = @destination ? "Edit reimbursement account" : "Add reimbursement account"
+      = ui_link account_action, edit_profile_payout_destination_path, variant: :secondary
+    = render "account_warning", show_setup_link: false
   = ui_panel do
     = render "status_filter", selected: @status
     - if @requests_by_status.empty?
       %p.muted= @status == "all" ? "You haven’t submitted any reimbursement requests yet." : "No #{@status} reimbursement requests."
     - else
-      = render "requests"
+      %div{data: { controller: "reimbursement-dialog" }}
+        = render "requests"
+        %dialog.signup-modal.reimbursement-dialog{aria: { labelledby: "reimbursement-dialog-title" }, data: { reimbursement_dialog_target: "dialog", action: "click->reimbursement-dialog#backdrop close->reimbursement-dialog#closed cancel->reimbursement-dialog#cancel" }}
+          = turbo_frame_tag "reimbursement_detail", target: "_top", data: { reimbursement_dialog_target: "frame", action: "turbo:frame-missing->reimbursement-dialog#fallback" }
 %p.background-image-caption Castle Valley, UT. Castleton Tower.

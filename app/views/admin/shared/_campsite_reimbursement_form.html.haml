@@ -1,47 +1,12 @@
-%div{"data-controller" => "modal", "data-modal-disable-autofocus-value" => "true"}
-  = ui_button trigger_label, variant: :secondary, type: "button", class: "record-external-reimbursement-button", aria: { haspopup: "dialog" }, data: { action: "modal#open" }
-  %dialog.signup-modal.campsite-registration-reimbursement-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
-    .signup-modal-content
-      %div
-        %h2= trigger_label
-        %p
-          This is for reimbursements done outside of the Cragmont website.
-          %br
-          This is done when sending via PayPal or Venmo from a personal account.
-      %p
-        = campsite.campground.name
-        site #{campsite.site_number}
-      %dl.details-list.transaction-details-list
-        %div
-          %dt Reserved by
-          %dd= campsite.registered_by&.full_name || "None"
-        %div
-          %dt Fees Paid
-          %dd= format_cents(campsite.registration_fee_cents)
-        %div
-          %dt Recorded By
-          %dd= current_user.full_name
-      = form_with model: [:admin, trip, campsite], namespace: dom_id(campsite, :reimbursement), url: record_registration_reimbursement_admin_trip_campsite_path(trip, campsite), method: :patch, class: "admin-form" do |form|
-        - if return_to.present?
-          = hidden_field_tag :return_to, return_to, id: nil
-          = hidden_field_tag :filters, "1", id: nil
-          - reimbursement_filters.each do |status|
-            = hidden_field_tag "reimbursement_status[]", status, id: nil
-        .form-field
-          = required_label form, :registration_reimbursed_by_id, "Reimbursed by"
-          = form.collection_select :registration_reimbursed_by_id, users, :id, :full_name, { prompt: "Select a member" }, required: true
-        .form-field
-          = required_label form, :registration_reimbursement_method, "Reimbursement method"
-          = form.select :registration_reimbursement_method, CampsiteReimbursementAttempt::MANUAL_METHODS.invert, { prompt: "Select a method" }, required: true
-        .form-field
-          = required_label form, :registration_reimbursed_at, "Date of reimbursement"
-          = form.date_field :registration_reimbursed_at, value: Date.current, required: true, data: { controller: "date-picker", action: "click->date-picker#show focus->date-picker#show" }
-        .form-field
-          = label_tag "reimbursement_campsite_#{campsite.id}_manual_reference", "Confirmation number"
-          = text_field_tag "campsite[manual_reference]", nil, id: "reimbursement_campsite_#{campsite.id}_manual_reference", maxlength: 255
-        .form-field
-          = form.label :registration_reimbursement_notes, "Notes"
-          = form.text_area :registration_reimbursement_notes, rows: 3
-        = ui_actions(kind: :form) do
-          = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
-          = ui_submit form, "Record Reimbursement", variant: :primary
+- recipient = campsite.registered_by
+- recipient_label = recipient && campsite.reimbursement_request&.user_id == recipient.id ? "Requested by" : "Reserved by"
+- values = local_assigns.fetch(:values) { { registration_reimbursed_at: PacificTime.date(Time.current), registration_reimbursement_method: recipient&.payout_destination&.wallet } }
+= render "admin/shared/manual_reimbursement_dialog", record: campsite, site: campsite, recipient_label: recipient_label, recipient: recipient, amount: format_cents(campsite.registration_fee_cents), error: local_assigns[:error] do
+  = form_with scope: :campsite, namespace: dom_id(campsite, :reimbursement), url: record_registration_reimbursement_admin_trip_campsite_path(trip, campsite), method: :patch, class: "admin-form" do |form|
+    = hidden_field_tag :manual_version, campsite.manual_reimbursement_version, id: nil
+    - if return_to.present?
+      = hidden_field_tag :return_to, return_to, id: nil
+      = hidden_field_tag :filters, "1", id: nil
+      - reimbursement_filters.each do |status|
+        = hidden_field_tag "reimbursement_status[]", status, id: nil
+    = render "admin/shared/manual_reimbursement_fields", form: form, values: values

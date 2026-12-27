@@ -1,24 +1,85 @@
-# Campsite reimbursements
+# Reimbursements
 
-The person listed under **Registered by** can confirm a reimbursement account in **Reimbursements** regardless of club membership. Venmo accepts a handle without the `@` symbol, an account email address, or a US mobile number. Use a PayPal email address or phone number for new PayPal payouts. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
+## Submit a request
 
-## Review a member request
+From your account menu, open **Reimbursements → Request reimbursement**. Choose **Campsite registration** for a shared campsite or **Other club expense** for costs such as food, firewood or a club social.
 
-In **Finances → Reimbursement Requests**, choose **Confirm Campsite Details**. Switch between the receipt images to verify the reservation and fees. If no receipt is attached, verify the details with the requester. Leave disputed fields unchecked.
+For a club expense, enter the expense date, amount paid and a description (up to 1,000 characters). You can also name the person or organization you paid. Receipts are optional for club expenses. For a campground marked **Recreation.gov campground**, the campsite number, registration number and at least one confirmation receipt are required.
 
-Edit any incorrect reservation details. The location comes from the selected campground. The requester stays tied to the account that submitted the request. Once the campsite is added to a trip, the request and its confirmations are read-only. Use **Edit Campsite** on the trip to make changes. The request retains the details confirmed when it was added.
+Both forms accept multiple PDF, JPG, PNG and WebP files in any combination. Each file may be up to 5 MB for a club expense or 10 MB for a campsite. In member history, PDF receipts open in a new tab. Images open on the current page.
 
-Check each field as you verify it. Editing a field keeps its checkmark unless you uncheck it. Choose **Save** to record corrections and confirmations together, or **Cancel** to discard both. Both actions return you to the request list. If an optional field is blank, confirm that the omission is appropriate.
+If the browser cannot read a selected file, download a local copy and make sure it opens. Remove the unreadable selection and choose the copy. If the connection fails during submission, check your history in another tab first. If the request appears there, open it to check the saved receipts. If it is missing, retry from the same form. Cragmont never retries automatically, and retrying the same form cannot create a second request.
 
-All seven fields must be confirmed before adding the campsite, sending a payout, or recording an external reimbursement. Confirming fields does not send money or change the request status.
+You can submit either request before setting up a reimbursement account. Choose **Add reimbursement account** to confirm your Venmo or PayPal destination or **Edit reimbursement account** to change it. Both types of requests appear in the same Pending, Paid, Denied and Withdrawn history.
 
-After saving all seven confirmations, choose **Review & Send Reimbursement** on the request list. A trip is optional. Verify the recipient, destination, and amount before selecting **Send**. The request stays pending and read-only while the payout is in progress. Open **Reimbursement Details** to check its status.
+## Edit a pending request
 
-On a paid request, use **Edit Campsite Details** to correct the reservation or fees before adding it to a trip. Corrections leave the original payment amount and history unchanged.
+Open the campground, payee or expense title in your history to see the full request. Choose **Edit** for a pending request. To add receipts, select new files. To replace one, check **Remove** beside the saved receipt and select its replacement. **Save changes** applies the edits and removals together. **Cancel** keeps the original request. When the form reports a problem, correct it and retry. Files still listed in the form will be submitted again.
 
-You can use **Add to trip** before or after payment. The payment history follows the campsite onto the trip, so a completed payout stays paid. Deleting a campsite with no active signups returns its payment history to the original request. The paid request becomes editable again and can be added to another trip without sending a second payment.
+Changing details or receipts invalidates any open payout review. For campsite registrations, changes also clear the checklist so the updated reservation returns to Campsite Review and leaves the pending finance list until it is confirmed again. You cannot edit a request while a payout is unresolved, after a campsite is linked to a trip, or after the request is paid or denied.
 
-To deny an editable pending request, select **Deny Reimbursement** on **Confirm Campsite Details**, enter the reason, and choose **Confirm Denial**. **The requester will see the exact reason you enter.** Leave out names, private information, and internal notes. This closes the request without saving any other edits. In the **Denied** or **All** list, select **Show Denial Reason** on the request row to read the reason.
+To close an eligible pending request, select **Withdraw request** from the details or edit screen. Check the saved request and amount, then confirm. Withdrawal discards unsaved changes and keeps the saved request and receipts in **Withdrawn** history. Withdrawing is permanent. Finance can view the history but cannot pay a withdrawn request.
+
+## Notify admins by email
+
+Choose **Notify admins** on either page to select recipients. Each list starts empty. Clear all selections and save to stop emails for that list.
+
+- **Club → Campsite Review** emails selected Site Admins, Trip Admins and Super Admins when a member submits a new campsite registration. Only admins with access to all campsite reviews can manage this list.
+- **Finances → Reimbursement Requests** emails selected Finance Admins and Super Admins when a club expense is submitted or a campsite first passes all seven checks. Only these roles can manage the Finance list. Trip assignment can happen later.
+
+Each recipient gets a separate email linking to the protected request. Emails include the reservation or club expense details and the supporting document count. Receipts and reimbursement accounts stay out of both emails. Cragmont checks access, the subscription and the pending request again before delivery. Saving a list, editing a request, repeating a confirmation or assigning a trip does not trigger additional email.
+
+## Review club expenses
+
+In **Finances → Reimbursement Requests**, Finance Admins and Super Admins open **View details to pay or record reimbursement** for a pending club expense. When automated payouts are available and the requester has a confirmed reimbursement account, choose **Review & Send Reimbursement** on that page. Club expenses have no field checklist. Verify the recipient, destination and amount on the final review page before selecting **Send**. The payment goes to the requester. The original payee stays in Cragmont’s records.
+
+Read the full description and inspect the receipts on the details page. PDF receipts appear on the page alongside images. Use **Open PDF** if your browser cannot display the document. Admins cannot edit a club expense or its receipts. If details need correcting, ask the requester to update their eligible pending request. **Deny Reimbursement** closes a pending request and requires a reason the requester can read. The request stays pending and read-only during payment. **Reimbursement Details** shows the payment history. Club expenses stay separate from trips and campsite accounting.
+
+## Record a payment made outside Cragmont
+
+The details page shows the requester’s current reimbursement account. A past payment may have used a different account. For eligible unpaid requests with a confirmed account, use the **Copy recipient** and **Copy amount** icons beside the values. These shortcuts do not send or record money.
+
+On **Finances → Campsite Reimbursements**, each eligible reservation shows its wallet action above **Record manual reimbursement**. The same controls appear on the request details page. Opening a provider leaves the reimbursement pending until you record the payment.
+
+For eligible Venmo requests, choose **Open Venmo and pay** on the details page. Make sure you’re already logged into Venmo. Cragmont checks the saved request and account again when you click. Confirm the payment details in Venmo. If a browser blocks the new tab, allow pop-ups or copy the values.
+
+For a confirmed Venmo handle, **Open Venmo and pay** tries to fill in the handle, amount and a Cragmont note on the payment page. The campsite note includes the campground, site number when known, arrival and checkout dates. Linked requests use the trip’s campsite details. Other requests use “Club expense” and the expense date. These values go in the Venmo URL when you open it and may appear in browser history. Verify all three in Venmo before paying. If a value is missing, use the copy icons for the recipient and amount. On campsite details, **Copy note** copies the exact note for Venmo. Email and phone accounts open the plain Venmo payment page. For an existing PayPal email or phone destination, **Open PayPal and pay** opens the PayPal homepage.
+
+For a confirmed PayPal handle, **Open PayPal and pay** rechecks eligibility and opens the requester’s PayPal.Me page with the USD amount. The handle and amount may appear in browser history. Verify the recipient and amount before confirming in PayPal. The note remains available in Cragmont. These handles work only for manual reimbursement. Cragmont never submits them to the Payouts API.
+
+After paying the requester elsewhere, choose **Record manual reimbursement** on the request’s details page. You can also record a campsite payment from **Finances → Campsite Reimbursements** or from the campsite on the trip. **Reserved by** identifies the person on a standalone reservation. Check the campsite, dates and amount before recording. Under **Reimbursed by**, select the admin who paid. Finance Admins appear first, followed by Super Admins and then other admins. The method defaults to the requester’s saved provider when available. Choose the method actually used and enter the payment date. Add a confirmation number and notes if available. **Record Reimbursement** marks the request paid and records the signed-in admin separately in **Reimbursement Details**. It sends no money and requires no saved payout account.
+
+Campsite requests become eligible when a campsite reviewer saves all seven confirmations. Linked requests use the campsite’s payment history. If the campsite’s recipient or amount differs from the request, check the trip before recording a payment. An unresolved or completed payout blocks another payment.
+
+## Campsite registrations
+
+Admins can mark **Recreation.gov campground** when creating or editing a campground. The campground details show the saved flag. Campgrounds start unchecked. Only this checkbox determines whether the two numbers and a receipt are required on submission, member edits and campsite review corrections. They are optional at every unchecked campground, including those in Yosemite. Changing the flag leaves saved requests and linked trips intact.
+
+The person listed under **Registered by** can confirm a reimbursement account in **Reimbursements** regardless of club membership. To add or edit Venmo or PayPal here, enter the handle without the `@` symbol. For PayPal use the name from the PayPal.Me link, up to 20 letters and digits. Saved email and phone destinations continue to work until replaced. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
+
+### Review a campsite request
+
+Site Admins, Trip Admins and Super Admins can choose **Deny reimbursement** below the checklist for an unpaid, unlocked pending reservation before or after confirmation. The requester sees the reason exactly as entered. Confirming denial closes the request without saving checklist edits. Cancel returns to the checklist.
+
+Open **Club → Campsite Review** as a Site Admin, Trip Admin or Super Admin. A Finance Admin who is also a campsite coordinator may review reservations covered by a camping trip they coordinate and assign them only to their own trips. Coordinating a trip alone does not grant access to this page.
+
+- **Needs review** lists unassigned reservations with outstanding checks. Choose **Confirm Campsite Details**. Compare the reservation and fees with the receipts. If no receipt is attached, verify the details with the requester. Leave disputed fields unchecked.
+- **Needs trip** lists confirmed, unassigned reservations, including ones already paid. Choose **View details** to revisit a pending reservation or **Edit Campsite Details** to correct a paid one. The original payment amount and history remain unchanged.
+- **All** includes both kinds of work. Linked, denied and withdrawn requests leave this queue. Club expenses go directly to Finance.
+
+Correct discrepancies and check each field as you verify it. Confirm that omitted optional fields are appropriate. The location comes from the campground and the requester cannot be changed. Editing a field keeps its checkmark unless you uncheck it. **Save progress** keeps a partial review. When all seven fields are checked, choose **Save and send to finance for reimbursement**. On an already confirmed or paid request, choose **Save changes**. **Cancel** discards unsaved changes.
+
+Saving all seven checks immediately makes the same pending request available to Finance. No trip or additional approval is required. Confirmation sends no money. The reservation is locked for corrections while a payout is unresolved. After assignment, use **Edit Campsite** on the trip to make changes. The request retains the confirmed details.
+
+You can use **Add to trip** before or after payment. Select a draft or published camping trip that covers the reservation. Admins who can create trips can also choose **Create trip and add campsite**, even when another trip covers the same dates. Check the reservation, fill in any missing site number and the campsite capacities, then enter the trip details. Trip name and Location start with the campground’s saved name and location. You can edit both. The trip dates start with the arrival and checkout dates. You can extend them to cover a longer trip. Saving creates the trip and adds the campsite together. Cancel returns to the request list without saving.
+
+The payment history follows the campsite onto the trip, so a completed payout stays paid. Deleting a campsite with no active signups returns its payment history to the original request. The paid request becomes editable again and can be added to another trip without sending a second payment.
+
+### Handle a campsite request in Finance
+
+In **Finances → Reimbursement Requests**, Finance Admins and Super Admins see pending club expenses and fully confirmed campsite requests. Assignment to a trip has no effect on eligibility. Choose **View details to pay or record reimbursement**. Check the reservation and the requester’s account. When recorded, the names of the reviewer and the person who added the campsite to a trip appear below the status. Receipts follow the details and payment sections. Choose **Review & Send Reimbursement** when available, or record an external reimbursement as described above. Check the recipient, destination and amount on final review. **Reimbursement Details** shows payment history.
+
+Use **All** to locate an unconfirmed request awaiting campsite review. To deny an eligible pending request, including one already assigned to a trip, open **View details**, select **Deny Reimbursement**, enter the reason and choose **Confirm Denial**. **The requester will see the exact reason you enter.** Leave out names, private information, and internal notes. Denial leaves the trip, campsite and registration cost intact. It blocks payment through both the request and the campsite and removes the fee from outstanding reimbursements. In the **Denied** or **All** list, open **View details** to see the reason, who denied the request and when.
 
 ## PayPal account and application setup
 
@@ -42,7 +103,7 @@ To deny an editable pending request, select **Deny Reimbursement** on **Confirm 
    PAYPAL_PAYOUTS_ENABLED=true
    ```
 
-5. In Cragmont, have the test user confirm the recipient’s Sandbox PayPal email under **Reimbursements → Manage reimbursement account**. On a test campsite, set **Registered by** to that user and enter a small positive registration fee.
+5. Use an isolated test account with an existing confirmed Sandbox PayPal email. The account forms now accept only handles for PayPal. On a test campsite, set **Registered by** to that user and enter a small positive registration fee.
 6. As a Finance Admin or Super Admin, open **Finances → Campsite Reimbursements → Review & Send Reimbursement**. Check the recipient and amount, then send once. Look for `POST /paypal/webhooks` with HTTP 200 in the Rails log. Refresh the reimbursement history and compare the result with the Sandbox account activity. A queued payout alone does not confirm payment.
 7. After the test completes, press Ctrl+C to stop ngrok, set `PAYPAL_PAYOUTS_ENABLED=false`, and restart Rails.
 

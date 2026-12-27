@@ -13,6 +13,17 @@
           %dt Recipient
           %dd= attempt.recipient_name.presence || "—"
         - if previous_attempt
+          - if attempt.club_expense?
+            %div
+              %dt Club expense
+              %dd.expense-description= attempt.expense_description
+            %div
+              %dt Expense date
+              %dd= attempt.expense_date.to_fs(:long)
+            - if attempt.expense_paid_to.present?
+              %div
+                %dt Original expense paid to
+                %dd.expense-description= attempt.expense_paid_to
           %div
             %dt Reimbursement Method
             %dd= reimbursement_payment_method_label(@campsite, attempt: attempt)

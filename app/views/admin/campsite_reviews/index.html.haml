@@ -1,0 +1,54 @@
+= render "admin/shared/header", title: "Campsite Review"
+= ui_panel(class: "campsite-review") do
+  .panel-header
+    .reimbursement-request-heading
+      %h2 Campsite Review
+      %p Check each reservation against its receipts. Saving all seven confirmations lets Finance reimburse the requester. Add the campsite to a trip separately.
+    - if policy(ReimbursementRequest).manage_campsite_notifications?
+      = ui_link "Notify admins", admin_campsite_review_notifications_path, variant: :secondary
+  = render "reimbursements/status_filter", selected: @status, total: @total_requests, statuses: Admin::CampsiteReviewsController::FILTERS, filter_label: "Campsite review status"
+
+  - if @requests.any?
+    .table-wrapper
+      %table.admin-record-table.reimbursement-requests{role: "table", aria: { label: "Campsite review" }}
+        %thead
+          %tr
+            %th{scope: "col"} Campground
+            %th{scope: "col"} Requested by
+            %th{scope: "col"} Reservation
+            %th{scope: "col"} Fees paid
+            %th{scope: "col"} Status
+            %th.confirmation-heading{scope: "col"} Actions
+        %tbody{role: "rowgroup"}
+          - @requests.each do |submission|
+            - confirmed = submission.confirmed?
+            - filters = { status: @status, page: @current_page }
+            %tr{role: "row", id: dom_id(submission)}
+              %td.admin-record-title{role: "cell"}
+                %strong= submission.campground.name
+                - if (site_label = reimbursement_campsite_label(submission.campsite_number))
+                  %div= site_label
+              %td{role: "cell", data: { label: "Requested by" }}= submission.user.full_name
+              %td{role: "cell", data: { label: "Reservation" }}
+                %div
+                  %div
+                    %time{datetime: submission.arrival_date.iso8601}= "Arrival: #{reimbursement_history_date(submission.arrival_date)}"
+                  %div
+                    %time{datetime: submission.checkout_date.iso8601}= "Checkout: #{reimbursement_history_date(submission.checkout_date)}"
+              %td{role: "cell", data: { label: "Fees paid" }}= number_to_currency(submission.fees_paid)
+              %td{role: "cell", data: { label: "Status" }}
+                %div
+                  = ui_badge confirmed ? "Needs trip" : "Needs review", tone: confirmed ? :open : :warning
+                  - unless confirmed
+                    %div
+                      %small= "#{submission.confirmed_fields.size} of #{submission.review_fields.size} confirmed"
+              = ui_actions(tag: :td, kind: :table, role: "cell", class: "confirmation-actions") do
+                .confirmation-stack
+                  - if confirmed && submission.available_for_trip?
+                    = ui_link "Add to trip", new_admin_reimbursement_request_campsite_path(submission, filters), variant: :primary, class: "admin-table-action-button"
+                  - elsif confirmed
+                    %small Assignment unavailable. Contact Finance.
+                  = ui_link submission.review_label(short: true), edit_admin_campsite_review_path(submission, filters), variant: (confirmed ? :secondary : :primary), class: "admin-table-action-button"
+    = render "admin/reimbursement_requests/pagination", label: "Campsite review pages"
+  - else
+    %p.muted No reservations need attention in this view.

@@ -1,0 +1,24 @@
+%div{data: { controller: "modal", modal_open_value: @show_denial }}
+  = ui_button label, variant: :danger_secondary, type: "button", aria: { haspopup: "dialog" }, data: { action: "modal#open" }
+  %dialog.confirmation-modal.denial-modal{aria: { labelledby: "deny-title" }, data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+    .confirmation-modal-content
+      %h2#deny-title Deny Reimbursement
+      - saved = @saved_reservation || @submission
+      %p.expense-description= "#{saved.user.full_name} · #{saved.expense_label} · #{number_to_currency(saved.fees_paid)}"
+      %p
+        Denying this request closes it without payment.
+      - if saved.campsite_id?
+        %p The campsite will stay on the trip. This also blocks reimbursement through the trip.
+      - if @show_denial
+        = render "admin/shared/errors", record: @submission
+      = form_with url: denial_path, method: :patch, class: "admin-form" do
+        = hidden_field_tag :version, @version, id: nil
+        .denial-visibility-warning#denial-visibility
+          %strong The requester will see exactly what you write.
+          Write the reason for the requester. Leave out names, private information, and internal notes.
+        .field
+          = required_label_tag :denial_reason, "Denial reason"
+          = text_area_tag :denial_reason, @submission.denial_reason, required: true, rows: 5, aria: { describedby: "denial-visibility" }
+        = ui_actions(kind: :form) do
+          = ui_submit_tag "Confirm Denial", variant: :danger, data: { turbo_submits_with: "Denying…" }
+          = ui_button "Cancel", type: "button", variant: :secondary, data: { action: "modal#close" }

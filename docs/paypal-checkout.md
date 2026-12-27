@@ -1,6 +1,6 @@
 # Campsite checkout
 
-New paid campsite signups use Stripe by default. Technical Admins can view the club default and individual payment settings. Only Super Admins can change the club default or processing fees under **Admin → Finances → Payment Settings**. Only Super Admins can choose **Use club default**, **Stripe** or **PayPal** under **Payment Settings → Individual payment settings**. The primary participant's choice covers the whole party. The payment provider change history records the admin ID, optional participant ID, previous choice, new choice and time. A blank user ID means a club-wide change.
+New paid campsite signups use Stripe by default. Technical Admins can view the club default. Only Super Admins and Finance Admins can view individual payment providers and reimbursement accounts on admin profiles. The separate **Individual payment settings** lookup is available to Super Admins and Finance Admins who also have Technical Admin access. Only Super Admins can change the club default, individual overrides or processing fees. The primary participant's choice covers the whole party. The payment provider change history records the admin ID, optional participant ID, previous choice, new choice and time. A blank user ID means a club-wide change.
 
 Only new payments use these settings. Existing links, renewals and refunds stay with the original processor. Manual payments, waived fees, separate emailed payment requests and outgoing reimbursements are independent.
 

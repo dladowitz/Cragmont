@@ -23,9 +23,9 @@ module Admin::NavigationHelper
 
   def admin_finance_links
     links = {}
-    links["Payment Settings"] = admin_payment_settings_path if policy(SiteSetting).payment_settings?
     links["Reimbursement Requests"] = admin_reimbursement_requests_path if policy(ReimbursementRequest).index?
     links["Campsite Reimbursements"] = admin_campsite_reimbursements_path if policy(CampsiteReimbursement).index?
+    links["Payment Settings"] = admin_payment_settings_path if policy(SiteSetting).payment_settings?
     links
   end
 
@@ -39,17 +39,18 @@ module Admin::NavigationHelper
     backend["Deleted Users"] = admin_deleted_users_path if policy(User).manage_deleted?
     backend["Permissions"] = admin_permissions_path if policy(:permission).index?
     support = current_user.general_admin_access? ? { "Help" => admin_help_requests_path, "How-To" => admin_how_tos_path } : {}
-    { "Finances" => admin_finance_links, "Club" => admin_club_links, "Support" => support, "Backend" => backend }.reject { |_, links| links.empty? }
+    { "Club" => admin_club_links, "Finances" => admin_finance_links, "Support" => support, "Backend" => backend }.reject { |_, links| links.empty? }
   end
 
   def admin_club_links
     links = {}
+    links["Campsite Review"] = admin_campsite_reviews_path if policy(ReimbursementRequest).campsite_review?
     links["Users"] = admin_users_path if policy(User).index?
-    links["Waivers"] = admin_waivers_path if policy(Waiver).index?
     links["Trip Reports"] = admin_trip_reports_path if policy(TripReport).index?
     links["Page Copy"] = admin_content_path if policy(ContentPage).index?
-    links["Partners"] = admin_partner_companies_path if policy(PartnerCompany).index?
     links["Campgrounds"] = admin_campgrounds_path if policy(Campground).index?
+    links["Partners"] = admin_partner_companies_path if policy(PartnerCompany).index?
+    links["Waivers"] = admin_waivers_path if policy(Waiver).index?
     links
   end
 end

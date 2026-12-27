@@ -1,0 +1,5 @@
+- if turbo_frame_request?
+  = turbo_frame_tag "reimbursement_detail" do
+    = render "dialog_content", editing: true
+- else
+  = render "form_page", title: reimbursement_edit_title(@request)

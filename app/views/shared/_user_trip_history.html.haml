@@ -1,5 +1,6 @@
 - public_table = local_assigns.fetch(:public_table, false)
 - admin_view = local_assigns.fetch(:admin_view, false)
+- show_provider = !admin_view || policy(User).view_payment_provider?
 - empty_message = local_assigns.fetch(:empty_message, "No trip signups yet.")
 
 - if rows.any?
@@ -44,6 +45,7 @@
                     = render "admin/trip_transactions/entry_details",
                       entry: entry,
                       show_trip: false,
+                      show_provider: show_provider,
                       show_source: admin_view,
                       show_remaining_refundable: admin_view,
                       show_waived_reason: admin_view,

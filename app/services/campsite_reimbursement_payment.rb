@@ -11,16 +11,19 @@ class CampsiteReimbursementPayment
   def review
     ensure_available!
     raise Unavailable, "Automated payouts are unavailable." unless PaypalPayoutsClient.sending_enabled?
-    raise Unavailable, "Enter a positive campsite fee first." unless @subject.registration_fee_cents.positive?
+    raise Unavailable, "Enter a positive reimbursement amount first." unless @subject.registration_fee_cents.positive?
 
     recipient = @subject.registered_by
     raise Unavailable, "Set Registered by to the person who paid for the campsite." unless recipient
 
     raise Unavailable, "Restore the recipient’s account before sending a payout." if recipient.deleted_at?
 
-    destination = recipient.payout_destination
-    raise Unavailable, "The person listed under Registered by must confirm a payout destination in Profile." unless destination&.confirmed_at
-    raise Unavailable, DESTINATION_UPDATE_MESSAGE unless destination.recipient_type_supported?
+    destination = recipient.reload_payout_destination
+    raise Unavailable, "The recipient must confirm a reimbursement account first." unless destination&.confirmed_at
+    raise Unavailable, "PayPal.Me requires a manual reimbursement." if destination.paypal_me?
+    unless destination.automated_payout_supported?
+      raise Unavailable, club_expense? ? "The requester needs to update their reimbursement account." : DESTINATION_UPDATE_MESSAGE
+    end
 
     [ destination, verifier.generate(review_terms(destination), expires_in: 15.minutes) ]
   end
@@ -29,7 +32,7 @@ class CampsiteReimbursementPayment
     attempt = @subject.with_lock do
       destination, = review
       destination.lock!
-      unless verifier.verified(token.to_s) == review_terms(destination)
+      unless destination.automated_payout_supported? && verifier.verified(token.to_s) == review_terms(destination)
         raise Unavailable, "The payout details changed or the review expired. Review the payout again."
       end
 
@@ -64,13 +67,17 @@ class CampsiteReimbursementPayment
     end
   end
 
-  def record_manual!(sender_id:, method:, date:, notes:, reference:)
+  def record_manual!(sender_id:, method:, date:, notes:, reference:, from_request: nil, version: nil)
     @subject.with_lock do
-      ensure_available!
-      raise Unavailable, "Enter a positive campsite fee first." unless @subject.registration_fee_cents.positive?
+      submission = ensure_available!
+      if (from_request && submission != from_request) || stale_recording?(from_request ? submission : @subject, version)
+        raise Unavailable, "The request or its payment history changed. Review the saved details before recording a payment."
+      end
+      raise Unavailable, "Enter a positive reimbursement amount first." unless @subject.registration_fee_cents.positive?
 
-      sender = User.find_by(id: sender_id)
-      unless sender && CampsiteReimbursementAttempt::MANUAL_METHODS.key?(method)
+      sender = User.with_admin_role.find_by(id: sender_id)
+      raise Unavailable, "Select a current admin who sent the reimbursement." unless sender
+      unless CampsiteReimbursementAttempt::MANUAL_METHODS.key?(method)
         raise Unavailable, "Select who sent the reimbursement and how it was paid."
       end
 
@@ -89,6 +96,10 @@ class CampsiteReimbursementPayment
 
   private
 
+  def stale_recording?(record, version)
+    version.blank? || version != record.manual_reimbursement_version
+  end
+
   def ensure_available!
     ensure_finance_access!
     submission = if @subject.is_a?(ReimbursementRequest)
@@ -98,12 +109,16 @@ class CampsiteReimbursementPayment
     else
       ReimbursementRequest.lock.find_by(campsite_id: @subject.id)
     end
+    raise Unavailable, "This reimbursement request was denied." if submission&.denied? && submission.campsite_id?
     if submission && !submission.ready_for_payment?
+      raise Unavailable, "Only pending club expenses can be reimbursed." if submission.club_expense?
+
       raise Unavailable, "A pending request with all fields confirmed is required for this reimbursement."
     end
-    if @subject.registration_reimbursed? || @subject.reimbursement_attempt&.active?
-      raise Unavailable, "This campsite is already reimbursed or has an unresolved payout."
+    if @subject.registration_reimbursed? || @subject.reimbursement_attempt&.active? || @subject.reimbursement_attempt&.succeeded?
+      raise Unavailable, "This expense is already reimbursed or has an unresolved payout."
     end
+    submission
   end
 
   def ensure_finance_access!
@@ -113,7 +128,7 @@ class CampsiteReimbursementPayment
       TripPolicy.new(@actor, @subject.trip.reload).reimburse_campsites?
     end
     unless allowed
-      raise Unavailable, "You do not have permission to reimburse this campsite."
+      raise Unavailable, "You do not have permission to send this reimbursement."
     end
   end
 
@@ -121,14 +136,27 @@ class CampsiteReimbursementPayment
     @subject.campsite_reimbursement || @subject.create_campsite_reimbursement!
   end
 
+  def club_expense?
+    @subject.is_a?(ReimbursementRequest) && @subject.club_expense?
+  end
+
   def snapshot
     recipient = @subject.registered_by
     {
       recipient: recipient, recipient_name: recipient&.full_name,
       initiated_by: @actor, initiator_name: @actor.full_name,
-      trip_name: @subject.is_a?(ReimbursementRequest) ? "reservation starting #{@subject.arrival_date.to_fs(:long)}" : @subject.trip.name,
-      site_label: [ @subject.campground.name, @subject.site_number.presence ].compact.join(" site "),
       amount_cents: @subject.registration_fee_cents
+    }.merge(expense_details)
+  end
+
+  def expense_details
+    if club_expense?
+      return { expense_date: @subject.expense_date, expense_description: @subject.description, expense_paid_to: @subject.paid_to }
+    end
+
+    {
+      trip_name: @subject.is_a?(ReimbursementRequest) ? "reservation starting #{@subject.arrival_date.to_fs(:long)}" : @subject.trip.name,
+      site_label: [ @subject.campground.name, @subject.site_number.presence ].compact.join(" site ")
     }
   end
 
@@ -136,7 +164,7 @@ class CampsiteReimbursementPayment
     [
       @actor.id, @subject.to_global_id.to_s, @subject.registered_by.id, @subject.registration_fee_cents,
       @subject.updated_at.iso8601(6), destination.id, destination.updated_at.iso8601(6),
-      PaypalPayoutsClient.environment
+      PaypalPayoutsClient.environment, (@subject.review_version if @subject.is_a?(ReimbursementRequest))
     ]
   end
 

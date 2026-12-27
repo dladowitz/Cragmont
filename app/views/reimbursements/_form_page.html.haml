@@ -1,0 +1,16 @@
+- editing = @request.persisted?
+- content_for :title, title
+- content_for :body_class, "profile-edit-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel(class: "payout-destination-panel") do
+    .panel-header
+      %h1= title
+      - if editing
+        %p.muted Changing details or receipts sends this request back for review.
+      - elsif @request.club_expense?
+        %p.muted Tell us what you paid for and how the club used it.
+      - else
+        %p.muted Request reimbursement for a campsite you reserved and shared on a Cragmont camping trip.
+    = render "form", dialog: false
+%p.background-image-caption Castle Valley, UT. Castleton Tower.

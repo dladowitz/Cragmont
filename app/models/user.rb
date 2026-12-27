@@ -10,6 +10,7 @@ class User < ApplicationRecord
   default_scope { where(deleted_at: nil) }
   scope :with_deleted, -> { unscope(where: :deleted_at) }
   scope :deleted, -> { with_deleted.where.not(deleted_at: nil) }
+  scope :with_admin_role, -> { joins(:roles).where(roles: { slug: Role::SLUGS }).distinct }
 
   generates_token_for :account_recovery, expires_in: 1.hour do
     [ session_version, deleted_at? ]

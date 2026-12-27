@@ -1,0 +1,69 @@
+- editing = @request.persisted?
+- upload_actions = "submit->receipt-picker#guard turbo:submit-start->receipt-picker#submitting turbo:fetch-request-error->receipt-picker#connectionFailed turbo:before-fetch-response->receipt-picker#checkResponse"
+= form_with model: @request, url: (editing ? reimbursement_path(@request) : reimbursements_path), class: "admin-form", data: { controller: (@request.campsite_registration? ? "receipt-picker reimbursement" : "receipt-picker"), action: upload_actions } do |form|
+  - if editing
+    = hidden_field_tag :version, @version
+  - else
+    = form.hidden_field :request_type
+    = form.hidden_field :submission_key
+  = render "account_warning"
+  = render "errors"
+  .form-errors{hidden: true, role: "alert", tabindex: -1, data: { receipt_picker_target: "failure" }}
+    %strong{data: { receipt_picker_target: "reason" }}
+    %p
+      = link_to "Check your reimbursement history", reimbursements_path, target: "_blank", rel: "noopener noreferrer", data: { turbo: false }
+      in a new tab before trying again.
+    %p Your entries and selected files are still here. If you don’t see your submission, check your connection and try again.
+  - if @request.club_expense?
+    .form-grid
+      .field
+        = required_label form, :expense_date, "Expense date"
+        = form.date_field :expense_date, required: true
+      = render "amount", form: form, label: "Amount paid"
+    .field
+      = form.label :paid_to, "Who did you pay?"
+      = form.text_field :paid_to, maxlength: 255, placeholder: "Person, business, or organization"
+    .field
+      = required_label form, :description, "Description (#{number_with_delimiter(ReimbursementRequest::DESCRIPTION_LIMIT)} character limit)"
+      = form.text_area :description, rows: 3, maxlength: ReimbursementRequest::DESCRIPTION_LIMIT, required: true
+  - else
+    = render "campsite_fields", form: form
+  - if @saved_receipts.present?
+    = render "saved_receipts", form: form
+  - needs_upload = @request.confirmation_required? && @saved_receipts.to_a.all? { |receipt| @remove_ids.include?(receipt.id.to_s) }
+  - new_expense = @request.club_expense? && !editing
+  .field
+    = form.label :receipt_uploads do
+      - if @request.club_expense?
+        = editing ? "Receipts (optional)" : "Receipt or documentation"
+      - else
+        Confirmation receipts
+        %span{hidden: !needs_upload, data: { reimbursement_target: "uploadMarker" }}= required_marker
+    - if new_expense
+      %span.muted#receipt-note Optional but very helpful in a speedy approval.
+    = form.file_field :receipt_uploads, multiple: true, accept: ReimbursementRequest::RECEIPT_TYPES.join(","), required: needs_upload, data: { reimbursement_target: "upload", receipt_picker_target: "input", limit_bytes: @request.receipt_limit_mb.megabytes, action: "change->receipt-picker#refresh" }, aria: { describedby: (new_expense ? "receipt-note receipt-help" : "receipt-help") }
+    %span.muted{hidden: true, role: "status", data: { receipt_picker_target: "reading" }} Checking selected files…
+    .form-errors{hidden: true, role: "alert", tabindex: -1, data: { receipt_picker_target: "fileError" }}
+      %strong{data: { receipt_picker_target: "fileReason" }}
+      %p Download a local copy and make sure you can open it. Remove the selected file below, then choose the local copy.
+    %ul.selected-receipts{hidden: true, aria: { label: "Selected receipts", live: "polite" }, data: { receipt_picker_target: "list" }}
+    %template{data: { receipt_picker_target: "row" }}
+      %li.saved-receipt
+        %span
+        = ui_button "Remove", type: "button", variant: :secondary, data: { action: "receipt-picker#remove" }
+    .muted.receipt-help#receipt-help
+      - if @request.campsite_registration?
+        %p At least one confirmation receipt is required for Recreation.gov campgrounds.
+        %p Upload one or more images (JPG, PNG, or WebP) or PDFs showing the #{tag.strong("campground, dates, registration number, and fees paid")}. Files can be up to #{@request.receipt_limit_mb} MB each.
+        %p Generally, Recreation.gov puts fees and registration numbers in two separate emails.
+      - else
+        %p You can attach multiple PDF, JPG, PNG, or WebP files, up to #{@request.receipt_limit_mb} MB each.
+    - if @request.errors.any? && (@uploads_submitted || @request.errors[:receipts].any?)
+      %p.payout-field-error= editing ? "Select any new files again before saving." : "Please select your receipts again before submitting."
+  = ui_actions(kind: :form) do
+    = ui_submit form, (editing ? "Save changes" : "Submit request"), variant: :primary, data: { turbo_submits_with: "Saving…", receipt_picker_target: "submit" }
+    - if dialog
+      = ui_button "Cancel", type: "button", variant: :secondary, data: { action: "reimbursement-dialog#close" }
+    - else
+      = ui_link "Cancel", reimbursements_path, variant: :secondary
+= render "withdrawal", editing: true if editing

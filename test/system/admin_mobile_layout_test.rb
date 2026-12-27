@@ -157,6 +157,7 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
   end
 
   test "mobile filters stay understandable and reimbursement can be completed from a record" do
+    assign_role(users(:sam), :trip_admin)
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
     visit admin_trips_path
     assert_selector ".trip-filter-disclosure:not([open]) > summary", text: "Draft, Published"
@@ -192,32 +193,30 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     within "dialog[open]" do
       assert_selector "h2", exact_text: "Record manual reimbursement"
       assert_selector "dt", exact_text: "Reserved by"
-      assert_equal [
-        "This is for reimbursements done outside of the Cragmont website.",
-        "This is done when sending via PayPal or Venmo from a personal account."
-      ], find("h2 + p").text.lines.map(&:strip)
+      assert_text "Record a payment already made outside Cragmont. No money will be sent."
+      assert_equal [ "Reserved by", "Campsite", "Dates", "Amount", "Recorded by" ], all("dt").map(&:text)
+      assert_text "#{users(:alex).full_name} (you)"
+      assert_selector "time", count: 2
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
       [ 344, 390, 1440 ].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
-        description = find("h2 + p").native.rect
-        site = find(".signup-modal-content > p").native.rect
-        details = find(".transaction-details-list").native.rect
-        assert_in_delta (width <= 760 ? 16 : 20), site.y - description.y - description.height, 1
-        assert_in_delta (width <= 760 ? 16 : 20), details.y - site.y - site.height, 1
+        assert find(".signup-modal-content").evaluate_script("this.scrollWidth <= this.clientWidth")
+        assert_no_selector ".reimbursement-copy-icon, .wallet-payment-action"
         all("label .required-marker", count: 3).each do |marker|
           assert_equal "inline", marker.native.css_value("display")
         end
       end
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
-      select users(:sam).full_name, from: "Reimbursed by"
+      select "#{users(:sam).full_name} (Trip Admin)", from: "Reimbursed by"
       select "Venmo", from: "Reimbursement method"
-      fill_in "Date of reimbursement", with: "2026-09-27"
+      fill_in "Date of reimbursement", with: Date.new(2026, 9, 27)
       find_field("Date of reimbursement").send_keys(:escape, :tab)
       click_button "Record Reimbursement"
     end
     assert_no_selector "dialog[open]"
     assert_selector :select, "View Reimbursements", selected: "All reimbursements"
-    within "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Reimbursed']" do
+    assert_selector "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Status'] time", text: "9/27/26"
+    within "#campsite-reimbursement-#{campsites(:yosemite_a).id} td[data-label='Actions']" do
       assert_button "Reimbursed - Manually Sent", exact: true
       assert_selector "span.muted", exact_text: "· Venmo"
     end

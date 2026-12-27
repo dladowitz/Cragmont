@@ -347,8 +347,8 @@ class TripReadinessChecklist
       automatic_task(
         :all_campsites_reimbursed,
         "All campsites reimbursed",
-        reimbursable_campsites.any? && reimbursable_campsites.all?(&:registration_reimbursed?),
-        complete_detail: "Every campsite with a registration cost has been reimbursed.",
+        campsites.any? { |site| site.registration_fee_cents.positive? } && reimbursable_campsites.all?(&:registration_reimbursed?),
+        complete_detail: "No campsite fees are awaiting reimbursement.",
         incomplete_detail: unreimbursed_campsites_detail
       ),
       manual_task(:send_collected_money_to_treasurer, MANUAL_TASKS.fetch(:send_collected_money_to_treasurer)),
@@ -434,7 +434,7 @@ class TripReadinessChecklist
   end
 
   def campsites
-    @campsites ||= trip.campsites.includes(:campground, :registered_by, :parking_spots).order(:arrival_date, :site_number).to_a
+    @campsites ||= trip.campsites.includes(:campground, :registered_by, :parking_spots, :reimbursement_request).order(:arrival_date, :site_number).to_a
   end
 
   def parking_spots
@@ -457,7 +457,7 @@ class TripReadinessChecklist
   end
 
   def reimbursable_campsites
-    @reimbursable_campsites ||= campsites.select { |campsite| campsite.registration_fee_cents.positive? }
+    @reimbursable_campsites ||= campsites.select(&:reimbursable_registration?)
   end
 
   def unreimbursed_campsites_detail

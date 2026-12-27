@@ -2,20 +2,21 @@ class ProfilePayoutDestinationsController < ApplicationController
   before_action :require_destination_login
 
   def edit
-    @destination = current_user.payout_destination || current_user.build_payout_destination
+    load_destination
+    @destination.identifier = nil if @legacy_venmo || @legacy_paypal
   end
 
   def update
     previous = nil
     current_user.with_lock do
-      edit
+      load_destination
       previous = @destination.notification_settings if @destination.persisted?
       attributes = destination_params
-      @destination.assign_attributes(attributes.except(:consent))
+      assign_destination(attributes)
       @destination.consent = attributes[:consent] == "1"
       if !@destination.consent
         @destination.errors.add(:consent, "Check the box to confirm your payout destination.")
-      else
+      elsif @destination.errors.empty?
         @destination.confirmed_at = Time.current
         @destination.save
       end
@@ -35,6 +36,27 @@ class ProfilePayoutDestinationsController < ApplicationController
   end
 
   private
+
+  def load_destination
+    @destination = current_user.payout_destination || current_user.build_payout_destination
+    @legacy_paypal = @destination.wallet == "paypal" && !@destination.paypal_me?
+    @legacy_venmo = @destination.wallet == "venmo" && @destination.recipient_type != "USER_HANDLE"
+  end
+
+  def assign_destination(attributes)
+    @destination.assign_account(attributes)
+    return unless @destination.wallet == "venmo"
+
+    # Never reuse the previous email or phone as the new handle, including on a partial PATCH.
+    @destination.venmo_recipient_type = "USER_HANDLE"
+    requested_type = attributes[:venmo_recipient_type].presence
+    if requested_type && requested_type != "USER_HANDLE"
+      @destination.identifier = nil
+      @destination.errors.add(:identifier, "Venmo requires a handle. Enter it without the @ symbol.")
+    elsif @destination.payout_details_changed? && PayoutDestination::US_PHONE.match?(@destination.identifier)
+      @destination.errors.add(:identifier, "Use your Venmo handle instead of a phone number.")
+    end
+  end
 
   def require_destination_login
     return if user_signed_in?
