@@ -67,7 +67,7 @@ class ReimbursementReviewMailerTest < ActionMailer::TestCase
       registration_number: "REG-55", last_confirmed_by: @reviewer,
       field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @reviewer.id })
     message = notification(record)
-    assert_equal "Campsite reimbursement ready for finance: Hidden Valley", message.subject
+    assert_equal "Campsite ready for reimbursement: Hidden Valley", message.subject
     assert_finance_message(message, record, "Campsite details confirmed by" => @reviewer.full_name,
       "Registration #" => "REG-55", "Campsite #" => "Not provided", "Fees paid" => "$84.25", "Supporting documents" => "0")
     site = campsites(:yosemite_a)
@@ -75,7 +75,7 @@ class ReimbursementReviewMailerTest < ActionMailer::TestCase
     creator = User.create!(first_name: "Synthetic", last_name: "Organizer", password: "password", roles: [ roles(:trip_admin) ])
     record.update!(campsite: site, campsite_created_by: creator)
     message = notification(record)
-    assert_equal "Campsite reimbursement ready for finance: Hidden Valley, site 204", message.subject
+    assert_equal "Campsite ready for reimbursement: Hidden Valley, site 204", message.subject
     assert_finance_message(message, record, "Campsite #" => "204", "Trip" => site.trip.name)
   end
 
@@ -123,8 +123,8 @@ class ReimbursementReviewMailerTest < ActionMailer::TestCase
         assert_not_includes body, instruction
         assert_no_match(/Status|Pending|Added to Trip by|Not yet added|Not recorded|Synthetic Organizer/, body)
       end
-      assert_equal "Campsite reimbursement ready for finance", html.at_css("h1").text.strip
-      assert_equal "Campsite reimbursement ready for finance", text.lines.map(&:strip).reject(&:empty?).third
+      assert_equal "Campsite ready for reimbursement", html.at_css("h1").text.strip
+      assert_equal "Campsite ready for reimbursement", text.lines.map(&:strip).reject(&:empty?).third
     end
     rows = html.css("th[scope=row]").to_h { |th| [ th.text.strip, th.next_element.text.strip ] }
     expected.merge("Requested by" => @member.full_name, "Submitted" => "June 30, 2027 7:15 PM PDT").each do |label, value|

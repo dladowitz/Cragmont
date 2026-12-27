@@ -33,7 +33,7 @@ class ReimbursementReviewMailer < ApplicationMailer
   private
 
   def campsite_details(submission, finance)
-    @title = finance ? "Campsite reimbursement ready for finance" : "New campsite reservation for review"
+    @title = finance ? "Campsite ready for reimbursement" : "New campsite reservation for review"
     name = submission.campground&.name.to_s.squish.presence
     number = submission.campsite&.site_number.presence || submission.campsite_number
     @details.merge!(

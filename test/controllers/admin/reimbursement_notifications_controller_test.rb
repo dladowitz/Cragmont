@@ -168,7 +168,7 @@ class Admin::ReimbursementNotificationsControllerTest < ActionDispatch::Integrat
     assert_redirected_to admin_campsite_reviews_path
   end
 
-  def assert_delivery(users, path, title: "Campsite reimbursement ready for finance", amount: "$99.47")
+  def assert_delivery(users, path, title: "Campsite ready for reimbursement", amount: "$99.47")
     messages = capture_emails { deliver_enqueued_emails }
     assert_equal users.map(&:email).sort, messages.map { |message| message.to.sole }.sort
     messages.each do |message|
