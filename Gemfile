@@ -51,7 +51,7 @@ gem "aws-sdk-s3", "~> 1.249"
 gem "haml-rails", "~> 3.1"
 
 # Render admin-managed Markdown content pages.
-gem "commonmarker", "~> 3.0"
+gem "commonmarker", "~> 3.1"
 
 # Generate downloadable CSV reports.
 gem "csv"
