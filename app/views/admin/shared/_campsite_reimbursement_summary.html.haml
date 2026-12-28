@@ -30,14 +30,14 @@
       %dd= reimbursement_date
   - unless attempt&.automated?
     %div
-      %dt Reimbursed By
+      %dt= attempt&.member_reported? ? "Reported payer" : "Reimbursed By"
       %dd= (attempt ? attempt.manual_sender_name : campsite.registration_reimbursed_by&.full_name) || "None"
   %div
     %dt Reimbursement Method
     %dd= reimbursement_payment_method_label(campsite, attempt: attempt)
   %div
-    %dt Recorded By
-    %dd= (attempt ? attempt.initiator_name : campsite.registration_reimbursement_recorded_by&.full_name) || "None"
+    %dt Recorded by
+    %dd= reimbursement_recorder(campsite, attempt: attempt)
   - if can_reimburse && !attempt&.automated?
     %div
       %dt Notes

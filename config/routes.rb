@@ -62,6 +62,13 @@ Rails.application.routes.draw do
     patch :withdraw, on: :member
     get "receipts/:attachment_id", on: :member, action: :receipt, as: :receipt
   end
+  resources :my_trips, path: "my-trips", only: :index do
+    get :coordinated, on: :collection
+  end
+  resources :my_campsites, path: "my-finances/campsites", only: %i[index update] do
+    patch :retract_report, on: :member
+    resource :cancellation, only: %i[show update], controller: "campsite_cancellations"
+  end
   resource :profile, only: %i[show edit update destroy] do
     resource :waiver, only: %i[new create], controller: "profile_waivers"
     resource :payout_destination, only: %i[edit update destroy], controller: "profile_payout_destinations"
@@ -112,13 +119,15 @@ Rails.application.routes.draw do
       post :documents, on: :member
       get "documents/:document_id", on: :member, action: :document, as: :document
     end
-    resources :how_tos, path: "how-to", except: :destroy do
+    resources :how_tos, path: "how-to" do
       member do
         get :preview
         get :download
         post :publish
         post :duplicate
         post :move_to_draft
+        post :archive
+        post :restore
         get "images/:image_id", action: :image, as: :image
       end
     end

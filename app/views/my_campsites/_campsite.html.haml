@@ -1,0 +1,60 @@
+- site_label = reimbursement_campsite_label(site.site_number)
+- title = [site.campground.name, site_label].compact.join(" · ")
+- dates = profile_campsite_dates(site)
+- record = site.campsite_cancellation
+- holder_cancellation = record if record&.holder_id == current_user.id && record.holder_available?
+- paid_fee = paid_cancellation_fee(holder_cancellation&.fee_request)
+- needs_action = record&.holder_action_required?(current_user)
+- paid = site.registration_reimbursed?
+- attempt = site.reimbursement_attempt
+- recorder = reimbursement_recorder(site) if paid && (!attempt || attempt.recipient_id == current_user.id)
+- personal_report = attempt if recorder && attempt&.member_reported? && attempt.initiated_by_id == current_user.id
+- details = record ? holder_cancellation.present? : recorder.present?
+- fee = site.registration_fee_cents.nil? ? "Not recorded" : format_cents(site.registration_fee_cents)
+%li.profile-campsite{id: dom_id(site, :payment), class: ("has-reimbursement-details" if details)}
+  .profile-campsite-reservation
+    .profile-campsite-summary
+      %h2
+        = link_to_if site.trip.visible_for_public?, site.campground.name, trip_path(site.trip), data: { turbo_frame: "_top" }
+        - if site_label
+          %span.profile-campsite-site= site_label
+      %span= dates
+    - if (number = campsite_reservation_number(site))
+      = render "my_campsites/reservation_number", site: site, number: number
+    - if record
+      = ui_badge(record.confirmed_at? ? "Canceled" : "Cancellation requested")
+      - if !needs_action && holder_cancellation
+        = render "my_campsites/cancellation_status", site: site, record: record, paid_fee: paid_fee
+  .profile-campsite-cost
+    %span.muted Reservation fee
+    %strong= fee
+  - version = paid ? site.member_correction_version : site.member_reimbursement_version
+  .profile-campsite-club{class: ("profile-campsite-paid" if paid || !version)}
+    - if paid
+      = ui_badge "Paid", tone: :success, class: "campsite-paid", tabindex: -1, autofocus: autofocus
+    - elsif !record && query[:campsite_filter] == "all"
+      = ui_badge "Awaiting reimbursement", tone: :warning, class: "campsite-awaiting"
+    - if needs_action
+      = link_to cancellation_action_label(record), my_campsite_cancellation_path(site), class: "campsite-cancel-link", autofocus: autofocus && !paid, data: { turbo_frame: "_top", turbo_prefetch: false }
+    - if (paid || !needs_action) && (status = profile_reimbursement_status(site))
+      %span{tabindex: (version || paid ? nil : -1), autofocus: autofocus && !version && !paid}= status
+    - if details
+      = render "my_campsites/reimbursement_details", site: site, title: title, dates: dates, number: number, fee: fee,
+        paid_on: status, recorder: recorder, personal_report: personal_report, cancellation: holder_cancellation, paid_fee: paid_fee
+    - if paid && version
+      .campsite-report-actions
+        = render "my_campsites/retract_dialog", site: site, title: title, dates: dates, query: query, version: version
+    - if recorder
+      %span.campsite-recorder= "Recorded by #{recorder}"
+    - if personal_report
+      %span.campsite-personal-note= "Paid by · #{personal_report.manual_sender_name} · #{personal_report.method_label}"
+      - if personal_report.manual_notes.present?
+        %span.campsite-personal-note= personal_report.manual_notes
+    - elsif mark && !record && !paid && !attempt&.retracted?
+      %span.campsite-personal-note= ["Earlier checkmark", mark.payer_name, mark.payment_method_label, "Confirm with details or contact Finance."].compact_blank.join(" · ")
+    - if needs_action
+      .campsite-instructions
+        = render "my_campsites/cancellation_instructions", record: record
+  - if !paid && version
+    .campsite-report-actions
+      = render "my_campsites/receipt_dialog", site: site, title: title, dates: dates, number: number, query: query, autofocus: autofocus, version: version

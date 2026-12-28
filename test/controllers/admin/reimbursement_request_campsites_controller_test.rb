@@ -80,7 +80,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
 
   test "a paid request carries its payment history onto the trip without a second payout" do
     payment = CampsiteReimbursementPayment.new(@submission, users(:alex))
-    payment.record_manual!(version: @submission.reload.manual_reimbursement_version, sender_id: users(:alex).id, method: "check", date: Date.current.to_s, notes: nil, reference: "123")
+    payment.record_manual!(version: @submission.reload.manual_reimbursement_version, sender_id: users(:alex).id, method: "other", date: Date.current.to_s, notes: nil, reference: "123")
     attempt = @submission.reload.reimbursement_attempt
     assert @submission.paid?
     get admin_campsite_reviews_path(status: "needs_trip")
@@ -118,7 +118,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     submit
     site = @submission.reload.campsite
     payment = CampsiteReimbursementPayment.new(site, users(:alex))
-    payment.record_manual!(version: site.manual_reimbursement_version, sender_id: users(:alex).id, method: "check", date: Date.current.to_s, notes: nil, reference: "123")
+    payment.record_manual!(version: site.manual_reimbursement_version, sender_id: users(:alex).id, method: "other", date: Date.current.to_s, notes: nil, reference: "123")
     attempt = site.reload.reimbursement_attempt
     signup = create_campsite_signup!(campsite: site, user: users(:sam))
     assert_no_difference "Campsite.count" do
@@ -249,7 +249,7 @@ class Admin::ReimbursementRequestCampsitesControllerTest < ActionDispatch::Integ
     @submission.update!(field_confirmations: @submission.field_confirmations.except("fees_paid"))
     assert_match(/all fields confirmed/, assert_raises(CampsiteReimbursementPayment::Unavailable) { payment.queue!("invalid") }.message)
     assert_raises(CampsiteReimbursementPayment::Unavailable) do
-      payment.record_manual!(version: @submission.reload.manual_reimbursement_version, sender_id: users(:alex).id, method: "check", date: Date.current.iso8601, notes: "", reference: "")
+      payment.record_manual!(version: @submission.reload.manual_reimbursement_version, sender_id: users(:alex).id, method: "other", date: Date.current.iso8601, notes: "", reference: "")
     end
   end
 

@@ -4,16 +4,18 @@
     - if @how_to.public_guide?
       %p.eyebrow Public How-To
     .panel-header
-      %h2= how_to_inline(@content["title"])
-      = ui_badge @how_to.status, tone: @how_to.published? ? :success : :draft
+      %h2.page-title-with-icon
+        = render "how_tos/book_icon"
+        %span= how_to_inline(@content["title"])
+      = ui_badge @how_to.status, tone: @how_to.status_tone
     = ui_actions do
-      = ui_link "Edit", edit_admin_how_to_path(@how_to), variant: :secondary
-      = render "status_action"
-      = ui_button_to "Duplicate", duplicate_admin_how_to_path(@how_to), method: :post, variant: :secondary
-      = ui_link "Save as PDF", download_admin_how_to_path(@how_to), variant: :secondary, data: { turbo: false }
+      - unless @how_to.archived?
+        = ui_link "Edit", edit_admin_how_to_path(@how_to), variant: :secondary
+        = render "status_action" unless @how_to.published?
       - if @how_to.public_guide? && @how_to.published?
         = ui_link "View article", how_to_path(@how_to), variant: :secondary
-      = ui_link "Back to all articles", admin_how_tos_path(section: ("public" if @how_to.public_guide?)), class: "how-to-back", variant: :secondary
+      = ui_link "Download PDF", download_admin_how_to_path(@how_to), variant: :secondary, data: { turbo: false, guide_download: true }
+      = ui_link "Back to all articles", admin_how_tos_path(archived: (1 if @how_to.archived?), section: ("public" if @how_to.public_guide?)), class: "how-to-back", variant: :secondary
     - if @how_to.public_guide?
       = render "how_tos/audience"
     - else

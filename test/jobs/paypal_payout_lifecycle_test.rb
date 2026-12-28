@@ -121,6 +121,8 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
   test "a timeout or server retry reuses every key and recovers the original batch" do
     with_live_venmo_env do
       attempt = queue_payment
+      # A queued attempt from before handles were normalized at capture.
+      attempt.update_column(:destination_identifier, "@faux-climber")
       submissions = []
       handler = lambda do |req|
         case req.path
@@ -155,6 +157,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
         PaypalPayoutSyncJob.perform_now(attempt_id: attempt.id)
       end
 
+      assert_equal "@faux-climber", attempt.reload.destination_identifier
       assert_equal 4, submissions.size
       assert_equal 1, submissions.uniq.size
       request_id, body = submissions.first
@@ -171,6 +174,14 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
     end
   ensure
     travel_back
+  end
+
+  test "the API client refuses PayPal.Me handles before any provider request" do
+    attempt = CampsiteReimbursementAttempt.new(method: "paypal", paypal_recipient_type: "PAYPAL_ME", destination_identifier: "@Climber42")
+    fake_paypal(->(_) { flunk "PayPal.Me is manual only" }) do
+      error = assert_raises(PaypalPayoutsClient::Error) { PaypalPayoutsClient.new.create_payout(attempt) }
+      assert_equal "MANUAL_PAYMENT_ONLY", error.code
+    end
   end
 
   test "a new Venmo payout removes the prefix from a legacy phone-shaped handle" do
@@ -273,7 +284,7 @@ class PaypalPayoutLifecycleTest < ActiveJob::TestCase
       assert_equal "INSUFFICIENT_FUNDS", attempt.failure_code
       assert_equal "DEBUG123", attempt.provider_debug_id
       assert_empty attempt.notices
-      payment.record_manual!(version: @site.reload.manual_reimbursement_version, sender_id: @finance.id, method: "check", date: Date.current.iso8601, notes: nil, reference: "123")
+      payment.record_manual!(version: @site.reload.manual_reimbursement_version, sender_id: @finance.id, method: "other", date: Date.current.iso8601, notes: nil, reference: "123")
       assert @site.reload.registration_reimbursed?
       assert_equal %w[succeeded failed], @site.campsite_reimbursement.attempts.pluck(:status)
     end

@@ -1,0 +1,40 @@
+- content_for :title, "Coordinated trips"
+- content_for :body_class, "profile-show-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel(class: "my-trips-panel") do
+    %h1.page-title-with-icon
+      %svg{viewBox: "0 0 24 24", width: 24, height: 24, "aria-hidden" => "true", focusable: "false"}
+        %path{d: "M5 21V4c5-4 9 3 15 0v10c-6 3-10-4-15 0"}
+      %span Coordinated trips
+    %table.public-card-table
+      %thead
+        %tr
+          %th Trip
+          %th Status
+          %th Dates
+          %th Campsites
+          %th Participant Capacity
+          %th Signed Up
+          %th Manage
+      %tbody
+        - @coordinated_trips.each do |trip|
+          %tr
+            %td{"data-label" => "Trip"}
+              = link_to trip.name, trip_path(trip)
+              %span= trip.location
+            %td{"data-label" => "Status"}
+              = ui_badge(trip.status.titleize, class: "#{trip.status}-status")
+            %td{"data-label" => "Dates"}
+              %dl.date-pair
+                %div
+                  %dt Arrival
+                  %dd= trip.start_date.strftime("%b %d, %Y")
+                %div
+                  %dt Checkout
+                  %dd= trip.end_date.strftime("%b %d, %Y")
+            %td{"data-label" => "Campsites"}= trip.campsite_count
+            %td{"data-label" => "Participant Capacity"}= trip.total_participant_capacity
+            %td{"data-label" => "Signed Up"}= trip.confirmed_signup_count
+            %td{"data-label" => "Manage"}= ui_link "Manage trip", admin_trip_path(trip), variant: :secondary, class: "admin-table-action-button"
+%p.background-image-caption Castle Valley, UT. Castleton Tower.

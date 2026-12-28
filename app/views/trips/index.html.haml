@@ -1,1 +1,5 @@
-= render "trips/listing", title: "Trips", trips: @trips, archived: false
+- content_for :title, "Upcoming trips"
+- heading = capture do
+  = render "admin/trips/type_icon", trip_type: "camping"
+  %span= content_for(:title)
+= render "trips/listing", title: heading, trips: @trips, archived: false

@@ -190,6 +190,7 @@ input[type="file"]::file-selector-button:hover { background: #e7eee9; }
 /* Brand */
 .site-name {
   display: inline-grid;
+  white-space: nowrap;
   gap: 2px;
   color: var(--text);
   line-height: 1;

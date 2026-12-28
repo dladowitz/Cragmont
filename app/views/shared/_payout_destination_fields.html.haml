@@ -45,22 +45,26 @@
     %span.payout-destination-label Payout destination
     = required_marker
   #payout-identifier-hint.muted
-    - if handle_only
-      %span.payout-venmo-hint
-        - if legacy_venmo
-          Your saved Venmo account is unchanged. To save Venmo changes, enter your handle without the @ symbol.
-        - else
-          Enter your Venmo handle without the @ symbol (for example, ahonnold).
-    - else
-      %span.payout-venmo-hint Enter your Venmo handle without the @ symbol (for example, ahonnold), or use your Venmo email address or US mobile number.
+    %span.payout-venmo-hint.venmo-handle
+      - if handle_only && legacy_venmo
+        Your saved Venmo account is unchanged.
+      = PayoutDestination.handle_instruction("venmo")
+    - unless handle_only
+      %span.payout-venmo-hint.venmo-email Enter the email address linked to the Venmo account.
+      %span.payout-venmo-hint.venmo-phone Enter the US mobile number linked to the Venmo account.
     %span.payout-paypal-hint.paypal-handle
       - if @legacy_paypal
-        Your saved PayPal account is unchanged. To replace it, enter your PayPal handle.
-      Enter your PayPal handle without the @ symbol (for example, ahonnold).
+        Your saved PayPal account is unchanged.
+      = PayoutDestination.handle_instruction("paypal")
     - if handle_only
       %span.payout-paypal-hint.paypal-email Enter the email address linked to your PayPal account.
       %span.payout-paypal-hint.paypal-phone Enter your PayPal phone number. Include the country code for numbers outside the US.
-  = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false,
-    aria: {invalid: identifier_error.present?, describedby: ["payout-identifier-hint", ("payout-identifier-error" if identifier_error)]}
-  - if identifier_error
-    %p#payout-identifier-error.payout-field-error{role: "alert"}= identifier_error
+  - handle = form.object.handle? || (handle_only && form.object.wallet == "venmo") || (!handle_only && form.object.wallet == "paypal")
+  .payout-identifier-input
+    %span.payout-handle-prefix{hidden: !handle, "aria-hidden" => "true"} @
+    = form.text_field :identifier, value: form.object.identifier_for_payout, placeholder: (PayoutDestination::HANDLE_EXAMPLE if handle), required: true,
+      maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false,
+      data: { action: "invalid->payout-destination#showHandleError input->payout-destination#editIdentifier",
+        venmo_error: PayoutDestination.handle_error("venmo"), paypal_error: PayoutDestination.handle_error("paypal") },
+      aria: {invalid: identifier_error.present?, describedby: ["payout-identifier-hint", ("payout-identifier-error" if identifier_error)]}
+  %p#payout-identifier-error.payout-field-error{role: "alert", hidden: identifier_error.blank?}= identifier_error

@@ -51,6 +51,8 @@ a { color: var(--accent); font-weight: 500; text-underline-offset: .2em; }
 .public-brand { gap: 28px; flex-wrap: nowrap; }
 .public-nav { gap: clamp(14px, 2vw, 30px); }
 .public-nav form { margin: 0; }
+.public-brand-link { display: inline-flex; align-items: center; }
+.public-nav-home { display: none; }
 .public-nav-group { position: relative; }
 .public-nav-group summary, .public-nav-toggle { -webkit-user-select: none; user-select: none; }
 .public-nav-group summary {
@@ -68,9 +70,10 @@ a { color: var(--accent); font-weight: 500; text-underline-offset: .2em; }
 .public-nav-group summary::-webkit-details-marker { display: none; }
 /* A drawn chevron centers on the text; the "⌄" glyph sat below it. Points up while open. */
 .public-nav-group summary::after { content: ""; width: .4em; height: .4em; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg); }
-.public-nav-group[open] summary::after { transform: translateY(25%) rotate(-135deg); }
+.public-nav-group[open] > summary::after, .admin-submenu[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
 .public-nav-group:not([open]) .public-nav-dropdown { display: none; }
 .public-nav-dropdown {
+  --mobile-submenu-background: #efefef;
   position: absolute;
   z-index: 50;
   top: 100%;
@@ -101,7 +104,7 @@ a { color: var(--accent); font-weight: 500; text-underline-offset: .2em; }
 .public-nav-group .public-nav-dropdown > :last-child .nav-button { border-bottom: 0; }
 .public-nav a.nav-auth { padding: 8px 14px; border: 1px solid var(--accent); border-radius: var(--ui-radius); }
 .public-nav a.nav-auth-signup { background: var(--accent); color: #fff; }
-.public-nav a, .public-admin-link, .nav-button,
+.public-nav a, .public-brand-link, .nav-button,
 .admin-nav a, .admin-public-link, .admin-nav .button {
   min-height: 44px;
   padding: 9px 0 6px;
@@ -122,7 +125,7 @@ body:is(.club-page, .home-page, .trips-index-page, .session-new-page, .password-
   .password-reset-edit-page, .not-found-page, .registration-new-page,
   .trip-what-to-expect-page, .help-request-page, .trip-show-page,
   .profile-show-page, .profile-edit-page, .trip-safety-page, .profile-waiver-new-page)
-  :is(.site-name, .site-name small, .public-nav a, .public-admin-link, .nav-button) {
+  :is(.site-name, .site-name small, .public-nav a, .public-brand-link, .nav-button) {
   color: #fff;
   background: transparent;
   border-color: transparent;
@@ -203,13 +206,13 @@ body:is(.club-page, .home-page, .trips-index-page, .session-new-page, .password-
 .admin-nav-shell { flex: 1; }
 .admin-nav { flex-wrap: nowrap; gap: clamp(4px, 1vw, 18px); }
 .admin-nav > a, .admin-nav .button.secondary { padding: 0 8px; border: 0; border-radius: var(--ui-radius); }
-.admin-nav > a[aria-current], .admin-nav details:not([open]):has([aria-current]) summary {
+.admin-nav > a[aria-current], .admin-nav details:not([open]):has([aria-current]) > summary {
   background: #e7f1ed;
   font-weight: 600;
 }
 .admin-nav .public-nav-dropdown a[aria-current] { text-decoration: underline; font-weight: 600; }
 .admin-nav .admin-public-link { margin-left: auto; gap: 5px; }
-.admin-public-link::after { content: "↗"; }
+.admin-nav .admin-public-link::after { content: "↗"; }
 .admin-nav-toggle { user-select: none; }
 @media (min-width: 981px) {
   .admin-nav form { display: flex; align-items: center; gap: 12px; }
@@ -253,7 +256,7 @@ body:is(.trips-index-page, .not-found-page,
 }
 body.session-new-page .auth-panel .form-actions {
   display: grid;
-  grid-template-columns: .9fr 1.1fr 1.25fr;
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
 }
 body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"]) {
   justify-content: center;
@@ -261,10 +264,6 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
   min-width: 0;
   padding-inline: 10px;
   white-space: nowrap;
-}
-@media (max-width: 600px) {
-  body.session-new-page .auth-panel .form-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  body.session-new-page .auth-panel .form-actions .button:last-child { grid-column: 1 / -1; }
 }
 .panel-header { align-items: baseline; }
 .user-directory-search { max-width: 28rem; margin-bottom: 16px; }
@@ -281,6 +280,7 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .profile-name + .details-list { margin-top: 8px; }
 .profile-panel-header .profile-name + .details-list { margin-top: 0; }
 @media (max-width: 540px) {
+  .profile-show-page .profile-name { column-gap: 6px; }
   .profile-name h1 { font-size: clamp(1.65rem, 7.5vw, 2.5rem); }
 }
 @media (max-width: 760px) {
@@ -415,6 +415,7 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .public-main h1.page-title-with-icon:not(.public-trip-title) > svg,
 .public-mobile-hero-title.page-title-with-icon > svg { width: 1em; }
 .public-mobile-hero-title.page-title-with-icon > svg { color: inherit; }
+.trips-mobile-hero-title.page-title-with-icon { letter-spacing: -.035em; }
 .page-title-with-icon > svg.trip-type-icon { width: min(1.5625em, 3.125rem); }
 .trip-title-line h1.public-trip-title {
   --trip-icon-size: min(1em, 3.125rem);
@@ -485,6 +486,7 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .page-title-with-icon > svg.trip-type-icon:is([data-trip-type="camping"], [data-trip-type="day_trip"]) { width: min(1.875em, 3.75rem); }
 .admin-trips-heading .page-title-with-icon > svg.trip-type-icon:is([data-trip-type="camping"], [data-trip-type="day_trip"]) { width: min(1.875em, 3.75rem, 9.6vw); }
 .admin-trips-heading .page-title-with-icon > span { margin-left: 5px; }
+.trips-mobile-hero-title.page-title-with-icon > svg.trip-type-icon { width: 1em; }
 .page-title-with-icon > .trip-type-icon + span { min-width: 0; overflow-wrap: anywhere; }
 .trip-type-icon > g { display: none; }
 .trip-type-icon[data-trip-type="camping"] > [data-type="camping"],
@@ -996,7 +998,7 @@ table { max-width: 100%; }
   .request-status-links a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 1px; }
   .admin-header { flex-direction: row; align-items: center; min-height: 76px; gap: 10px; }
   .admin-brand { gap: 12px; justify-content: flex-start; min-width: 0; }
-  .admin-nav-shell { flex: none; position: relative; margin-left: auto; }
+  .admin-nav-shell { display: flex; gap: 8px; flex: none; position: relative; margin-left: auto; }
   .admin-nav-checkbox {
     position: absolute;
     display: block;
@@ -1004,13 +1006,14 @@ table { max-width: 100%; }
     height: 1px;
     opacity: 0;
   }
-  .admin-nav-toggle {
+  .admin-nav-shell > .admin-public-link, .admin-nav-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 68px;
     min-height: 44px;
-    padding: 8px 12px;
+    padding: 8px 10px;
+    color: var(--text);
     border: 1px solid var(--accent);
     border-radius: var(--ui-radius);
     font-weight: 500;
@@ -1033,8 +1036,15 @@ table { max-width: 100%; }
   .admin-nav-checkbox:checked ~ .admin-nav { display: grid; gap: 0; }
   .admin-nav :is(a, .button) { display: flex; min-height: 46px; width: 100%; border-bottom: 1px solid var(--line); justify-content: flex-start; text-align: left; }
   .admin-nav summary { width: 100%; min-height: 46px; padding-inline: 8px; justify-content: space-between; }
-  .admin-nav .public-nav-dropdown { position: static; margin: 8px 0; min-width: 0; padding: 0 0 0 16px; border: 0; box-shadow: none; }
-  .admin-nav .public-nav-dropdown a { min-height: 44px; }
+  .admin-nav .public-nav-dropdown { position: static; margin: 8px 0; gap: 6px; min-width: 0; padding: 0 0 0 16px; border: 0; box-shadow: none; }
+  .admin-nav .public-nav-group .public-nav-dropdown a {
+    min-height: 44px;
+    padding: 8px 10px;
+    background: var(--mobile-submenu-background);
+    border: 0;
+    border-radius: var(--ui-radius);
+    white-space: normal;
+  }
   .admin-nav form { width: 100%; }
   .admin-nav form .button { border: 0; }
 
@@ -1228,6 +1238,7 @@ table { max-width: 100%; }
     padding: 12px 16px;
   }
   .public-brand { gap: 16px; }
+  .public-nav-home { display: inline-flex; min-width: 44px; }
   .site-name span { font-size: 1.5rem; }
   .site-name small { font-size: .91rem; }
   .public-nav-toggle { border-radius: var(--ui-radius); font-weight: 500; }
@@ -1241,7 +1252,15 @@ table { max-width: 100%; }
   .public-nav-checkbox:checked ~ .public-nav .public-nav-group summary { width: 100%; color: var(--text); text-shadow: none; }
   .public-nav-checkbox:checked ~ .public-nav .public-nav-group[open] > summary { background: var(--accent); color: #fff; }
   .public-nav-dropdown { position: static; min-width: 0; padding: 0 0 0 14px; border: 0; box-shadow: none; }
-  .public-nav .public-nav-dropdown a { width: 100%; border-radius: 0; }
+  .public-nav .public-nav-dropdown { gap: 6px; }
+  .public-nav-checkbox:checked ~ .public-nav .public-nav-dropdown :is(a, .nav-button) {
+    min-height: 44px;
+    padding: 8px 10px;
+    background: var(--mobile-submenu-background);
+    border: 0;
+    border-radius: var(--ui-radius);
+    white-space: normal;
+  }
   .public-nav-checkbox:checked ~ .public-nav a.nav-auth-login { border-color: var(--accent); color: var(--accent-dark); }
   .public-nav-checkbox:checked ~ .public-nav a.nav-auth-signup { background: var(--accent); border-color: var(--accent); color: #fff; text-shadow: none; }
   .public-nav a, .public-nav .nav-button,
@@ -1256,7 +1275,7 @@ table { max-width: 100%; }
   }
   :is(.public-mobile-hero-session, .public-mobile-hero-password-reset, .public-mobile-hero-registration) { min-height: 180px; }
   .public-main > .auth-panel { padding: 20px; }
-  .home-hero-copy { width: min(100% - 32px, 1120px); padding-top: 150px; }
+  .home-hero-copy { align-self: start; width: min(100% - 32px, 1120px); padding-top: 100px; }
   .home-main { width: 100%; }
   .home-hero h1 { font-size: clamp(2.8rem, 11vw, 4.5rem); }
   .home-destinations { font-size: 1rem; }
@@ -1287,6 +1306,8 @@ table { max-width: 100%; }
 .participant-email-copy-button { white-space: nowrap; }
 
 @media (max-width: 540px) {
+  /* Leave room for the whole action on very short phones. */
+  .home-hero-copy { padding-top: calc(100px + clamp(0px, 100svh - 29rem, 10svh)); }
   .request-filter-current { flex-direction: column; gap: 0; padding-bottom: 4px; min-width: 0; }
   .request-filter-current > a { padding-inline: 0; }
   .request-filter-current > span { text-align: center; overflow-wrap: anywhere; }
@@ -1306,6 +1327,25 @@ table { max-width: 100%; }
   .reimbursement-withdrawal > .button { width: 100%; }
 }
 
+@media (max-width: 480px) {
+  .admin-brand { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .admin-nav { max-height: calc(100dvh - 104px); }
+}
+
+@media (max-width: 380px) {
+  .admin-header { gap: 6px; }
+  .admin-mode-label { padding-inline: 6px; }
+  .admin-nav-shell > .admin-public-link, .admin-nav-toggle { min-width: 64px; padding-inline: 8px; }
+}
+
+@media (max-width: 390px) {
+  .public-brand:has(.public-admin-link + .public-nav-home) { gap: 10px; }
+}
+
+@media (max-width: 374px) {
+  .public-header:has(.public-admin-link) .public-nav-toggle-icon { display: none; }
+}
+
 @media (max-width: 360px) {
   .campsite-review td[data-label="Reservation"] time { font-size: .9rem; }
   .details-list > div,
@@ -1321,13 +1361,11 @@ table { max-width: 100%; }
   .site-name small { font-size: .776rem; letter-spacing: 0; }
   .public-nav-toggle { min-width: 54px; padding: 8px; }
   .public-nav-toggle-icon { display: none; }
-  .home-hero-copy { padding-top: 125px; }
   .home-hero h1 { font-size: clamp(2.35rem, 11vw, 3rem); }
   .home-destinations { font-size: .95rem; gap: 4px 0; }
   .panel { padding: 16px; }
   .button, input[type="submit"] { white-space: normal; }
   .admin-nav a { white-space: normal; }
-  .admin-nav-toggle { min-width: 54px; padding: 8px; }
 }
 
 .signup-processing-fee { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
@@ -1371,7 +1409,6 @@ table { max-width: 100%; }
 }
 
 /* Club review: quieter metadata, clear modes, and grouped campsite content. */
-.public-admin-link { display: inline-flex; align-items: center; }
 .admin-api-note { margin-top: 32px; font-size: .85rem; }
 .trip-card-meta div { grid-template-columns: minmax(max-content, 7.5rem) minmax(0, 1fr); }
 .trip-card-meta dt { white-space: nowrap; }
@@ -1442,6 +1479,8 @@ table { max-width: 100%; }
 .payout-destination-panel .panel-header { display: grid; gap: 8px; }
 .payout-destination-panel .panel-header > :is(h1, p) { margin: 0; }
 .payout-destination-panel h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.payout-destination-panel .reimbursement-details-heading { font-size: clamp(1.25rem, 8.8vw - .5rem, 2rem); }
+.public-main h1.page-title-with-icon > svg.account-banknote { width: auto; height: .73em; height: 1cap; }
 .payout-wallet-options { display: grid; gap: 8px; min-width: 0; margin: 0; }
 .payout-wallet-options legend { margin-bottom: 6px; padding: 0; font-weight: 500; }
 .payout-wallet-options label {
@@ -1488,6 +1527,25 @@ table { max-width: 100%; }
   .checkout-options strong { grid-column: 2; margin-left: 0; white-space: normal; }
 }
 .payout-destination-panel .field_with_errors { display: contents; }
+.payout-identifier-input {
+  position: relative;
+  min-width: 0;
+  --handle-start: calc(12px + 1em);
+}
+.payout-identifier-input input { width: 100%; font-size: inherit; }
+.payout-handle-prefix {
+  position: absolute;
+  /* End the prefix exactly where the input text starts, inside its 1px border. */
+  inset-inline-end: calc(100% - var(--handle-start) - 1px);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+}
+.payout-identifier-input:has(.payout-handle-prefix:not([hidden])) input#payout_destination_identifier {
+  padding-inline-start: var(--handle-start);
+}
 .payout-destination-panel .payout-field-error {
   margin: 0;
   color: var(--danger);
@@ -1500,6 +1558,9 @@ table { max-width: 100%; }
 .payout-wallet-options:has(input[value="paypal"]:checked) ~ .field .payout-destination-label,
 .payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .payout-paypal-recipient-type,
 .payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .field .payout-paypal-hint,
+.payout-venmo-recipient-type:has(select):not(:has(option[value="USER_HANDLE"]:checked)) ~ .field .venmo-handle,
+.payout-venmo-recipient-type:not(:has(option[value="EMAIL"]:checked)) ~ .field .venmo-email,
+.payout-venmo-recipient-type:not(:has(option[value="PHONE"]:checked)) ~ .field .venmo-phone,
 .payout-paypal-recipient-type:not(:has(option[value="PAYPAL_ME"]:checked)) ~ .field .paypal-handle,
 .payout-paypal-recipient-type:not(:has(option[value="EMAIL"]:checked)) ~ .field .paypal-email,
 .payout-paypal-recipient-type:not(:has(option[value="PHONE"]:checked)) ~ .field .paypal-phone,
@@ -1607,7 +1668,7 @@ table { max-width: 100%; }
   font-size: 1.125rem;
 }
 .confirmation-modal.denial-modal { max-width: 34rem; }
-.denial-modal .denial-reason { white-space: pre-wrap; overflow-wrap: anywhere; }
+:is(.denial-modal, .campsite-details-dialog) .denial-reason { white-space: pre-wrap; overflow-wrap: anywhere; }
 .confirmation-page > .panel-header {
   align-items: center;
   flex-wrap: wrap;
@@ -1619,7 +1680,7 @@ table { max-width: 100%; }
 .request-manual-reimbursement .signup-modal-content {
   text-align: left;
   max-height: calc(100dvh - 36px);
-  gap: 14px;
+  gap: 10px;
   overscroll-behavior: contain;
 }
 .request-manual-reimbursement .signup-modal-content h2 { margin-bottom: 6px; font-size: 1.5rem; }
@@ -1943,10 +2004,13 @@ table { max-width: 100%; }
 .card-input:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 main.how-tos { margin-inline: auto; max-width: 850px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .how-tos .club-archive h1 { font-size: clamp(1.375rem, 11vw - .625rem, 2.7rem); }
+}
 .club-main.how-tos .report-filters .field { flex: 1 1 10rem; }
 .club-main.how-tos .report-filters input[type="search"] { width: 100%; }
 .club-main.how-tos .how-to-article > .actions:last-child { margin-block: 24px 0; }
-.how-to-article > .panel-header { gap: 8px; margin-bottom: 8px; }
+.how-to-article > .panel-header { align-items: flex-start; gap: 8px; margin-bottom: 8px; }
 .how-to-article > .panel-header h2 { margin-bottom: 0; }
 .how-to-article > .actions { margin-bottom: 24px; }
 .how-to-article .how-to-back { margin-inline-start: auto; }
@@ -1972,6 +2036,72 @@ main.how-tos { margin-inline: auto; max-width: 850px; overflow-wrap: anywhere; }
 }
 html:has(.how-to-enlarged[open]) { overflow: hidden; }
 .how-tos .how-to-step img { display: block; max-width: 100%; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--ui-radius); }
+.how-to-mobile-step .how-to-screenshot:not([hidden]) {
+  position: relative;
+  width: 60%;
+  max-width: 26rem;
+  box-sizing: border-box;
+  aspect-ratio: 71.9 / 150; /* iPhone 18 Pro body proportions. */
+  contain: size;
+  --bezel: clamp(4px, .7vw, 9px);
+  padding: 0;
+  display: grid;
+  grid-template-rows: 5% 92% 3%;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 2px solid #73777b;
+  border-radius: clamp(20px, 4vw, 46px);
+  background: white;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 16%), inset 0 0 0 var(--bezel) #121315;
+}
+@media (max-width: 760px) {
+  .how-to-mobile-step .how-to-screenshot:not([hidden]) {
+    width: 86.25%;
+    max-width: 37.375rem;
+  }
+}
+.guide-phone-status { display: none; }
+.how-to-mobile-step .guide-phone-status {
+  display: block;
+  position: absolute;
+  top: 3%;
+  transform: translateY(-50%);
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.how-to-mobile-step .how-to-screenshot::before,
+.how-to-mobile-step .how-to-screenshot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 99px;
+}
+.how-to-mobile-step .how-to-screenshot::before {
+  top: 1.7%;
+  width: 24%;
+  height: 2.6%;
+  background: radial-gradient(circle at 87% 50%, #27344a 1px, #000 3px);
+}
+.how-to-mobile-step .how-to-screenshot::after {
+  bottom: clamp(5px, .85vw, 10px);
+  width: 32%;
+  height: 3px;
+  background: #121315;
+}
+.how-tos .how-to-mobile-step .how-to-screenshot img {
+  grid-row: 2;
+  min-height: 0;
+  padding-inline: calc(2% - 1px);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 3px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
 .how-tos .how-to-copy pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .how-tos .how-to-copy table { display: block; overflow-x: auto; }
 .how-tos .how-to-step .field { margin-block: 12px; }
@@ -2417,4 +2547,309 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 }
 @media (max-width: 980px) {
   .cancellation-table .admin-record-title { max-width: none; }
+}
+
+/* Personal campsite reimbursements */
+.profile-editor.panel { padding-block: 16px; }
+.profile-editor > .panel-header { align-items: center; gap: 10px; margin-bottom: 14px; }
+.profile-editor h1, .profile-delete > p { margin: 0; }
+.profile-delete { display: grid; justify-items: start; gap: 8px; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); }
+.profile-editor > .panel-header .button, .profile-delete .button { min-height: 44px; }
+@media (max-width: 760px) {
+  .profile-editor > .panel-header { align-items: flex-start; }
+  .profile-editor > .panel-header .button { max-width: 100%; white-space: normal; }
+}
+.profile-details > div { grid-template-columns: 13rem minmax(0, 1fr); }
+.profile-details dt { white-space: normal; }
+.profile-details button[aria-controls="profile-latest-waiver"] { font-weight: 400; }
+@media (max-width: 600px) {
+  .profile-details > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+.profile-finance-links {
+  display: flex;
+  align-items: center;
+  gap: 0 18px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.profile-finance-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.public-nav-group:is(.my-trips-nav, .my-finances-nav) .public-nav-dropdown a { min-height: 44px; }
+.my-trips-nav .public-nav-dropdown a[aria-current],
+.my-trips-nav:not([open]):has([aria-current]) summary { text-decoration: underline; text-underline-offset: .2em; }
+.my-trips-panel h1 { margin: 0 0 12px; }
+.my-trips-panel h1 > svg { flex-shrink: 0; }
+@media (max-width: 540px) {
+  .my-trips-panel h1 { font-size: min(8vw, 2.7rem); }
+}
+@media (min-width: 761px) {
+  :is(.my-trips-nav, .my-finances-nav) .public-nav-dropdown { min-width: 15rem; right: 0; left: auto; }
+}
+@media (min-width: 761px) and (max-width: 1150px) {
+  .public-header:has(.my-trips-nav), .public-brand:has(+ .public-nav-shell .my-trips-nav) { gap: 12px; }
+  .public-nav:has(.my-trips-nav) { gap: clamp(4px, 1vw, 10px); }
+  .public-nav:has(.my-trips-nav) summary { padding-inline: 5px; }
+}
+@media (min-width: 761px) and (max-width: 966px) {
+  .public-nav:has(.my-trips-nav) { gap: 3px; }
+  .public-nav:has(.my-trips-nav) summary { font-size: .875rem; gap: 4px; padding-inline: 2px; }
+}
+@media (min-width: 761px) and (max-width: 820px) {
+  .public-header:has(.my-trips-nav) { width: calc(100% - 32px); }
+  .public-header:has(.my-trips-nav) .site-name span { font-size: 1.28rem; }
+  .public-header:has(.my-trips-nav) .site-name small { font-size: .776rem; }
+}
+@media (max-width: 540px) {
+  .profile-finance-links { display: grid; padding-top: 12px; }
+  #campsite-payments h1 { font-size: clamp(1.25rem, 9.5vw - .5rem, 2.7rem); }
+}
+#campsite-payments h1 { margin: 0 0 8px; }
+#campsite-payments p, .profile-campsite form { margin: 0; }
+#campsite-payments .campsite-help { margin-top: 4px; }
+.campsite-help a { white-space: nowrap; }
+.profile-campsites { margin: 12px 0 0; padding: 0; list-style: none; }
+.profile-campsite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 12px;
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 6rem;
+}
+.profile-campsite h2 { margin: 0 0 2px; font-size: 1.05rem; line-height: 1.35; font-weight: 600; letter-spacing: normal; }
+.profile-campsite h2 a { text-decoration: underline; text-underline-offset: .15em; padding-block: 10px; }
+.profile-campsite .campsite-number a { font: inherit; font-weight: 400; text-decoration: underline; text-underline-offset: .15em; }
+.profile-campsite-cost { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
+.profile-campsite .muted { font-size: .9rem; }
+.profile-campsite-club, .profile-campsite form { grid-column: 1 / -1; }
+.profile-campsite-club { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; }
+.profile-campsite-club :is(.campsite-paid, .campsite-awaiting, .campsite-request-denied) {
+  font-size: .9rem;
+  padding: 3.75px 8.75px;
+  max-width: 100%;
+  white-space: normal;
+}
+.profile-campsite .button { width: 100%; font-size: 1rem; padding-inline: 8px; }
+@media (min-width: 761px) {
+  .profile-campsite-site::before { content: "· "; }
+  .profile-campsite:last-child { padding-bottom: 0; }
+  .profile-campsite {
+    grid-template-columns: minmax(13rem, 1.5fr) auto minmax(0, 1fr) 12rem;
+    align-items: center;
+    column-gap: clamp(16px, 3vw, 40px);
+  }
+  .profile-campsite-club, .profile-campsite form { grid-column: auto; }
+  .profile-campsite-paid { grid-column: 3 / -1; }
+}
+.profile-campsite-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+.profile-campsite-filters a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: var(--ui-radius);
+  text-decoration: none;
+}
+.profile-campsite-filters .button {
+  width: 100%;
+  flex-direction: row;
+  gap: 5px;
+  min-height: 44px;
+  white-space: normal;
+  padding: 6px 2px;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.profile-campsite-filters .button span:last-child { font-weight: 400; }
+.profile-campsite-empty { padding-top: 12px; }
+.profile-campsite-pages { justify-content: center; }
+.profile-campsite-pages .button { padding-inline: 10px; }
+@media (max-width: 760px) {
+  .profile-campsites { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .profile-campsite {
+    border: 1px solid var(--line);
+    border-radius: var(--ui-radius);
+    padding: 12px;
+  }
+  .profile-campsite-site { display: block; font-size: clamp(.875rem, 4.35vw, 1.05rem); font-weight: 400; }
+  .profile-campsite-reservation { display: contents; }
+  .profile-campsite-cost { grid-area: 1 / 2; }
+  .profile-campsite-reservation > :is(.campsite-number, .status, .campsite-cancellation-status) { grid-column: 1 / -1; }
+  .profile-campsite-reservation > .campsite-number { margin-top: -6px; }
+  .profile-campsite .campsite-number { font-size: clamp(.875rem, 4.2vw, 1rem); overflow-wrap: anywhere; }
+  .profile-campsite-reservation .status { justify-self: start; max-width: 100%; white-space: normal; }
+  .profile-campsite-club:not(:has(> *)) { display: none; }
+  /* Keep compact buttons inside full-height 44px tap targets. */
+  .profile-campsite-filters { row-gap: 0; }
+  .profile-campsite-filters .button {
+    min-height: 36.96px;
+    padding: 0 2px;
+    gap: 4px;
+    font-size: .77175rem;
+  }
+}
+@media (min-width: 540px) {
+  .profile-campsite-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 761px) {
+  .profile-campsite-filters { display: flex; flex-wrap: wrap; }
+  .profile-campsite-filters .button { flex-direction: row; gap: 8px; font-size: 1rem; padding-inline: 16px; }
+}
+
+.campsite-recorder, .campsite-personal-note { flex-basis: 100%; overflow-wrap: anywhere; }
+.campsite-details { display: contents; }
+.profile-campsite-club > span .paid-date-full,
+.campsite-details-dialog .paid-date-short,
+.has-reimbursement-details .campsite-no-repayment,
+.has-reimbursement-details .profile-campsite-reservation > :is(.campsite-number, .campsite-repaid),
+.has-reimbursement-details .profile-campsite-club > :is(.campsite-recorder, .campsite-personal-note) { display: none; }
+.campsite-details-trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -4px;
+  margin-left: auto;
+  font-weight: 400;
+  text-underline-offset: .15em;
+}
+.campsite-details-dialog { max-width: 28rem; }
+.campsite-details-dialog .confirmation-modal-content { grid-template-columns: minmax(0, 1fr); gap: 12px; overscroll-behavior: contain; }
+.campsite-details-dialog :is(h3, dl, dd) { margin: 0; }
+.campsite-details-dialog dt { font-weight: 600; }
+.campsite-details-dialog dd + dt { margin-top: 8px; }
+.campsite-fee-guidance a { display: flex; align-items: center; min-height: 44px; text-decoration: underline; }
+@media (max-width: 760px) {
+  .has-reimbursement-details > .profile-campsite-club { margin-top: -4px; column-gap: 6px; }
+}
+.campsite-report-actions { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
+.profile-campsite-club > .campsite-report-actions { flex-basis: 100%; margin-top: 4px; }
+.campsite-report-actions .button { min-height: 44px; white-space: normal; }
+.campsite-receipt-dialog.campsite-retract-dialog .form-actions { grid-template-columns: 1fr; }
+.campsite-receipt-dialog { max-width: 28rem; overflow: hidden; }
+.campsite-receipt-dialog .confirmation-modal-content {
+  max-height: calc(100dvh - 34px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overscroll-behavior: contain;
+}
+.campsite-receipt-dialog h3 { margin: 0 0 6px; }
+.campsite-receipt-dialog .form-field { display: grid; gap: 6px; }
+.campsite-receipt-dialog textarea { height: 3.5rem; min-height: 3.5rem; resize: vertical; }
+.campsite-receipt-dialog :is(select, input[type=date]) { width: 100%; min-height: 44px; text-overflow: ellipsis; }
+#campsite-payments .campsite-receipt-dialog .receipt-effect { margin-top: 8px; font-size: 1rem; }
+.campsite-receipt-dialog .admin-form { gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.campsite-receipt-errors:not(:has(.form-errors)) { display: none; }
+.campsite-receipt-dialog .form-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.campsite-receipt-dialog .form-actions .button { padding-inline: 8px; white-space: normal; }
+@media (max-width: 760px) {
+  .campsite-receipt-dialog .confirmation-modal-content { max-height: calc(100dvh - 18px); }
+}
+@media (max-height: 760px) {
+  .campsite-receipt-dialog .confirmation-modal-content { padding: 14px 16px; }
+  .campsite-receipt-dialog .form-field { gap: 4px; }
+  .campsite-receipt-dialog .admin-form { gap: 8px; }
+  .campsite-receipt-dialog :is(select, input[type=date]) { height: 44px; padding-block: 6px; }
+}
+@media (min-width: 761px) {
+  .campsite-report-actions { grid-column: auto; }
+  .profile-campsite-club > .campsite-report-actions { justify-items: end; margin-top: 0; }
+  .profile-campsite-club .campsite-receipt > .button.secondary {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: .15em;
+  }
+}
+
+.campsite-tasks { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.campsite-tasks h2 { font-size: 1.25rem; margin: 0; }
+.campsite-task, .campsite-task-actions { display: grid; gap: 8px; min-width: 0; }
+.campsite-task { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; overflow-wrap: anywhere; }
+.campsite-task > .status {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+  font-size: .864rem;
+  padding: 3.6px 8.4px;
+}
+.campsite-task h3 { margin: 0; font-size: 1.05rem; }
+#campsite-payments .campsite-task p + p { margin-top: 6px; }
+.campsite-task .button { min-height: 44px; white-space: normal; text-align: center; }
+.campsite-cancel-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .15em; font-weight: 600; }
+.campsite-instructions { flex-basis: 100%; }
+#campsite-payments .campsite-instructions p + p { margin-top: 4px; }
+.campsite-cancellation-status { display: grid; margin-top: 4px; }
+.campsite-cancellation-status a { display: flex; align-items: center; min-height: 44px; }
+@media (min-width: 761px) {
+  .campsite-task { grid-template-columns: minmax(0, 1fr) 15rem; align-items: center; column-gap: 16px; }
+}
+
+.guide-versions { display: flex; gap: 6px; max-width: 24rem; margin: 12px 0 6px; }
+.guide-versions .button { flex: 1; min-height: 44px; padding-inline: 8px; }
+.guide-versions .button[aria-pressed=true] { background: var(--accent); color: white; }
+[data-how-to-target=list]:has(.how-to-step) + .mobile-guide-empty { display: none; }
+.how-tos [data-how-to-target=panel][hidden] { display: none; }
+
+.admin-nav .admin-submenu > summary { width: 100%; justify-content: space-between; padding-inline: 0; font-weight: 600; }
+.admin-nav .admin-submenu > a { margin-left: 12px; width: calc(100% - 12px); }
+.admin-nav .admin-submenu > a:last-child { border-bottom: 0; }
+@media (max-width: 980px) {
+  .admin-nav .admin-submenu > summary { padding-inline: 8px; background: #efefef; }
+  .admin-nav .public-nav-dropdown .admin-submenu > a { margin-top: 6px; width: calc(100% - 12px); }
+}
+
+.how-tos .guide-list-header { align-items: center; gap: 8px; margin-bottom: 12px; }
+.how-tos .guide-list-header h2 { margin-block: 0; }
+.how-tos .guide-list-header p { margin-block: 4px 0; }
+.how-tos .guide-list-header + .report-filters { margin-top: 0; }
+
+.how-tos :is(.how-to-article, #how-to-status) > .panel-header .status.success-status {
+  font-size: .9rem;
+  padding: 3.75px 8.75px;
+}
+.how-tos .form-actions [hidden] { display: none; }
+.how-tos .admin-form .form-actions:has([data-how-to-target="draftButton"]:not([hidden])) {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  align-items: stretch;
+}
+@media (max-width: 480px) {
+  .how-tos .admin-form .form-actions:has([data-how-to-target="draftButton"]:not([hidden])) {
+    grid-template-columns: 1fr 1fr auto;
+    gap: 6px;
+  }
+  #how-to-status ~ .admin-form .form-actions:has([data-how-to-target="draftButton"]:not([hidden])) .button { padding-inline: 5px; white-space: normal; }
+}
+.how-tos .admin-form .how-to-add-step { margin-block: 24px; }
+.how-tos .admin-form [data-how-to-target="panel"] + .form-actions { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 0; }
+.how-tos .report-filters:has(.guide-status-filters) { row-gap: 6px; }
+.guide-status-filters {
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.guide-status-filters label.checkbox-field { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; cursor: pointer; }
+
+.club-main.how-tos [data-controller="guide-title"] { overflow-wrap: anywhere; }
+@media (min-width: 761px) {
+  .club-main.how-tos .how-to-article > h1 { font-size: clamp(2.025rem, 3.75vw, 3.45rem); }
 }

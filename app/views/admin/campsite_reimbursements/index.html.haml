@@ -61,6 +61,7 @@
                           Reimbursed
                           - if (date = campsite.reimbursement_date)
                             %time{datetime: date.iso8601}= reimbursement_history_date(date)
+                          %div.campsite-recorder= "Recorded by #{reimbursement_recorder(campsite)}"
                         - else
                           = ui_badge "Not reimbursed", tone: :danger
   - else

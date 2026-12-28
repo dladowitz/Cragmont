@@ -66,6 +66,9 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       trip = find_link("Trip", exact: true, href: admin_trip_path(site.trip, anchor: "admin-campsite-#{site.id}"))
       information = find(".finance-reservation > section:first-child dl")
       status = information.find(".finance-request-status").native.rect
+      assert_selector ".campsite-recorder dt", text: "Recorded by"
+      assert_selector ".campsite-recorder dd", text: "PayPal (automatic)"
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
       confirmed, added = information.all(".finance-attribution", count: 2)
       assert_equal [ "Confirmed by", "Added to Trip by" ], [ confirmed, added ].map { |row| row.find("dt").text }
       assert_equal [ users(:sam).full_name, users(:alex).full_name ], [ confirmed, added ].map { |row| row.find("dd").text }
@@ -110,15 +113,19 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "the account menu opens Reimbursements on desktop and mobile" do
+  test "My Finances opens Reimbursements on desktop and mobile" do
     log_in_as(users(:sam))
     [ 1440, 360 ].each do |width|
       resize(width)
       visit profile_path
-      find("label.public-nav-toggle").click if width <= 980
+      find("label.public-nav-toggle").click if width <= 760
       find(".account-nav summary").click
       within ".account-nav" do
-        assert_equal [ "Profile", "Reimbursements", "Log out" ], all("a, button").map(&:text)
+        assert_equal [ "Profile", "Log out" ], all("a, button").map(&:text)
+      end
+      find(".my-finances-nav summary").click
+      within ".my-finances-nav" do
+        assert_equal [ "Campsite reservations", "Reimbursements" ], all("a").map(&:text)
         click_link "Reimbursements"
       end
       assert_current_path reimbursements_path
@@ -162,7 +169,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       participant_heading = participants.find("h4")
       assert_equal participant_heading.native.css_value("font-size"), heading.native.css_value("font-size")
       assert_equal participant_heading.native.css_value("color"), heading.native.css_value("color")
-      assert_selector ".payout-destination-value", text: "Venmo · #{destination.identifier}"
+      assert_selector ".payout-destination-value", text: "Venmo · #{destination.display_identifier}"
       reimbursement.assert_text "•••-•••-0123"
       assert_no_text "+14155550123"
       assert_text PaypalPayoutsClient::VENMO_SANDBOX_MESSAGE, count: 1
@@ -285,11 +292,23 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     [ edit_profile_payout_destination_path, edit_admin_user_payout_destination_path(users(:sam)) ].each_with_index do |path, index|
       visit path
       choose "Venmo"
-      fill_in "payout_destination_identifier", with: "test-handle"
+      assert_text "Enter your Venmo handle—for example, @ahonnold."
+      assert_field "payout_destination_identifier", placeholder: "ahonnold"
+      fill_in "payout_destination_identifier", with: "@test-handle"
+      unless index.zero?
+        select "Email address", from: "Venmo recipient type"
+        assert_no_text "Enter your Venmo handle"
+        assert_no_selector ".payout-handle-prefix"
+        assert_field "payout_destination_identifier", with: ""
+        fill_in "payout_destination_identifier", with: "venmo@example.test"
+        select "Handle", from: "Venmo recipient type"
+        assert_field "payout_destination_identifier", with: "test-handle", placeholder: "ahonnold"
+      end
       choose "PayPal"
       assert_field "Handle", placeholder: "ahonnold", with: ""
       if index.zero?
         select "Email address", from: "PayPal recipient type"
+        assert_no_selector ".payout-handle-prefix"
         fill_in "payout_destination_identifier", with: "contact@example.test"
         select "Phone number", from: "PayPal recipient type"
         assert_field "payout_destination_identifier", with: ""
@@ -299,14 +318,14 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       else
         assert_no_selector "select#payout_destination_paypal_recipient_type", visible: :all
       end
-      assert_text "Enter your PayPal handle without the @ symbol (for example, ahonnold)."
+      assert_text "Enter your PayPal handle—for example, @ahonnold."
       assert_no_text "PayPal.Me" unless index.zero?
       assert_selector "label[for=payout_destination_identifier] .required-marker"
       [ 320, 760, 1440 ].each do |width|
         resize(width)
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
       end
-      fill_in "Handle", with: "Climber42"
+      fill_in "Handle", with: "@Climber42"
       choose "Venmo"
       assert_field "payout_destination_identifier", with: "test-handle"
       choose "PayPal"
@@ -321,6 +340,54 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       end
       destination = users(index.zero? ? :alex : :sam).reload.payout_destination
       assert_equal [ "PAYPAL_ME", "Climber42" ], [ destination.recipient_type, destination.identifier ]
+      visit path
+      assert_field "Handle", with: "Climber42", placeholder: "ahonnold"
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "both editors keep a fixed prefix outside pasted handles and enforce provider lengths" do
+    users(:alex).roles = [ roles(:platform_admin) ]
+    log_in_as(users(:alex))
+    resize(320)
+    [ edit_profile_payout_destination_path, edit_admin_user_payout_destination_path(users(:sam)) ].each_with_index do |path, index|
+      visit path
+      check "I confirm this is the correct account.", exact: false if index.zero?
+      %w[Venmo PayPal].each do |wallet|
+        choose wallet
+        max = wallet == "PayPal" ? 20 : 63
+        field = "payout_destination_identifier"
+        [ 320, 1440 ].each do |width|
+          resize(width)
+          assert_selector ".payout-handle-prefix[aria-hidden=true]", exact_text: "@", count: 1
+          assert_field field, placeholder: "ahonnold"
+          fill_in field, with: ""
+          assert_selector "##{field}:placeholder-shown"
+          assert_prefix_alignment
+          page.execute_script(<<~JS)
+            const input = document.getElementById("payout_destination_identifier")
+            input.value = "@ahonnold"
+            input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }))
+          JS
+          assert_field field, with: "ahonnold"
+          assert_equal "ahonnold", find_field(field).evaluate_script("new FormData(this.form).get(this.name)")
+          assert_prefix_alignment
+        end
+        resize(320)
+        [ "invalid!", "a" * (max + 1) ].each do |value|
+          fill_in field, with: value
+          assert_selector "##{field}:invalid"
+          click_button(index.zero? ? "Confirm destination" : "Save reimbursement account")
+          assert_selector "#payout-identifier-error", text: "Enter your #{wallet} handle—for example, @ahonnold."
+          assert_selector "##{field}[aria-invalid=true]:focus"
+          assert_field field, with: value
+          assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+        end
+        fill_in field, with: "a" * max
+        assert_selector "##{field}:valid"
+        assert_no_selector "#payout-identifier-error"
+      end
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
@@ -353,14 +420,14 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     log_in_as(users(:alex))
     visit edit_profile_payout_destination_path
     choose "Venmo"
-    assert_text "Enter your Venmo handle without the @ symbol"
-    fill_in "Venmo handle", with: "@cragmont-test"
+    assert_text "Enter your Venmo handle—for example, @ahonnold."
+    fill_in "Venmo handle", with: "@cragmont!"
     find_field("I confirm this is the correct account.", exact: false).send_keys(:space)
     click_button "Confirm destination"
 
-    assert_selector ".field #payout-identifier-error", text: "Enter your Venmo handle without the @ symbol, like ahonnold."
+    assert_selector ".field #payout-identifier-error", text: /Enter your Venmo handle—for example, @ahonnold/
     assert_no_selector ".payout-destination-panel .form-errors"
-    assert_field "Venmo handle", with: "@cragmont-test"
+    assert_field "Venmo handle", with: "cragmont!"
     assert_checked_field "Venmo"
     assert_checked_field "I confirm this is the correct account.", exact: false
     [ 360, 760, 1440 ].each do |width|
@@ -368,11 +435,13 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
     end
 
-    fill_in "Venmo handle", with: "cragmont-test"
+    fill_in "Venmo handle", with: "@cragmont-test"
     click_button "Confirm destination"
     assert_current_path reimbursements_path
     destination = users(:alex).payout_destination
     assert_equal [ "USER_HANDLE", "cragmont-test" ], [ destination.recipient_type, destination.identifier ]
+    click_link "Edit reimbursement account"
+    assert_field "Venmo handle", with: "cragmont-test", placeholder: "ahonnold"
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
@@ -399,7 +468,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     click_link "Edit reimbursement account"
     choose "PayPal"
     assert_no_text "Your saved Venmo account is unchanged."
-    fill_in "Handle", with: "Replacement42"
+    fill_in "Handle", with: "@Replacement42"
     check "I confirm this is the correct account.", exact: false
     click_button "Confirm destination"
     assert_current_path reimbursements_path
@@ -486,6 +555,25 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
   include PaypalPayoutTestHelper
 
   private
+
+  def assert_prefix_alignment
+    gap, offset, sizes_match = find_field("payout_destination_identifier").evaluate_script(<<~JS)
+      (() => {
+        const box = this.getBoundingClientRect()
+        const style = getComputedStyle(this)
+        const prefix = document.querySelector(".payout-handle-prefix")
+        const rect = prefix.getBoundingClientRect()
+        return [
+          box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) - rect.right,
+          (rect.top + rect.bottom - box.top - box.bottom) / 2,
+          getComputedStyle(prefix).fontSize === style.fontSize
+        ]
+      })()
+    JS
+    assert_in_delta 0, gap, 0.5
+    assert_in_delta 0, offset, 1
+    assert sizes_match
+  end
 
   def resize(width)
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)

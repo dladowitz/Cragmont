@@ -20,6 +20,38 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "both wallets accept pasted and bare handles and save the bare payout recipient" do
+    member = users(:sam)
+    log_in_as(member)
+    %w[venmo paypal].each do |wallet|
+      fields = { wallet: wallet, consent: "1" }
+      patch profile_payout_destination_path, params: { payout_destination: fields.merge(identifier: " @Climber42 ") }
+      assert_redirected_to reimbursements_path
+      destination = member.reload.payout_destination
+      assert_equal "Climber42", destination.identifier
+      assert_no_enqueued_emails do
+        get edit_profile_payout_destination_path
+        assert_select "#payout_destination_identifier[value='Climber42'][placeholder='ahonnold']"
+        patch profile_payout_destination_path, params: { payout_destination: fields.merge(identifier: "Climber42") }
+        assert_redirected_to reimbursements_path
+        assert_equal "Climber42", destination.reload.identifier
+        too_long = "@" + "a" * (wallet == "paypal" ? 21 : 64)
+        [ "@", "@invalid!", too_long ].each do |handle|
+          patch profile_payout_destination_path, params: { payout_destination: fields.merge(identifier: handle) }
+          assert_response :unprocessable_entity
+          assert_select "#payout-identifier-error", text: /handle—for example, @ahonnold/
+          assert_select "#payout_destination_identifier[value=?]", handle.delete_prefix("@")
+          assert_equal "Climber42", destination.reload.identifier
+        end
+      end
+      destination.update_column(:identifier, "@Climber42")
+      get edit_profile_payout_destination_path
+      assert_select "#payout_destination_identifier[value='Climber42'][placeholder='ahonnold']"
+      assert_select ".payout-handle-prefix:not([hidden])", text: "@"
+      assert_equal "Climber42", destination.reload.identifier_for_payout
+    end
+  end
+
   test "only the account owner can manage a confirmed destination and see it on Reimbursements" do
     get profile_url
     assert_redirected_to new_session_url
@@ -40,12 +72,12 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#payout_destination_paypal_recipient_type[required] option", count: 3
     assert_select "#payout_destination_paypal_recipient_type option[selected][value=PAYPAL_ME]"
     assert_select "label .payout-paypal-hint", text: "Handle"
-    assert_select "#payout-identifier-hint .payout-venmo-hint", text: /Enter your Venmo handle without the @ symbol/
-    assert_select "#payout-identifier-hint + input[aria-describedby=payout-identifier-hint]"
+    assert_select "#payout-identifier-hint .payout-venmo-hint", text: "Enter your Venmo handle—for example, @ahonnold."
+    assert_select "#payout-identifier-hint + .payout-identifier-input input[aria-describedby=payout-identifier-hint]"
 
     assert_enqueued_emails 1 do
       patch profile_payout_destination_url, params: {
-        payout_destination: { wallet: "venmo", identifier: " Alex-private ", consent: "1", user_id: users(:sam).id }
+        payout_destination: { wallet: "venmo", identifier: " @Alex-private ", consent: "1", user_id: users(:sam).id }
       }
     end
     assert_redirected_to reimbursements_url
@@ -56,7 +88,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     ciphertext = PayoutDestination.connection.select_value("SELECT identifier FROM payout_destinations WHERE id = #{destination.id}")
     refute_includes ciphertext, "Alex-private"
     follow_redirect!
-    assert_select ".payout-destination-value", text: "Venmo: Alex-private" do
+    assert_select ".payout-destination-value", text: "Venmo: @Alex-private" do
       assert_select "strong", text: "Venmo:"
     end
 
@@ -86,18 +118,23 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
         { venmo_recipient_type: "PHONE", identifier: "valid-handle" },
         { identifier: "wallet@example.test" },
         { identifier: "415-555-0123" },
+        { venmo_recipient_type: "USER_HANDLE", identifier: "@4155550123" },
         { venmo_recipient_type: "USER_HANDLE", identifier: "+14155550123" }
       ].each do |attributes|
         patch profile_payout_destination_url, params: { payout_destination: attributes.merge(wallet: "venmo", consent: "1") }
         assert_response :unprocessable_entity
         assert_select "#payout-identifier-error", text: /handle/
         assert_select "input#payout_destination_identifier[aria-invalid=true]"
+        if attributes[:identifier] == "@4155550123"
+          assert_select "#payout_destination_identifier[value='4155550123']"
+          assert_select "#payout-identifier-error", text: /instead of a phone number, for example, @ahonnold/
+        end
         assert_select "select#payout_destination_venmo_recipient_type", count: 0
         assert_nil participant.reload.payout_destination
       end
     end
 
-    patch profile_payout_destination_url, params: { payout_destination: { wallet: "venmo", identifier: "summit-test", consent: "1" } }
+    patch profile_payout_destination_url, params: { payout_destination: { wallet: "venmo", identifier: "@summit-test", consent: "1" } }
     assert_redirected_to reimbursements_url
     destination = participant.reload.payout_destination
     assert_equal [ "USER_HANDLE", "summit-test" ], [ destination.recipient_type, destination.identifier ]
@@ -125,7 +162,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
         end
       end
       assert_enqueued_emails 1 do
-        patch profile_payout_destination_url, params: { payout_destination: { wallet: "venmo", identifier: "new-handle", consent: "1" } }
+        patch profile_payout_destination_url, params: { payout_destination: { wallet: "venmo", identifier: "@new-handle", consent: "1" } }
       end
       assert_redirected_to reimbursements_url
       assert_equal [ "USER_HANDLE", "new-handle" ], [ destination.reload.recipient_type, destination.identifier ]
@@ -135,10 +172,10 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
   test "queued emails compare the settings at each change without storing plaintext identifiers" do
     log_in_as(users(:alex))
     patch profile_payout_destination_url, params: {
-      payout_destination: { wallet: "venmo", identifier: "Alex-private", consent: "1" }
+      payout_destination: { wallet: "venmo", identifier: "@Alex-private", consent: "1" }
     }
     patch profile_payout_destination_url, params: {
-      payout_destination: { wallet: "paypal", identifier: "NewClimber42", consent: "1" }
+      payout_destination: { wallet: "paypal", identifier: "@NewClimber42", consent: "1" }
     }
     delete profile_payout_destination_url
     queued_arguments = enqueued_jobs.pluck(:args).to_json
@@ -147,8 +184,8 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
 
     deliver_enqueued_emails
     none = "No reimbursement account"
-    venmo = "Venmo: Alex-private (Handle)"
-    paypal = "PayPal: NewClimber42 (PayPal.Me handle)"
+    venmo = "Venmo: @Alex-private (Handle)"
+    paypal = "PayPal: @NewClimber42 (PayPal.Me handle)"
     assert_equal 3, ActionMailer::Base.deliveries.size
     [ [ none, venmo ], [ venmo, paypal ], [ paypal, none ] ].each_with_index do |(before, after), index|
       email = ActionMailer::Base.deliveries[index]
@@ -173,7 +210,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_entity
       assert_select "input[type=text][aria-invalid=true][aria-describedby~=payout-identifier-error][value='new@example.com']"
       assert_select "input[type=checkbox][name='payout_destination[consent]'][checked]"
-      assert_select "#payout-identifier-error", text: "Enter your Venmo handle without the @ symbol, like ahonnold."
+      assert_select "#payout-identifier-error", text: /Enter your Venmo handle—for example, @ahonnold/
       patch profile_payout_destination_url, params: {
         payout_destination: { wallet: "venmo", venmo_recipient_type: "PHONE", identifier: "+44 7700 900123", consent: "1" }
       }
@@ -201,7 +238,7 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
       patch profile_payout_destination_url, params: { payout_destination: { wallet: "other", identifier: "new@example.com", consent: "1" } }
       assert_response :unprocessable_entity
       assert_select "fieldset[aria-invalid=true][aria-describedby=payout-wallet-error] #payout-wallet-error", text: "Choose Venmo or PayPal."
-      assert_select "#payout-identifier-error", count: 0
+      assert_select "#payout-identifier-error:not([hidden])", count: 0
     end
     assert_equal "wallet@example.com", destination.reload.identifier
   end

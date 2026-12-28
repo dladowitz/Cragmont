@@ -1,8 +1,22 @@
 # Reimbursements
 
+## Confirm a campsite reimbursement
+
+**My Finances → Campsite reservations** lists reservations in your name, including reservations without a request. **All** opens first and includes every reservation. **Cancellations** includes every requested and completed cancellation, even if the club paid you. These sites leave both reimbursement tabs.
+
+**Campsites requiring attention** shows the same outstanding tasks on every tab and page. Filters apply only to the list below. Choose **Please cancel this campsite** for instructions without the email link. Cancel on Recreation.gov, then confirm on Cragmont. If Cragmont paid you, return the exact refund by card when it arrives or report that no refund is due. If you were never reimbursed and Recreation.gov kept a fee, you can request the fee after confirming.
+
+After you receive the full reservation fee, choose **Mark as reimbursed**. Select the admin who paid you, the method (Venmo, PayPal or Other), and the date you received it. The date defaults to today in Pacific time. Notes are optional and visible to admins with payment detail access.
+
+Confirming records a **Member-reported** payment in club history and closes any linked, fully reviewed request. Cragmont records you as the reporter, the admin as the reported payer and the reporting time separately from the date of payment. This action sends no money. It blocks another reimbursement through Cragmont.
+
+To withdraw your own report, choose **Mark as not reimbursed** and confirm. Finance can pay the reservation again and any linked request returns to Pending. You can then select **Mark as reimbursed** to submit a fresh report. The club history retains the withdrawn report. Use **Help** for partial payments, a missing action or a correction to an admin or automatic payment. An earlier personal checkmark requires confirmation before it affects club records.
+
+If you already opened a payment provider, recheck the club record before paying there. Cragmont cannot close a payment page already open outside the site. Historic check payments keep their original method.
+
 ## Submit a request
 
-From your account menu, open **Reimbursements → Request reimbursement**. Choose **Campsite registration** for a shared campsite or **Other club expense** for costs such as food, firewood or a club social.
+Open **My Finances → Reimbursements → Request reimbursement**. Choose **Campsite registration** for a shared campsite or **Other club expense** for costs such as food, firewood or a club social.
 
 For a club expense, enter the expense date, amount paid and a description (up to 1,000 characters). You can also name the person or organization you paid. Receipts are optional for club expenses. For a campground marked **Recreation.gov campground**, the campsite number, registration number and at least one confirmation receipt are required.
 
@@ -10,7 +24,7 @@ Both forms accept multiple PDF, JPG, PNG and WebP files in any combination. Each
 
 If the browser cannot read a selected file, download a local copy and make sure it opens. Remove the unreadable selection and choose the copy. If the connection fails during submission, check your history in another tab first. If the request appears there, open it to check the saved receipts. If it is missing, retry from the same form. Cragmont never retries automatically, and retrying the same form cannot create a second request.
 
-You can submit either request before setting up a reimbursement account. Choose **Add reimbursement account** to confirm your Venmo or PayPal destination or **Edit reimbursement account** to change it. Both types of requests appear in the same Pending, Paid, Denied and Withdrawn history.
+You can submit either request before setting up a reimbursement account. On **Profile** or **Reimbursements**, choose **Add reimbursement account** to confirm your Venmo or PayPal destination or **Edit reimbursement account** to change it. Both types of requests appear in the same Pending, Paid, Denied and Withdrawn history.
 
 ## Edit a pending request
 
@@ -59,7 +73,7 @@ Campsite requests become eligible when a campsite reviewer saves all seven confi
 
 Admins can mark **Recreation.gov campground** when creating or editing a campground. The campground details show the saved flag. Campgrounds start unchecked. Only this checkbox determines whether the two numbers and a receipt are required on submission, member edits and campsite review corrections. They are optional at every unchecked campground, including those in Yosemite. Changing the flag leaves saved requests and linked trips intact.
 
-The person listed under **Registered by** can confirm a reimbursement account in **Reimbursements** regardless of club membership. Enter a Venmo handle without the `@` symbol. For PayPal, choose **Handle**, **Email address**, or **Phone number**. A handle is the name from the PayPal.Me link, up to 20 letters and digits. Include the country code for phone numbers outside the US. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
+The person listed under **Registered by** can confirm a reimbursement account in **Reimbursements** regardless of club membership. The Venmo and PayPal handle fields include a fixed `@`. Type just the username or paste the whole handle. Cragmont uses the username alone for storage, payment links and Venmo payouts. For PayPal, choose **Handle**, **Email address**, or **Phone number**. A handle is the name from the PayPal.Me link, up to 20 letters and digits. Include the country code for phone numbers outside the US. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
 
 ### Review a campsite request
 

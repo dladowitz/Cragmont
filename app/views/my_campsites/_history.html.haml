@@ -1,0 +1,45 @@
+= turbo_frame_tag "profile-campsites" do
+  - if local_assigns[:message]
+    = render "shared/flash_messages", messages: { (stale ? :alert : :notice) => message }
+  - if history.counts.fetch("all").zero?
+    %p.muted
+      No campsites are registered in your name yet. See
+      = link_to "Trips and transactions", my_trips_path, data: { turbo_frame: "_top" }
+      for trips you joined.
+  - else
+    - if history.outstanding_sites.any?
+      %section.campsite-tasks{aria: { labelledby: "campsite-tasks-heading" }}
+        %h2#campsite-tasks-heading Campsites requiring attention
+        - history.outstanding_sites.each do |site|
+          = render "my_campsites/task", site: site
+    %nav.profile-campsite-filters{aria: { label: "Filter by campsite status" }}
+      - UserCampsiteHistory::FILTERS.each do |value, label|
+        - selected = history.filter == value
+        = link_to my_campsites_path(campsite_filter: value, anchor: "campsite-payments"),
+          aria: { current: ("true" if selected) }, autofocus: selected && local_assigns[:focus_filter], data: { turbo_action: "replace" } do
+          %span.button{class: ("secondary" unless selected)}
+            %span= label
+            %span= history.counts.fetch(value)
+    %div.visually-hidden{role: "status"}
+      = "#{UserCampsiteHistory::FILTERS.fetch(history.filter)} · #{pluralize(history.counts.fetch(history.filter), "campsite")}"
+    - if history.sites.empty?
+      %p.profile-campsite-empty
+        - if history.filter == "cancellations"
+          No cancellations have been requested.
+        - elsif history.filter == "reimbursed"
+          No campsites have been marked as reimbursed yet.
+        - elsif history.counts.fetch("cancellations").positive?
+          No outstanding reimbursements. See Cancellations for canceled campsites and refund details.
+        - else
+          All your campsites are marked as reimbursed.
+    - else
+      %ul.profile-campsites
+        - history.sites.each do |site|
+          = render "my_campsites/campsite", site: site, mark: history.acknowledgment_for(site), query: history.query, autofocus: site == local_assigns[:focus]
+    - if history.pages > 1
+      %nav.pagination.profile-campsite-pages{aria: { label: "Campsite reservation pages" }}
+        - if history.page > 1
+          = ui_link "Previous", my_campsites_path(**history.query(page: history.page - 1), anchor: "campsite-payments"), variant: :secondary, data: { turbo_action: "replace" }
+        %span.pagination-summary= "#{history.page} of #{history.pages}"
+        - if history.page < history.pages
+          = ui_link "Next", my_campsites_path(**history.query(page: history.page + 1), anchor: "campsite-payments"), variant: :secondary, data: { turbo_action: "replace" }

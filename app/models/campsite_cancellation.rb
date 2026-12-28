@@ -57,6 +57,10 @@ class CampsiteCancellation < ApplicationRecord
     confirmed_at? && reimbursed? && !settled? && !no_refund_reported_at? && !payout_reversed?
   end
 
+  def holder_action_required?(user)
+    holder_id == user.id && holder_available? && !payout_reversed? && !settled? && !no_refund_reported_at?
+  end
+
   def self.estimate_for(paid_cents)
     [ paid_cents - TYPICAL_FEE_CENTS, 0 ].max
   end

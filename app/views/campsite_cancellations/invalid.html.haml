@@ -1,5 +1,7 @@
 = render "shared/public_header"
 %main.public-main
   = ui_panel(class: "campsite-return") do
-    %h1 This link is unavailable
+    %h1.page-title-with-icon
+      = render "shared/campsite_cancellation_icon"
+      %span This link is unavailable
     %p Ask the trip team for a fresh cancellation link.

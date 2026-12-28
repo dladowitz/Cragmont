@@ -41,7 +41,7 @@ class Admin::PaypalMeTest < ActionDispatch::IntegrationTest
           end
         end
       end
-      patch path, params: { payout_destination: { wallet: "paypal", identifier: "A" * 20, consent: "1" } }
+      patch path, params: { payout_destination: { wallet: "paypal", identifier: "@" + "A" * 20, consent: "1" } }
       assert_response :redirect
       assert_equal [ "PAYPAL_ME", "A" * 20 ], [ destination.reload.recipient_type, destination.identifier ]
     end
@@ -51,6 +51,7 @@ class Admin::PaypalMeTest < ActionDispatch::IntegrationTest
     log_in_as(@finance)
     destination = @member.create_payout_destination!(wallet: "paypal", paypal_recipient_type: "PAYPAL_ME",
       identifier: "Sample42", confirmed_at: Time.current)
+    destination.update_column(:identifier, "@Sample42")
     path = paypal_me_admin_reimbursement_request_path(@expense)
     headers = { "X-Reimbursement-Version" => @expense.reload.payment_link_version }
     get path, headers: headers, as: :json

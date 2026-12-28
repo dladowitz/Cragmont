@@ -1,12 +1,20 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["template", "list", "version", "role", "status", "marker", "removal", "removalTitle"]
+  static targets = ["heading", "title", "draftButton", "switch", "panel", "template", "list", "version", "role", "status", "marker", "removal", "removalTitle"]
+
+  updateHeading() {
+    if (!this.hasHeadingTarget) return
+    const title = this.titleTarget.value.trim()
+    this.headingTarget.textContent = title ? `Edit — ${title}` : "Edit article"
+  }
 
   statusTargetConnected(status) {
+    this.updateHeading()
     const published = status.dataset.published === "true"
     this.versionTarget.value = status.dataset.version
     this.markerTarget.hidden = !published
+    for (const button of this.draftButtonTargets) button.hidden = !published
     this.requireRole()
   }
 
@@ -54,11 +62,33 @@ export default class extends Controller {
       })
       this.observer.observe(this.element)
     }
-    this.nextIndex = this.listTarget.childElementCount
+    this.nextIndex = Math.max(...this.listTargets.map(list => list.childElementCount))
+    this.onInvalid = event => {
+      const panel = this.panelTargets.find(panel => panel.contains(event.target))
+      if (panel?.hidden && this.element.querySelector("form.admin-form :invalid") === event.target) {
+        this.selectPanel(this.panelTargets.indexOf(panel))
+      }
+    }
+    this.element.addEventListener("invalid", this.onInvalid, true)
+    this.selectPanel(this.panelTargets.findIndex(panel => !panel.hidden))
+  }
+
+  switchVersion({currentTarget}) {
+    this.selectPanel(this.switchTargets.indexOf(currentTarget))
+  }
+
+  selectPanel(index) {
+    this.panelTargets.forEach((panel, i) => {
+      panel.hidden = i !== index
+      this.switchTargets[i].setAttribute("aria-pressed", String(i === index))
+    })
+    this.activeList = this.listTargets[index]
+    this.activeTemplate = this.templateTargets[index]
     this.refresh()
   }
 
   disconnect() {
+    this.element.removeEventListener("invalid", this.onInvalid, true)
     this.observer?.disconnect()
     this.element.querySelectorAll(".how-to-step").forEach(step => this.releasePreview(step))
   }
@@ -76,7 +106,7 @@ export default class extends Controller {
 
   refresh() {
     this.fitAll()
-    const steps = [...this.listTarget.children]
+    const steps = [...this.activeList.children]
     steps.forEach((step, index) => {
       const label = "Step " + (index + 1)
       step.querySelector("h3").textContent = label
@@ -85,14 +115,14 @@ export default class extends Controller {
       step.querySelectorAll(".how-to-viewer img").forEach(image => image.alt = "Screenshot for " + label)
       step.querySelector('[data-action="how-to#up"]').disabled = index === 0
       step.querySelector('[data-action="how-to#down"]').disabled = index === steps.length - 1
-      step.querySelector('[data-action="how-to#remove"]').disabled = steps.length === 1
+      step.querySelector('[data-action="how-to#remove"]').disabled = steps.length === 1 && this.activeList === this.listTargets[0]
     })
   }
 
   add() {
-    this.listTarget.insertAdjacentHTML("beforeend", this.templateTarget.innerHTML.replaceAll("INDEX", this.nextIndex++))
+    this.activeList.insertAdjacentHTML("beforeend", this.activeTemplate.innerHTML.replaceAll("INDEX", this.nextIndex++))
     this.refresh()
-    this.listTarget.lastElementChild.querySelector("textarea").focus()
+    this.activeList.lastElementChild.querySelector("textarea").focus()
   }
 
   up(event) {
@@ -111,7 +141,7 @@ export default class extends Controller {
 
   remove(event) {
     this.pendingStep = event.currentTarget.closest(".how-to-step")
-    const number = [...this.listTarget.children].indexOf(this.pendingStep) + 1
+    const number = [...this.activeList.children].indexOf(this.pendingStep) + 1
     this.removalTitleTarget.textContent = `Remove step ${number}?`
     this.removalTarget.returnValue = ""
     this.removalTarget.showModal()
@@ -120,14 +150,15 @@ export default class extends Controller {
   finishRemoval() {
     const step = this.pendingStep
     this.pendingStep = null
-    if (this.removalTarget.returnValue !== "remove" || step?.parentElement !== this.listTarget) return
-    if (this.listTarget.childElementCount <= 1) return
+    if (this.removalTarget.returnValue !== "remove" || step?.parentElement !== this.activeList) return
+    if (this.activeList.childElementCount <= 1 && this.activeList === this.listTargets[0]) return
 
     const next = step.nextElementSibling || step.previousElementSibling
     this.releasePreview(step)
     step.remove()
     this.refresh()
-    next.querySelector("textarea").focus()
+    const focus = next?.querySelector("textarea") || this.activeList.parentElement.querySelector('[data-action="how-to#add"]')
+    focus.focus()
   }
 
   paste(event) {

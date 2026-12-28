@@ -1,0 +1,12 @@
+- content_for :title, "Trips and transactions"
+- content_for :body_class, "profile-show-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel(class: "my-trips-panel") do
+    %h1.page-title-with-icon
+      %svg{viewBox: "0 0 24 24", width: 24, height: 24, "aria-hidden" => "true", focusable: "false"}
+        %rect{x: 3, y: 5, width: 18, height: 16, rx: 2}
+        %path{d: "M7 3v4m10-4v4M3 10h18M7 16l3 3 6-6"}
+      %span Trips and transactions
+    = render "shared/user_trip_history", rows: @trip_history_rows, public_table: true
+%p.background-image-caption Castle Valley, UT. Castleton Tower.

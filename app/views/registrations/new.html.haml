@@ -1,11 +1,15 @@
 - content_for :body_class, "registration-new-page"
 = render "shared/public_header"
 .public-mobile-hero.public-mobile-hero-registration
-  %h1.public-mobile-hero-title.public-mobile-hero-title-stacked Create your Cragmont account
+  %h1.public-mobile-hero-title.public-mobile-hero-title-stacked.page-title-with-icon
+    = render "shared/profile_icon"
+    %span Create your Cragmont account
   %span.public-mobile-hero-caption Cathedral Peak, Tuolumne Meadows
 %main.public-main
   = ui_panel do
-    %h1 Create your Cragmont account
+    %h1.page-title-with-icon
+      = render "shared/profile_icon"
+      %span Create your Cragmont account
     = form_with model: @user, url: registration_path, class: "admin-form" do |form|
       - if @user.errors.of_kind?(:email, :taken)
         .form-errors.registration-existing-account-alert
@@ -28,7 +32,7 @@
           = form.email_field :email, required: true
         .field
           = form.label :phone
-          = form.telephone_field :phone
+          = render "shared/profile_phone", form: form
         .field
           = required_label form, :password
           .password-visibility-field{"aria-label" => "Show password", "data-controller" => "password-visibility"}

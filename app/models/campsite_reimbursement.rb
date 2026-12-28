@@ -10,6 +10,7 @@ class CampsiteReimbursement < ApplicationRecord
   end
 
   def current_attempt
-    attempts.first
+    # Joined eager loads can apply the parent list order to the attempt rows.
+    attempts.loaded? ? attempts.max_by(&:id) : attempts.first
   end
 end

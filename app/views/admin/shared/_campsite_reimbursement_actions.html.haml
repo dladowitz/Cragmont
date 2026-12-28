@@ -4,14 +4,14 @@
 - trip_panel = local_assigns.fetch(:trip_panel, false)
 - if attempt
   - status_label = attempt.status_label
-  - if attempt.succeeded?
+  - if attempt.succeeded? && !attempt.member_reported?
     - status_label += attempt.automated? ? " - Via Site" : " - Manually Sent"
   %div
     - if can_reimburse
       = render "admin/shared/campsite_reimbursement_details", campsite: campsite, trigger_label: status_label, can_reimburse: can_reimburse
     - else
       = status_label
-    - if !attempt.automated?
+    - if !attempt.automated? && !attempt.retracted?
       %span.muted= "· #{attempt.method_label}"
     - elsif trip_panel && attempt.masked_destination && can_reimburse
       %span.muted= "· #{attempt.method_label} · #{attempt.masked_destination}"

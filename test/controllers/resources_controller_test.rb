@@ -104,13 +104,13 @@ class ResourcesControllerTest < ActionDispatch::IntegrationTest
     assert_not ActiveStorage::Blob.exists?(blob.id)
   end
 
-  test "navigation has a Resources dropdown between Trips and Club" do
+  test "navigation has a Resources dropdown between All trips and Club" do
     get resource_category_path("training")
-    assert_select "nav.public-nav > details", count: 3
-    assert_select "nav.public-nav > details:nth-child(2) summary", "Resources"
-    assert_select "nav.public-nav > details:nth-child(2) a" do |links|
-      assert_equal [ "Training", "Vendors", "News", "Upcoming Events", "How-To Articles" ], links.map(&:text)
-      assert_equal %w[training vendors news upcoming-events].map { |slug| "/resources/#{slug}" } + [ how_tos_path ], links.map { |link| link["href"] }
+    assert_select "nav.public-nav > details", count: 4
+    assert_select "nav.public-nav > details:nth-of-type(2) summary", "Resources"
+    assert_select "nav.public-nav > details:nth-of-type(2) a" do |links|
+      assert_equal [ "Training", "Vendors", "News", "Upcoming Events" ], links.map(&:text)
+      assert_equal %w[training vendors news upcoming-events].map { |slug| resource_category_path(slug) }, links.map { |link| link["href"] }
     end
   end
 

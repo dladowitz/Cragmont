@@ -9,6 +9,11 @@ module Admin::NavigationHelper
   end
 
   def admin_section?(path)
+    if controller_name == "how_tos"
+      public_article = @how_to ? @how_to.public_guide? : @public_guides
+      return path == (public_article ? admin_how_tos_path(section: "public") : admin_how_tos_path)
+    end
+
     # The bookmarked cancellation URL is nested under Campsite Reimbursements.
     return path == admin_campsite_cancellations_path if controller_name == "campsite_cancellations"
 
@@ -41,7 +46,8 @@ module Admin::NavigationHelper
     backend["Sensitive Admins"] = admin_sensitive_admins_path if policy(:sensitive_admin).index?
     backend["Deleted Users"] = admin_deleted_users_path if policy(User).manage_deleted?
     backend["Permissions"] = admin_permissions_path if policy(:permission).index?
-    support = current_user.general_admin_access? ? { "Help" => admin_help_requests_path, "How-To" => admin_how_tos_path } : {}
+    support = current_user.general_admin_access? ? { "Help" => admin_help_requests_path, "How-Tos" => { "Public Articles" => admin_how_tos_path(section: "public"),
+      "Admin Articles" => admin_how_tos_path } } : {}
     { "Trips" => admin_trip_links, "Club" => admin_club_links, "Finances" => admin_finance_links, "Support" => support, "Backend" => backend }.reject { |_, links| links.empty? }
   end
 

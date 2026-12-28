@@ -16,8 +16,8 @@ class Admin::ReimbursementRequestsController < Admin::BaseController
     @total_requests = requests.count
     @total_pages = [ @total_requests.fdiv(PER_PAGE).ceil, 1 ].max
     @current_page = params[:page].to_s.to_i.clamp(1, @total_pages)
-    @requests = requests.includes(:campground, :user, campsite_reimbursement: :attempts,
-      campsite: [ :trip, { campsite_reimbursement: :attempts } ])
+    @requests = requests.includes(:campground, :user, campsite_reimbursement: { attempts: :initiated_by },
+      campsite: [ :trip, :registration_reimbursement_recorded_by, { campsite_reimbursement: { attempts: :initiated_by } } ])
       .order(created_at: :desc, id: :desc)
       .offset((@current_page - 1) * PER_PAGE).limit(PER_PAGE)
   end
@@ -41,7 +41,7 @@ class Admin::ReimbursementRequestsController < Admin::BaseController
     no_store
     return head :conflict unless request.headers["X-Reimbursement-Version"] == submission.payment_link_version
 
-    render json: { recipient: submission.user.payout_destination.identifier, amount: helpers.reimbursement_decimal_amount(submission) }
+    render json: { recipient: submission.user.payout_destination.identifier_for_payout, amount: helpers.reimbursement_decimal_amount(submission) }
   end
 
   def deny

@@ -2,39 +2,54 @@
   .public-brand
     = ui_brand
     - if current_user&.admin_access?
-      = link_to "Admin", admin_root_path, class: "public-admin-link"
+      = link_to "Admin", admin_root_path, class: "public-brand-link public-admin-link"
+    - unless current_page?(root_path)
+      = link_to "Home", root_path, class: "public-brand-link public-nav-home"
   .public-nav-shell{data: {controller: "navigation", action: "click@window->navigation#closeOutside keydown.esc@window->navigation#closeOnEscape"}}
     %input#public-nav-toggle.public-nav-checkbox{type: "checkbox", aria: {label: "Toggle navigation menu"}, data: {navigation_target: "toggle"}}
     %label.public-nav-toggle{for: "public-nav-toggle"}
       %span.public-nav-toggle-text Menu
       %span.public-nav-toggle-icon{aria: {hidden: "true"}}
-    %nav.public-nav{aria: {label: "Primary"}}
-      %details.public-nav-group{name: "primary-navigation", data: {navigation_target: "group"}}
-        %summary Trips
+    %nav.public-nav{aria: {label: "Primary"}, data: {navigation_target: ("personalMenu" if user_signed_in?)}}
+      %details.public-nav-group{name: "primary-navigation", data: {navigation_target: "group", mobile_order: 3}}
+        %summary All trips
         .public-nav-dropdown
-          = link_to "Trips", trips_path
+          = link_to "Upcoming trips", trips_path
           = link_to "Past Trips", past_trips_path
           = link_to "Trip Reports", trip_reports_path
-      %details.public-nav-group{name: "primary-navigation", data: {navigation_target: "group"}}
+      %details.public-nav-group{name: "primary-navigation", data: {navigation_target: "group", mobile_order: 5}}
         %summary Resources
         .public-nav-dropdown
           - Resource::CATEGORIES.each do |slug, name|
             = link_to name, resource_category_path(slug)
-          = link_to "How-To Articles", how_tos_path
-      %details.public-nav-group{name: "primary-navigation", data: {navigation_target: "group"}}
+      %details.public-nav-group{name: "primary-navigation", data: {navigation_target: "group", mobile_order: 4}}
         %summary Club
         .public-nav-dropdown
           = link_to "Membership", membership_path
           = link_to "History", history_path
           = link_to "About", about_path
           = link_to "Join the List", join_the_list_path
+      %details.public-nav-group{name: "primary-navigation", data: {navigation_target: "group", mobile_order: 6}}
+        %summary Help
+        .public-nav-dropdown
+          = link_to "How-To Articles", how_tos_path
           = link_to "Get Help", new_help_request_path
       - if user_signed_in?
-        %details.public-nav-group.account-nav{name: "primary-navigation", data: {navigation_target: "group"}}
+        %details.public-nav-group.my-trips-nav{name: "primary-navigation", data: {navigation_target: "group", mobile_order: 1}}
+          %summary{data: {mobile_label: "My Trips"}} My trips
+          .public-nav-dropdown
+            = link_to "Trips and transactions", my_trips_path, aria: { current: ("page" if current_page?(my_trips_path)) }
+            - if current_user.coordinated_trips.exists?
+              = link_to "Coordinated trips", coordinated_my_trips_path, aria: { current: ("page" if current_page?(coordinated_my_trips_path)) }
+        %details.public-nav-group.my-finances-nav{name: "primary-navigation", data: {navigation_target: "group", mobile_order: 2}}
+          %summary My Finances
+          .public-nav-dropdown
+            = link_to "Campsite reservations", my_campsites_path
+            = link_to "Reimbursements", reimbursements_path
+        %details.public-nav-group.account-nav{name: "primary-navigation", data: {navigation_target: "group", mobile_order: 7}}
           %summary= current_user.full_name
           .public-nav-dropdown
             = link_to "Profile", profile_path
-            = link_to "Reimbursements", reimbursements_path
             = button_to "Log out", session_path, method: :delete, class: "nav-button"
       - else
         = link_to "Log in", new_session_path, class: "nav-auth nav-auth-login"

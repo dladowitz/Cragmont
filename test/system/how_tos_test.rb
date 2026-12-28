@@ -7,7 +7,8 @@ class HowTosTest < ApplicationSystemTestCase
     log_in_as users(:alex)
     visit admin_trips_path
     find(".admin-nav summary", text: "Support").click
-    click_link "How-To"
+    find(".admin-submenu summary").click
+    click_link "Admin Articles"
     assert_field "Search articles and drafts"
     check_widths
     click_link "New admin article"
@@ -31,6 +32,8 @@ class HowTosTest < ApplicationSystemTestCase
     attach_file "Screenshot", Rails.root.join("test/fixtures/files/how_tos/no.png")
     assert_equal "no.png", find_field("Screenshot").evaluate_script("this.files[0].name")
     assert_selector ".how-to-step img"
+    assert_equal [ "24px", "24px" ], find_button("Add step").evaluate_script("[getComputedStyle(this).marginTop, getComputedStyle(this).marginBottom]")
+    assert_equal "1px", all(".admin-form .form-actions", count: 2).last.evaluate_script("getComputedStyle(this).borderTopWidth")
     click_button "Add step"
     within(".how-to-step:last-child") do
       fill_in "Instructions", with: "Check access"
@@ -55,24 +58,22 @@ class HowTosTest < ApplicationSystemTestCase
     end
     all(:button, "Save article", count: 2).last.click
     assert_button "Publish"
-    assert_selector ".admin-nav a[aria-current=location]", text: "How-To", visible: :all
+    assert_selector ".admin-nav a[aria-current=location]", text: "Admin Articles", visible: :all
     check_read_only_roles
     assert_selector ".how-to-step img", count: 2
     assert_equal "Check access", first(".how-to-step p").text
     check_widths
     click_button "Publish"
-    assert_button "Set to draft"
+    assert_selector ".how-to-article .status", text: "PUBLISHED"
+    assert_no_button "Set to draft"
+    assert_type ".how-to-article .status", "14.4px", "600"
     check_read_only_roles
     [ 360, 760, 1440 ].each do |width|
       set_width(width)
       title = find(".how-to-article h2").native.rect
       edit = find_link("Edit", exact: true).native.rect
-      draft = find_button("Set to draft").native.rect
       permissions = find("h3", text: "Permissions needed").native.rect
       assert_in_delta 8, edit.y - title.y - title.height, 1
-      assert_in_delta edit.y, draft.y, 1
-      duplicate = find_button("Duplicate").native.rect
-      assert_in_delta draft.y, duplicate.y, 1 if width > 360
       back = find_link("Back to all articles", href: admin_how_tos_path).native.rect
       assert_in_delta 24, permissions.y - back.y - back.height, 1
     end
@@ -145,7 +146,7 @@ class HowTosTest < ApplicationSystemTestCase
     end
   end
 
-  test "duplicate opens a new draft in the editor" do
+  test "draft preview has no duplicate or set to draft action" do
     log_in_as users(:alex)
     original = HowTo.new
     original.save_content!(title: "Camp setup", permissions: [], version: 0, steps: [ { text: "Pitch tent" } ])
@@ -154,12 +155,9 @@ class HowTosTest < ApplicationSystemTestCase
     assert_current_path admin_how_tos_path
     click_link "Camp setup"
     set_width(360)
-    click_button "Duplicate"
-    assert_field "Article title", with: "Copy of Camp setup"
-    assert_field "Instructions", with: "Pitch tent"
-    assert_current_path edit_admin_how_to_path(HowTo.last)
-    assert_selector "#how-to-status .status", text: "DRAFT"
-    assert_button "Publish"
+    assert_link "Download PDF"
+    assert_no_button "Duplicate"
+    assert_no_button "Set to draft"
   end
 
   test "How-To stays active in the shared admin menu" do
@@ -167,12 +165,12 @@ class HowTosTest < ApplicationSystemTestCase
     visit admin_how_tos_path
     [ 1440, 1221, 1151, 1024, 981, 980, 760, 360 ].each do |width|
       set_width(width)
-      assert_selector ".admin-brand .admin-mode-label", text: "Admin"
+      assert_selector ".admin-brand .admin-mode-label", exact_text: "Admin dashboard"
       mobile = width <= 980
       find(".admin-nav-toggle").click if mobile
-      assert_selector ".admin-nav a[aria-current=page]", text: "How-To", visible: :all
+      assert_selector ".admin-nav a[aria-current=page]", text: "Admin Articles", visible: :all
       assert_selector ".admin-nav summary", text: "Club"
-      assert_link "Public View"
+      assert_link "Home"
       assert_button "Log out"
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Overflow at #{width}"
       unless mobile
@@ -242,16 +240,32 @@ class HowTosTest < ApplicationSystemTestCase
     article = HowTo.new
     article.save_content!(title: "Original", permissions: [ "Trip admin" ], version: 0, steps: [ { text: "First" } ])
     visit edit_admin_how_to_path(article)
+    assert_selector "#how-to-status h2", text: "Edit — Original"
+    fill_in "Article title", with: ""
+    assert_selector "#how-to-status h2", exact_text: "Edit article"
     fill_in "Article title", with: "Unsaved"
+    assert_selector "#how-to-status h2", text: "Edit — Unsaved"
     attach_file "Screenshot", Rails.root.join("test/fixtures/files/how_tos/no.png")
     click_button "Publish"
-    assert_button "Set to draft"
+    assert_button "Set to draft", count: 2
     assert_current_path edit_admin_how_to_path(article)
+    assert_selector "#how-to-status h2", text: "Edit — Unsaved"
+    assert_type "#how-to-status .status", "14.4px", "600"
+    [ 320, 390, 760, 1440 ].each do |width|
+      set_width(width)
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Overflow at #{width}"
+      all(".admin-form .form-actions", count: 2).each do |row|
+        controls = row.all("button, input[type=submit], a")
+        assert_equal [ "Save article", "Set to draft", "Cancel" ], controls.map { |el| el.text.presence || el.value }
+        assert controls.all? { |el| el.evaluate_script("this.scrollWidth <= this.clientWidth && this.offsetHeight >= 44") }
+        assert_equal 1, controls.map { |el| el.native.rect.y }.uniq.size, "Wrapped actions at #{width}"
+      end
+    end
     assert_equal "Original", article.reload.content["title"]
     assert_empty article.images
     assert_field "Article title", with: "Unsaved"
     assert_selector ".how-to-step img"
-    click_button "Set to draft"
+    first(:button, "Set to draft").click
     assert_button "Publish"
     assert_not article.reload.published?
     assert_equal "Unsaved", article.content["title"]
@@ -265,7 +279,7 @@ class HowTosTest < ApplicationSystemTestCase
     click_link "Edit", exact: true
     assert_field "Article title"
     click_button "Publish"
-    assert_button "Set to draft"
+    assert_button "Set to draft", count: 2
     fill_in "Article title", with: "Immediately visible"
     all(:button, "Save article", count: 2).first.click
     assert_current_path admin_how_to_path(article)
@@ -294,7 +308,7 @@ class HowTosTest < ApplicationSystemTestCase
       assert_selector ".how-to-screenshot[aria-label='Enlarge screenshot for Step 2']"
       click_button "Move step up"
     end
-    click_button "Set to draft"
+    first(:button, "Set to draft").click
     assert_selector "#how-to-status-error", text: "Add a title and instructions"
     assert_equal before, article.reload.attributes
     assert_empty article.images
@@ -302,7 +316,7 @@ class HowTosTest < ApplicationSystemTestCase
     assert_unchecked_field "Trip admin"
     assert_selector ".how-to-screenshot img"
     all("textarea[name$='[text]']").first.set("New first")
-    click_button "Set to draft"
+    first(:button, "Set to draft").click
     assert_button "Publish"
     assert_not article.reload.published?
     assert_empty article.content["permissions"]
@@ -328,8 +342,9 @@ class HowTosTest < ApplicationSystemTestCase
     assert_checked_field "Finance admin", disabled: true
     click_button "Publish"
     assert_current_path admin_how_to_path(article)
-    click_button "Set to draft"
-    assert_current_path preview_admin_how_to_path(article)
+    click_link "Edit", exact: true
+    first(:button, "Set to draft").click
+    assert_button "Publish"
     assert_not article.reload.published?
     assert_equal [ "Finance admin" ], article.content["permissions"]
   end
@@ -379,7 +394,8 @@ class HowTosTest < ApplicationSystemTestCase
     assert_button "Publish"
     check_screenshot_modal
     click_button "Publish"
-    assert_button "Set to draft"
+    assert_selector ".how-to-article .status", text: "PUBLISHED"
+    assert_no_button "Set to draft"
     set_width(1440)
     check_screenshot_modal
     click_link "Edit", exact: true
@@ -452,7 +468,7 @@ class HowTosTest < ApplicationSystemTestCase
           file_styles = page.evaluate_script(<<~JS)
             Array.from(document.querySelectorAll(".how-to-step input[type=file]")).map(input => {
               const file = getComputedStyle(input, "::file-selector-button")
-              const secondary = getComputedStyle(document.querySelector(".admin-form .button.secondary"))
+              const secondary = getComputedStyle(document.querySelector(".admin-form .how-to-add-step"))
               const keys = ["fontSize", "fontWeight", "padding", "borderRadius", "borderColor", "color", "minHeight"]
               return [input.required, input.offsetHeight, keys.filter(key => file[key] !== secondary[key]).map(key => [key, file[key], secondary[key]])]
             })
@@ -464,14 +480,14 @@ class HowTosTest < ApplicationSystemTestCase
           back = find_link("Back to all articles", href: admin_how_tos_path).native.rect
           row = find(".how-to-article > .actions").native.rect
           edit = find_link("Edit", exact: true).native.rect
-          duplicate = find_button("Duplicate").native.rect
+          download = find_link("Download PDF").native.rect
           assert_in_delta row.x, edit.x, 1
           assert_in_delta row.x + row.width, back.x + back.width, 1
           if width == 1440
             assert_in_delta edit.y, back.y, 1
-            assert_operator back.x, :>, duplicate.x + duplicate.width + 10
+            assert_operator back.x, :>, download.x + download.width + 10
           else
-            assert back.y >= duplicate.y + duplicate.height || back.x >= duplicate.x + duplicate.width
+            assert back.y >= download.y + download.height || back.x >= download.x + download.width
           end
           assert_selector "#how-to-permissions + p #how-to-permissions-help", text: help
           assert_selector ".how-to-role-options[aria-describedby='how-to-permissions-help']"
@@ -479,7 +495,7 @@ class HowTosTest < ApplicationSystemTestCase
           assert_type ".how-to-copy strong", "16px", "700"
         end
         actions = page.evaluate_script(<<~JS)
-          Array.from(document.querySelectorAll("main.how-tos .button")).filter(el => el.offsetHeight).map(el => {
+          Array.from(document.querySelectorAll("main.how-tos .button")).filter(el => el.offsetHeight && !(innerWidth <= 480 && el.closest(".form-actions"))).map(el => {
             const style = getComputedStyle(el)
             return [style.fontSize, style.fontWeight, el.offsetHeight, style.padding, el.scrollWidth <= el.clientWidth]
           })
@@ -625,7 +641,12 @@ class HowTosTest < ApplicationSystemTestCase
       set_width(width)
       assert_selector "h1", visible: :all, count: 1
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "#{current_path} overflow at #{width}"
-      find(".admin-brand a").execute_script("this.focus()")
+      assert_selector ".admin-nav-shell > .admin-public-link" if width <= 980
+      find(".admin-brand .site-name").execute_script("this.focus()")
+      if width <= 980
+        page.driver.browser.action.send_keys(:tab).perform
+        assert_selector ".admin-public-link:focus"
+      end
       page.driver.browser.action.send_keys(:tab).perform
       assert_selector ".admin-nav-shell :focus", visible: :all
     end

@@ -56,6 +56,10 @@
                   %small Awaiting campsite review
                 - elsif (attempt = (submission.campsite || submission).reimbursement_attempt)&.active?
                   %small= attempt.status_label
+                - elsif attempt&.member_reported? && attempt.succeeded?
+                  %small Member-reported
+                - if submission.paid? && submission.campsite_registration?
+                  %small.campsite-recorder= "Recorded by #{reimbursement_recorder(submission.campsite || submission)}"
               = ui_actions(tag: :td, kind: :table, role: "cell", class: "confirmation-actions") do
                 .confirmation-stack
                   - payable = policy(submission).payable?

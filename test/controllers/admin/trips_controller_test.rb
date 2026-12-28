@@ -6,6 +6,17 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     log_in_as(users(:alex))
   end
 
+  test "registration numbers and participant contacts stay plain text on the admin trip page" do
+    site = campsites(:yosemite_a)
+    site.update!(registration_number: "415-555-0123")
+    create_campsite_signup!(campsite: site, user: users(:sam))
+    get admin_trip_path(site.trip)
+    assert_select "head meta[name='format-detection'][content='telephone=no']", count: 1
+    assert_select ".campsite-registration", text: /415-555-0123/
+    assert_select ".participant-info-modal dd", users(:sam).phone
+    assert_select "a[href^='tel:']", count: 0
+  end
+
   test "can view trips index" do
     create_campsite_signup!(campsite: campsites(:yosemite_a), user: users(:sam))
     warning_trip = create_day_trip!(name: "Nearly Full Crag", participant_capacity: 4)
@@ -23,7 +34,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "body.admin-body[data-controller~='table-scroll']"
     assert_select "table.admin-trips-table"
     assert_select "h1.visually-hidden"
-    assert_select ".admin-public-link", "Public View"
+    assert_select ".admin-public-link", "Home"
     assert_select ".admin-nav > a", text: "Trips", count: 0
     assert_select ".admin-nav > details:first-child" do
       assert_select "summary", text: "Trips"
@@ -40,7 +51,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", admin_users_path, text: "Users"
     end
     assert_select ".admin-nav a[href='#{admin_content_path}']", text: "Page Copy"
-    assert_select ".admin-nav a", text: "Public View", count: 1
+    assert_select ".admin-nav a", text: "Home", count: 1
     assert_select ".admin-brand .site-name", text: /Cragmont/
     assert_select "#admin-nav-toggle[aria-label='Toggle admin navigation menu']"
     assert_select ".admin-nav form[action='#{session_path}'][method='post']" do
@@ -246,7 +257,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
       assert_select ".campsite-reimbursement-line", text: /Reimbursed:\s*Jun 16, 2026/
       assert_select "button.reimbursement-status-link", text: "Jun 16, 2026"
       assert_select "dialog.campsite-registration-reimbursement-modal", text: /Venmo confirmation 123/
-      assert_select "dialog.campsite-registration-reimbursement-modal", text: /Recorded By\s*Alex Rivera/
+      assert_select "dialog.campsite-registration-reimbursement-modal", text: /Recorded by\s*Alex Rivera/
       assert_select "dialog.campsite-registration-reimbursement-modal", text: /Reimbursed By\s*Sam Lee/
     end
 
@@ -365,7 +376,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1.visually-hidden"
-    assert_select ".admin-public-link", "Public View"
+    assert_select ".admin-public-link", "Home"
     assert_select ".trip-summary-header", text: /Yosemite Valley Spring/
     assert_select ".trip-summary-header .actions", count: 0
     assert_select ".trip-admin-title-line", text: /Yosemite Valley Spring/

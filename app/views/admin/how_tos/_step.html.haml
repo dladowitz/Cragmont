@@ -1,5 +1,5 @@
-= fields_for "how_to[steps][#{index}]", nil do |fields|
-  %section.how-to-step{data: { action: "paste->how-to#paste" }}
+= fields_for "how_to[#{group}][#{index}]", nil do |fields|
+  %section.how-to-step{class: ("how-to-mobile-step" if group == "mobile_steps"), data: { action: "paste->how-to#paste" }}
     %h3 Step #{index.to_i + 1}
     .field
       = required_label fields, :text, "Instructions"

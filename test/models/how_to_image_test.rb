@@ -7,9 +7,12 @@ class HowToImageTest < ActiveSupport::TestCase
     @article = HowTo.new
     bytes = file_fixture("how_tos/site.png").binread
     @article.save_content!(title: "Example", permissions: [ "Site Admin" ], version: 0,
-      steps: [ { text: "First", upload: StringIO.new(bytes) } ])
+      steps: [ { text: "First" } ])
     @article.publish!(version: @article.lock_version)
-    @image = @article.images.sole
+    # Legacy database screenshots still need to support the backfill.
+    @image = @article.images.create!(png: bytes)
+    @article.save_content!(title: "Example", permissions: [ "Site Admin" ], version: @article.lock_version,
+      steps: [ { text: "First", image_id: @image.id } ])
     @png = @image.png
   end
 

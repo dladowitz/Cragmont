@@ -23,6 +23,21 @@ class Campsite < ApplicationRecord
   REIMBURSEMENT_METHODS = CampsiteReimbursementAttempt::METHODS
 
   scope :at_recreation_gov_campgrounds, -> { joins(:campground).where(campgrounds: { recreation_gov: true }) }
+  # Mirror reimbursement_completed_at for filtering before pagination. A returned
+  # or failed latest attempt supersedes any older manual reimbursement date.
+  scope :registration_reimbursed, -> {
+    where(<<~SQL.squish)
+      COALESCE((
+        SELECT attempts.status = 'succeeded' AND attempts.completed_at IS NOT NULL
+        FROM campsite_reimbursements AS reimbursements
+        JOIN campsite_reimbursement_attempts AS attempts
+          ON attempts.campsite_reimbursement_id = reimbursements.id
+        WHERE reimbursements.campsite_id = campsites.id
+        ORDER BY attempts.id DESC
+        LIMIT 1
+      ), campsites.registration_reimbursed_at IS NOT NULL)
+    SQL
+  }
 
   normalizes :campsite_url, with: ->(value) { value.strip.presence }
 
@@ -97,6 +112,24 @@ class Campsite < ApplicationRecord
       reimbursement_request&.cache_key_with_version, reimbursement_attempt&.cache_key_with_version ].to_json)
   end
 
+  # A holder may confirm only the full, reviewed amount for their own reservation.
+  def member_reimbursement_version
+    return unless member_report_matches_reservation? && !reimbursement_attempt&.succeeded?
+
+    manual_reimbursement_version
+  end
+
+  def member_correction_version
+    attempt = reimbursement_attempt
+    return unless attempt&.member_reported? && attempt.succeeded? && attempt.completed_at?
+    return unless attempt.initiated_by_id == registered_by_id && attempt.amount_cents == registration_fee_cents
+    return unless member_report_matches_reservation?
+    return if reimbursement_request && !(reimbursement_request.paid? && reimbursement_request.confirmed?)
+
+    Digest::SHA256.hexdigest([ cache_key_with_version, registered_by_id, registration_fee_cents,
+      reimbursement_request&.cache_key_with_version, attempt.cache_key_with_version, attempt.status ].to_json)
+  end
+
   def payment_link_version
     version = manual_reimbursement_version
     return unless version && registered_by && !registered_by.deleted_at?
@@ -105,7 +138,7 @@ class Campsite < ApplicationRecord
 
     destination = registered_by.payout_destination
     return unless destination&.confirmed_at && destination.recipient_type_supported?
-    return if destination.paypal_me? && !PayoutDestination::PAYPAL_ME_HANDLE.match?(destination.identifier)
+    return if destination.paypal_me? && !PayoutDestination::PAYPAL_ME_HANDLE.match?(destination.identifier_for_payout)
 
     Digest::SHA256.hexdigest([ version, destination.cache_key_with_version, campground.cache_key_with_version ].to_json)
   end
@@ -272,6 +305,16 @@ class Campsite < ApplicationRecord
   end
 
   private
+
+  def member_report_matches_reservation?
+    return false unless registered_by_id && registration_fee_cents.to_i.positive?
+    return false if cancellation_requested? || trip.deleted? || !trip.camping?
+    return false if reimbursement_attempt && reimbursement_attempt.recipient_id != registered_by_id
+    return true unless reimbursement_request
+
+    reimbursement_request.campsite_registration? && reimbursement_request.user_id == registered_by_id &&
+      reimbursement_request.registration_fee_cents == registration_fee_cents
+  end
 
   def preserve_canceled_reservation
     fields = %w[trip_id campground_id registered_by_id registration_fee_cents registration_number site_number

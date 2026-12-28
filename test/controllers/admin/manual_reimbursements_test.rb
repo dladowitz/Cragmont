@@ -14,6 +14,31 @@ class Admin::ManualReimbursementsTest < ActionDispatch::IntegrationTest
     log_in_as(@admin)
   end
 
+  test "both recording routes reject new checks while historical checks retain their label" do
+    site = campsites(:yosemite_a)
+    site.update!(registered_by: @member, registration_fee_cents: 5000)
+    assert_no_difference "CampsiteReimbursementAttempt.count" do
+      version = open_form(@expense)
+      assert_select "select option[value=check]", count: 0
+      assert_select "select option[value=other]", "Other"
+      record(@expense, version, registration_reimbursement_method: "check")
+      assert_response :unprocessable_entity
+      get admin_campsite_reimbursements_path
+      assert_select "#campsite-reimbursement-#{site.id} option[value=check]", count: 0
+      assert_select "#campsite-reimbursement-#{site.id} option[value=other]", "Other"
+      patch record_registration_reimbursement_admin_trip_campsite_path(site.trip, site), params: {
+        manual_version: site.manual_reimbursement_version, campsite: { registration_reimbursed_by_id: @payer.id,
+          registration_reimbursement_method: "check", registration_reimbursed_at: "2026-01-02" }
+      }
+      assert_match(/how it was paid/, flash[:alert])
+    end
+    attempt = site.create_campsite_reimbursement!.attempts.create!(source: "manual", method: "check", status: "succeeded",
+      completed_at: 1.day.ago, manual_sender: @payer, recipient: @member, amount_cents: 5000, trip_name: "Trip", site_label: "A")
+    assert_equal "Check", attempt.method_label
+    get registration_reimbursement_history_admin_trip_campsite_path(site.trip, site), headers: { "Turbo-Frame" => "history" }
+    assert_select "dd", "Check - Manually Sent"
+  end
+
   test "finance records a payment already made without a receipt, payout account, confirmations or payout jobs" do
     assert_nil @member.payout_destination
     assert_empty @expense.field_confirmations
@@ -41,7 +66,7 @@ class Admin::ManualReimbursementsTest < ActionDispatch::IntegrationTest
       assert_redirected_to admin_reimbursement_requests_path(status: "paid")
       assert @expense.reload.paid?
       attempt = @expense.reimbursement_attempt
-      assert_equal [ "manual", "succeeded", 3540, @member, @admin, @payer, "check" ],
+      assert_equal [ "manual", "succeeded", 3540, @member, @admin, @payer, "other" ],
         [ attempt.source, attempt.status, attempt.amount_cents, attempt.recipient, attempt.initiated_by, attempt.manual_sender, attempt.method ]
       assert_equal [ @payer.full_name, @admin.full_name, "Club funds", "REF-35", Date.new(2026, 7, 4) ],
         [ attempt.manual_sender_name, attempt.initiator_name, attempt.manual_notes, attempt.manual_reference, attempt.completed_on ]
@@ -58,7 +83,7 @@ class Admin::ManualReimbursementsTest < ActionDispatch::IntegrationTest
       assert_select "button", text: "Reimbursement Details"
       get payout_history_admin_reimbursement_request_path(@expense), headers: { "Turbo-Frame" => "history" }
       assert_response :success
-      [ "Check - Manually Sent", "REF-35", "Club funds", "Jul 4, 2026", @payer.full_name, @admin.full_name ].each do |value|
+      [ "Other - Manually Sent", "REF-35", "Club funds", "Jul 4, 2026", @payer.full_name, @admin.full_name ].each do |value|
         assert_select "dd", text: value
       end
       log_in_as(@member)
@@ -367,7 +392,7 @@ class Admin::ManualReimbursementsTest < ActionDispatch::IntegrationTest
   end
 
   def record(request, version, **values)
-    fields = { registration_reimbursed_by_id: @payer.id, registration_reimbursement_method: "check",
+    fields = { registration_reimbursed_by_id: @payer.id, registration_reimbursement_method: "other",
       registration_reimbursed_at: "2026-07-04", registration_reimbursement_notes: "Club funds", manual_reference: "REF-35" }
     patch record_manual_reimbursement_admin_reimbursement_request_path(request),
       params: { manual_version: version, manual_reimbursement: fields.merge(values) }

@@ -126,7 +126,7 @@ class Admin::ReimbursementRequestTripsTest < ActionDispatch::IntegrationTest
 
   test "a paid request keeps the existing payment ledger and history" do
     payment = CampsiteReimbursementPayment.new(@submission, @admin)
-    payment.record_manual!(version: @submission.reload.manual_reimbursement_version, sender_id: @admin.id, method: "check", date: Date.current.iso8601, notes: nil, reference: "123")
+    payment.record_manual!(version: @submission.reload.manual_reimbursement_version, sender_id: @admin.id, method: "other", date: Date.current.iso8601, notes: nil, reference: "123")
     attempt = @submission.reload.reimbursement_attempt
     assert_no_difference [ "CampsiteReimbursement.count", "CampsiteReimbursementAttempt.count" ] do
       submit(version: @submission.review_version)

@@ -1,5 +1,5 @@
 - record = @cancellation
-- path = campsite_cancellation_path(token: @token)
+- path = @action_path
 - content_for :head do
   %meta{name: "turbo-cache-control", content: "no-cache"}
 = render "shared/public_header"
@@ -52,6 +52,9 @@
       - if @error
         %p.danger-status{role: "alert"}= @error
       - if record.reimbursed?
+        - if @member_site_id && record.stripe_session_id?
+          %p If you already paid by card, check your payment status before continuing.
+          = ui_button_to "Check payment status", path, method: :patch, params: { intent: "verify" }, variant: :secondary, form: { data: { turbo: false } }
         %p This estimate assumes a $10 cancellation fee.
         = ui_stats do
           = ui_stat label: "Club paid you", value: format_cents(record.reimbursed_cents)

@@ -2,12 +2,15 @@
   - if @how_to.public_guide?
     %p.eyebrow Public How-To
   .panel-header
-    %h2= @how_to.persisted? ? "Edit article" : "New article"
+    %h2.page-title-with-icon
+      = render "how_tos/book_icon"
+      - if @how_to.persisted?
+        %span{data: { how_to_target: "heading" }}= @how_to.content["title"].present? ? "Edit — #{@how_to.content['title']}" : "Edit article"
+      - else
+        %span New article
     = ui_actions do
       = ui_badge @how_to.status, tone: @how_to.published? ? :success : :draft
-      - if @how_to.published?
-        = ui_button "Set to draft", type: "button", variant: :secondary, data: { action: "how-to#saveAsDraft" }
-      - elsif @how_to.persisted?
+      - if @how_to.persisted? && !@how_to.published?
         = render "status_action", editor: true
   %p{role: "status"}
     - if @how_to.published?

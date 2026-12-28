@@ -415,7 +415,7 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_not @other.reload.reimbursable_registration?
     assert_nil @other.manual_reimbursement_version
     assert_raises(CampsiteReimbursementPayment::Unavailable) do
-      CampsiteReimbursementPayment.new(@other, @admin).record_manual!(sender_id: @admin.id, method: "check",
+      CampsiteReimbursementPayment.new(@other, @admin).record_manual!(sender_id: @admin.id, method: "other",
         date: Date.current.iso8601, notes: nil, reference: nil, version: version)
     end
     log_in_as(@admin)
@@ -808,6 +808,200 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     get @sessions.created.first[:success_url]
     assert_equal 8005, @record.reload.returned_cents
     assert_equal 580, @record.variance_cents
+  end
+
+  test "holder opens paid cancellation without a token, confirms, and sees only remaining work" do
+    prepare_record
+    signed_path = my_campsite_cancellation_path(@site)
+    log_in_as users(:alex)
+    original = @record.attributes
+    assert_no_enqueued_jobs do
+      get my_campsites_path(campsite_filter: "not_reimbursed")
+      assert_response :success
+      assert_select ".profile-campsite-filters a[aria-current]", /Not reimbursed\s*1/
+      assert_select "#payment_campsite_#{@site.id}", count: 0
+      assert_select ".campsite-task", count: 1 do
+        assert_select ".status:first-child", "Cancellation requested"
+        assert_select "a[href=?]", CampsiteCancellation::RESERVATIONS_URL, text: "Recreation.gov"
+        assert_select "a[href=?][data-turbo-frame=_top]", signed_path, text: "Please cancel this campsite"
+        assert_select "p", /June 10, 2026/
+        assert_select "p", /\$84.25.*\$74.25/
+      end
+      refute_includes response.body, "campsite_cancellation?token"
+      get my_campsites_path(campsite_filter: "all")
+      assert_select ".campsite-task a[href=?]", signed_path, text: "Please cancel this campsite"
+      assert_select "#payment_campsite_#{@site.id} .profile-campsite-club" do
+        assert_select ".campsite-paid", "Paid"
+        assert_select "a[href=?]", signed_path, text: "Please cancel this campsite"
+      end
+      get signed_path
+      assert_response :success
+      assert_select ".campsite-return form[action=?]", signed_path
+      refute_includes response.body, "campsite_cancellation?token"
+      assert_equal original, @record.reload.attributes
+    end
+    patch signed_path, params: { intent: "confirm" }
+    assert_redirected_to signed_path
+    assert @record.reload.confirmed_at?
+    get my_campsites_path
+    assert_select ".campsite-task a[href=?]", signed_path, text: "Return refund or report no refund"
+    assert_select ".campsite-task > .status:first-child", "Refund needed"
+    get my_campsites_path(campsite_filter: "cancellations")
+    assert_select ".profile-campsite-club a[href=?]", signed_path, text: "Return refund or report no refund"
+    assert_select ".profile-campsite", /Canceled/
+    assert_select ".campsite-task a[href=?]", signed_path, text: "Return refund or report no refund"
+    refute_includes response.body, "Please cancel this campsite"
+    patch signed_path, params: { intent: "no_refund" }
+    assert_redirected_to signed_path
+    get my_campsites_path(campsite_filter: "all")
+    assert_select ".campsite-tasks", count: 0
+    assert_select ".campsite-cancellation-status", /Waiting for Finance review/
+    assert_select ".campsite-cancellation-status a[href=?]", signed_path
+    @record.reload.review!(@admin)
+    get my_campsites_path(campsite_filter: "reimbursed")
+    assert_select ".profile-campsite, .campsite-tasks", count: 0
+    get my_campsites_path(campsite_filter: "cancellations")
+    assert_select ".campsite-tasks, .campsite-cancellation-status a", count: 0
+    assert_select ".campsite-cancellation-status", /Review complete/
+  end
+
+  test "member links enforce login and holder and ignore injected email tokens on both verbs" do
+    prepare_record
+    signed_path = my_campsite_cancellation_path(@site)
+    get signed_path
+    assert_redirected_to new_session_path(return_to: signed_path)
+    log_in_as @admin
+    assert_no_enqueued_jobs do
+      get my_campsites_path
+      assert_select ".campsite-tasks", count: 0
+      token = @record.generate_token_for(:holder)
+      get signed_path, params: { token: token }
+      assert_response :not_found
+      refute_includes response.body, @site.site_number
+      patch signed_path, params: { intent: "confirm", token: token }
+      assert_response :not_found
+      @site.update_column(:registered_by_id, @admin.id)
+      get signed_path
+      assert_response :not_found
+      get my_campsites_path(campsite_filter: "all")
+      assert_select ".campsite-tasks, .campsite-cancellation-status", count: 0
+      get my_campsites_path(campsite_filter: "cancellations")
+      assert_select ".campsite-details, .campsite-number, .campsite-cancellation-status", count: 0
+      log_in_as users(:alex)
+      patch signed_path, params: { intent: "confirm" }
+      assert_response :not_found
+      assert_nil @record.reload.confirmed_at
+    end
+  end
+
+  test "signed in checkout status changes only after explicit verification" do
+    prepare_record
+    log_in_as users(:alex)
+    signed_path = my_campsite_cancellation_path(@site)
+    patch signed_path, params: { intent: "pay", amount: "73.19" }
+    assert_redirected_to @sessions.url
+    refute_includes @sessions.created.sole[:success_url], "token"
+    @sessions.complete
+    assert_no_enqueued_jobs do
+      get my_campsites_path
+      assert_select ".campsite-task a[href=?]", signed_path, text: "Review card payment"
+      assert_select ".campsite-task > .status:first-child", "Check payment status"
+      get signed_path
+      assert_select "button", "Check payment status"
+      assert_nil @record.reload.paid_at
+      patch signed_path, params: { intent: "verify" }
+      assert_redirected_to signed_path
+      assert @record.reload.paid_at?
+      get my_campsites_path(campsite_filter: "all")
+      assert_select ".campsite-tasks", count: 0
+      assert_select ".campsite-cancellation-status", /Repaid \$73.19/
+      assert_equal 1, @sessions.created.size
+    end
+  end
+
+  test "cancellations have their own count and pages through settlement regardless of the original payment" do
+    prepare_record(@other)
+    prepare_record(@site)
+    @record.update!(confirmed_at: Time.current)
+    paid = @site.dup
+    paid.update!(site_number: "P1", car_capacity: 0, registration_reimbursed_at: Date.current,
+      registration_reimbursement_method: "other", registration_reimbursed_by: @admin, registration_reimbursement_recorded_by: @admin)
+    unpaid = @other.dup
+    unpaid.update!(site_number: "U1", car_capacity: 0)
+    9.times do |i|
+      closed = @other.dup
+      closed.update!(site_number: "C#{i}", car_capacity: 0)
+      CampsiteCancellation.insert!({ campsite_id: closed.id, holder_id: users(:alex).id, requested_by_id: @admin.id,
+        confirmed_at: Time.current, reimbursed_cents: 0, estimated_cents: 0 })
+    end
+    log_in_as users(:alex)
+    get my_campsites_path
+    assert_select ".profile-campsite-filters a[aria-current]", /All\s*13/
+    assert_select ".profile-campsite", count: 10
+    assert_equal [ "All 13", "Not reimbursed 1", "Reimbursed 1", "Cancellations 11" ],
+      css_select(".profile-campsite-filters a").map { |link| link.text.squish }
+    attention = css_select(".campsite-tasks").sole.to_html
+    get my_campsites_path(campsite_filter: "not_reimbursed")
+    assert_select ".profile-campsite", count: 1
+    assert_select "#payment_campsite_#{unpaid.id}"
+    assert_select ".campsite-tasks[aria-labelledby=campsite-tasks-heading] h2#campsite-tasks-heading", "Campsites requiring attention"
+    assert_select ".campsite-task", count: 2
+    assert_select ".campsite-task .status", count: 2
+    assert_equal attention, css_select(".campsite-tasks").sole.to_html
+    get my_campsites_path(campsite_filter: "reimbursed")
+    assert_equal attention, css_select(".campsite-tasks").sole.to_html
+    assert_select ".profile-campsite", count: 1
+    assert_select "#payment_campsite_#{paid.id}"
+    get my_campsites_path(campsite_filter: "cancellations")
+    assert_select ".profile-campsite", count: 10
+    assert_equal attention, css_select(".campsite-tasks").sole.to_html
+    first = css_select(".profile-campsite").map { |row| row["id"] }
+    next_page = css_select(".profile-campsite-pages a").sole["href"]
+    get next_page
+    assert_select ".profile-campsite-filters a[aria-current]", /Cancellations/
+    assert_select ".profile-campsite", count: 1
+    assert_equal attention, css_select(".campsite-tasks").sole.to_html
+    assert_equal 11, (first + css_select(".profile-campsite").map { |row| row["id"] }).uniq.length
+    get my_campsites_path(campsite_filter: "all", campsite_page: 2)
+    assert_select ".profile-campsite", count: 3
+    assert_equal attention, css_select(".campsite-tasks").sole.to_html
+  end
+
+  test "unpaid cancellation survives pagination then offers a fee claim without prompting for a repayment" do
+    prepare_record(@other)
+    log_in_as users(:alex)
+    UserCampsiteHistory::PER_PAGE.times do |i|
+      @other.dup.update!(site_number: "R#{i}", car_capacity: 0)
+    end
+    signed_path = my_campsite_cancellation_path(@other)
+    get my_campsites_path
+    assert_select ".profile-campsite", count: 10
+    assert_select "#payment_campsite_#{@other.id}", count: 0
+    assert_select ".campsite-task p", /No repayment is due/
+    assert_select ".campsite-task a[href=?]", signed_path
+    get my_campsites_path(campsite_filter: "reimbursed")
+    assert_select ".campsite-task a[href=?]", signed_path
+    patch signed_path, params: { intent: "confirm" }
+    assert_redirected_to signed_path
+    get my_campsites_path(campsite_filter: "all", campsite_page: 2)
+    assert_select ".campsite-tasks", count: 0
+    assert_select ".campsite-cancellation-status a[href=?]",
+      new_reimbursement_path(request_type: "cancellation_fee", campsite_cancellation_id: @record.id)
+    claim = users(:alex).reimbursement_requests.create!(campsite_cancellation: @record.reload, request_type: "club_expense",
+      expense_date: Date.current, description: "Fee", fees_paid: "10")
+    get my_campsites_path(campsite_filter: "all", campsite_page: 2)
+    assert_select ".campsite-cancellation-status a[href=?]", reimbursement_path(claim), text: /Pending/
+    assert_select ".campsite-tasks", count: 0
+  end
+
+  test "a reversed provider payment suppresses refund prompts and shows review instead" do
+    prepare_record
+    @attempt.update_columns(status: "returned")
+    log_in_as users(:alex)
+    get my_campsites_path(campsite_filter: "cancellations")
+    assert_select ".campsite-task", count: 0
+    assert_select ".campsite-cancellation-status", /Finance needs to review/
+    assert_select ".campsite-cancellation-status a[href=?]", new_help_request_path
   end
 
   private

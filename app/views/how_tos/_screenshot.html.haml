@@ -2,6 +2,15 @@
   - path = public_view ? image_how_to_path(@how_to, step["image_id"]) : image_admin_how_to_path(@how_to, step["image_id"])
 .how-to-viewer{data: { controller: "modal" }}
   %button.how-to-screenshot{type: "button", hidden: !path, aria: { label: "Enlarge screenshot for Step #{number}", haspopup: "dialog" }, data: { action: "modal#open" }}
+    %svg.guide-phone-status{viewBox: "0 0 400 24", fill: "#121315", aria: { hidden: "true" }, focusable: "false"}
+      %text{x: 72, y: 18, "text-anchor": "middle", "font-family": "system-ui, sans-serif", "font-size": 17, "font-weight": 650} 9:41
+      %g{transform: "translate(267 5)"}
+        - [4, 7, 10, 14].each_with_index do |height, index|
+          %rect{x: index * 6, y: 14 - height, width: 4.5, height: height, rx: 1}
+      %path{transform: "translate(-1 0)", d: "M299 8 Q309 -1 319 8 L316.5 10.5 Q309 4 301.5 10.5 Z M303 12 Q309 6.5 315 12 L312.5 14.5 Q309 11.5 305.5 14.5 Z M307 16 Q309 14 311 16 L309 18.5 Z"}
+      %rect{x: 328, y: 5, width: 27, height: 14, rx: 4, stroke: "#73777b", fill: "none"}
+      %rect{x: 330, y: 7, width: 21, height: 10, rx: 2}
+      %path{d: "M357 9 Q361 12 357 15 Z"}
     %img{src: path, alt: "Screenshot for Step #{number}", loading: "lazy"}
   %dialog.how-to-enlarged{aria: { label: "Enlarged screenshot for Step #{number}" }, data: { action: "click->modal#closeOnBackdrop", modal_target: "dialog" }}
     %div

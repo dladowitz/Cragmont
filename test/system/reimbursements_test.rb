@@ -109,10 +109,10 @@ class ReimbursementsTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "the account menu leads to an accessible expense choice, form, history and finance review" do
+  test "My Finances leads to an accessible expense choice, form, history and finance review" do
     member = users(:sam)
     log_in_as(member)
-    find(".account-nav summary").send_keys(:enter)
+    find(".my-finances-nav summary").send_keys(:enter)
     click_link "Reimbursements"
     assert_selector "h2", text: "What did you pay for?"
     assert_responsive_page
@@ -673,6 +673,30 @@ class ReimbursementsTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "the member reimbursement details heading fits on one line with a centered banknote" do
+    user = users(:sam)
+    record = user.reimbursement_requests.create!(campground: campgrounds(:hidden_valley),
+      arrival_date: "2026-11-21", checkout_date: "2026-11-24", fees_paid: "49.25")
+    log_in_as user
+    visit reimbursement_path(record)
+    assert_title "Reimbursement details", exact: true
+    [ 320, 344, 360, 361, 375, 390, 430, 480, 760, 1440 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 800, deviceScaleFactor: 1, mobile: width <= 760)
+      title = find("h1.page-title-with-icon")
+      label = title.find("span", exact_text: "Reimbursement details")
+      icon = title.find("svg.account-banknote[aria-hidden=true][focusable=false]").native.rect
+      font = label.native.css_value("font-size").to_f
+      assert_in_delta label.native.css_value("line-height").to_f, label.native.rect.height, 1, "Title wraps at #{width}px"
+      assert_in_delta font * 0.72, icon.height, 1.5
+      assert_in_delta label.native.rect.y + label.native.rect.height / 2, icon.y + icon.height / 2, 1
+      assert_operator icon.x + icon.width, :<, label.native.rect.x
+      assert_in_delta 32, font, 0.1 if width >= 760
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "club expense previews keep short text intact and open the complete description by keyboard" do
     member = users(:sam)
     records = create_expense_previews(member)
@@ -718,7 +742,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
       { wallet: "paypal", identifier: "#{"a" * 60}@example.test", paypal_recipient_type: "EMAIL" }
     ].each do |attributes|
       destination.update!(attributes)
-      identifier = destination.reload.recipient_type == "PHONE" ? "(415) 555-0123" : destination.identifier
+      identifier = destination.reload.recipient_type == "PHONE" ? "(415) 555-0123" : destination.display_identifier
       label = "#{PayoutDestination::WALLETS.fetch(destination.wallet)}:"
       visit reimbursements_path
       assert_no_selector ".reimbursement-account-warning"

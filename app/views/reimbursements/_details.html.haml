@@ -3,9 +3,12 @@
     %dt Status
     %dd= @request.status.humanize
   %div
-    %dt Submitted
-    %dd= PacificTime.date(@request.created_at).to_fs(:long)
+    %dt Amount paid
+    %dd= number_to_currency(@request.fees_paid)
   - if @request.club_expense?
+    %div
+      %dt Expense date
+      %dd= @request.expense_date.to_fs(:long)
     %div
       %dt Paid to
       %dd
@@ -32,10 +35,10 @@
       %div
         %dt Reservation #
         %dd= site.registration_number.presence || "Not provided"
-    %div
-      %dt Expense date
-      %dd= @request.expense_date.to_fs(:long)
-  - else
+  %div
+    %dt Request submitted
+    %dd= PacificTime.date(@request.created_at).to_fs(:long)
+  - unless @request.club_expense?
     %div
       %dt Campground
       %dd= @request.campground.name
@@ -54,9 +57,6 @@
     %div
       %dt Checkout
       %dd= @request.checkout_date.to_fs(:long)
-  %div
-    %dt Amount paid
-    %dd= number_to_currency(@request.fees_paid)
   %div
     %dt Receipts
     %dd= render "receipts", submission: @request, receipt_path: method(:receipt_reimbursement_path)

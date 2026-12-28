@@ -75,7 +75,7 @@ class HowToTransferTest < ActiveSupport::TestCase
     duplicate = HowTo.create!(content: { "title" => source.content["title"].upcase })
     assert_raises(HowToTransfer::Conflict) { HowToTransfer.import_one!(original) }
     duplicate.destroy!
-    source.images.first.update!(png: @articles.last.images.first.png)
+    source.images.first.screenshot.attach(@articles.last.images.first.screenshot.blob)
     assert_raises(HowToTransfer::Conflict) { HowToTransfer.import_one!(original) }
     assert_equal 2, HowTo.count
   end

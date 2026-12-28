@@ -2,7 +2,11 @@
 = render "shared/public_header"
 %main.public-main
   = ui_panel(class: "auth-panel") do
-    %h1= @recovering ? "Restore your account" : "Choose a new password"
+    %h1.page-title-with-icon
+      %svg{viewBox: "0 0 24 24", width: "1em", height: "1em", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", aria: { hidden: "true" }}
+        %rect{x: 4, y: 10, width: 16, height: 11, rx: 2}
+        %path{d: "M7 10V7a5 5 0 0 1 10 0v3M12 14v3"}
+      %span= @recovering ? "Restore your account" : "Choose a new password"
     - if @recovering
       %p Choose a new password to recover your original Cragmont account and trip history.
     = form_with url: (@recovering ? account_recovery_path(@token) : password_reset_path(@token)), method: :patch, class: "admin-form" do

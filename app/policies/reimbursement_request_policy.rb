@@ -18,7 +18,7 @@ class ReimbursementRequestPolicy < ApplicationPolicy
     return false unless payable? && !record.user.deleted_at?
 
     destination = record.user.payout_destination
-    destination&.paypal_me? && destination.confirmed_at.present? && PayoutDestination::PAYPAL_ME_HANDLE.match?(destination.identifier)
+    destination&.paypal_me? && destination.confirmed_at.present? && PayoutDestination::PAYPAL_ME_HANDLE.match?(destination.identifier_for_payout)
   end
 
   def manage_campsite_notifications?

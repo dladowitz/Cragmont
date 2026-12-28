@@ -48,6 +48,7 @@ class PayoutMailer < ApplicationMailer
     wallet = settings.fetch(:wallet)
     type = PayoutDestination::RECIPIENT_TYPES.fetch(wallet).fetch(settings.fetch(:recipient_type), "PayPal ID")
     identifier = PayoutDestination.type_for_attribute("identifier").deserialize(settings.fetch(:ciphertext))
-    "#{PayoutDestination::WALLETS.fetch(wallet)}: #{identifier} (#{type})"
+    display = PayoutDestination.display_identifier(identifier, settings.fetch(:recipient_type))
+    "#{PayoutDestination::WALLETS.fetch(wallet)}: #{display} (#{type})"
   end
 end

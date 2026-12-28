@@ -1,13 +1,16 @@
 - content_for :body_class, "trips-index-page"
 = render "shared/public_header"
 .trips-mobile-hero{aria: {hidden: "true"}}
-  %h1.trips-mobile-hero-title= title
+  - if archived
+    %h1.trips-mobile-hero-title= title
+  - else
+    .trips-mobile-hero-title.public-mobile-hero-title.page-title-with-icon= title
   %span.trips-mobile-hero-caption Regular Northwest Face, Half Dome
 %main.public-main
   = ui_panel(class: "trips-index-panel", id: ("archived-trips" if archived)) do
     .panel-header
       .trips-index-copy
-        %h1= title
+        %h1{class: ("page-title-with-icon" unless archived)}= title
         - unless archived
           .public-beta-notice.trips-faq-callout
             %span

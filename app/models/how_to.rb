@@ -7,12 +7,14 @@ class HowTo < ApplicationRecord
 
   scope :admin_guides, -> { where(public_guide: false) }
   scope :public_guides, -> { where(public_guide: true) }
-  scope :published_public, -> { public_guides.where(published: true) }
+  scope :active, -> { where(archived_at: nil) }
+  scope :archived, -> { where.not(archived_at: nil) }
+  scope :published_public, -> { public_guides.active.where(published: true) }
 
   validate :valid_permissions
 
   def self.search(query)
-    articles = order(updated_at: :desc)
+    articles = where("content->>'combined_into' IS NULL").order(updated_at: :desc)
     return articles if query.blank?
 
     term = "%#{sanitize_sql_like(query.strip)}%"
@@ -34,23 +36,63 @@ class HowTo < ApplicationRecord
     public_guide? ? AUDIENCES : ROLES
   end
 
+  def archived?
+    archived_at.present?
+  end
+
+  def status_tone
+    return :archived if archived?
+
+    published? ? :success : :draft
+  end
+
   def status
+    return "Archived" if archived?
+
     published? ? "Published" : "Draft"
   end
 
-  def save_content!(title:, permissions:, steps:, version:, set_to_draft: false)
+  def change_archive!(action, version:)
+    with_lock do
+      check_version!(version)
+      raise ActiveRecord::RecordNotFound if archived? == (action == :archive)
+
+      case action
+      when :archive
+        update!(published: false, archived_at: Time.current)
+      when :restore
+        update!(published: false, archived_at: nil)
+      when :destroy
+        self.class.where(public_guide: public_guide?).where("content->>'combined_into' = ?", id.to_s).destroy_all
+        destroy!
+      end
+    end
+  end
+
+  def mobile_version?
+    content["mobile_steps"].present?
+  end
+
+  def all_steps
+    content.fetch("steps") + Array(content["mobile_steps"])
+  end
+
+  def save_content!(title:, permissions:, steps:, version:, set_to_draft: false, mobile_steps: nil)
     check_version!(version)
-    instructions = steps.map do |step|
+    mobile_steps ||= Array(content&.fetch("mobile_steps", nil)).map(&:symbolize_keys)
+    combined = steps + mobile_steps
+    instructions = combined.map do |step|
       id = images.select(:id).find(step[:image_id]).id if step[:image_id].present? && step[:remove] != "1"
       { "text" => step[:text].to_s.strip, "image_id" => id }
     end
     roles = Array(permissions).compact_blank.uniq
     roles = self.class.canonical_permissions(roles) unless public_guide?
-    self.content = { "permissions" => roles, "title" => title.to_s.strip, "steps" => instructions }
+    self.content = { "permissions" => roles, "title" => title.to_s.strip, "steps" => instructions.take(steps.length) }
+    content["mobile_steps"] = instructions.drop(steps.length) if mobile_steps.any?
     invalid_content!("Add a title and instructions for each step.") if content["title"].blank? ||
-      steps.empty? || content["steps"].any? { |step| step["text"].blank? }
+      steps.empty? || instructions.any? { |step| step["text"].blank? }
 
-    uploads = steps.map.with_index(1) do |step, number|
+    uploads = combined.map.with_index(1) do |step, number|
       next unless step[:upload].present?
 
       HowToImage.encode(step[:upload]) || invalid_content!("Step #{number} needs a valid PNG or JPEG screenshot.")
@@ -60,13 +102,19 @@ class HowTo < ApplicationRecord
     transaction do
       save! if new_record?
       updated = content.deep_dup
+      rows = updated.fetch("steps") + Array(updated["mobile_steps"])
       uploads.each_with_index do |png, index|
-        updated["steps"][index]["image_id"] = images.create!(png: png).id if png
+        rows[index]["image_id"] = attach_screenshot(png).id if png
       end
       self.published = false if set_to_draft
       update!(content: updated)
       discard_unused_images if saved_change_to_lock_version?
     end
+  end
+
+  def attach_screenshot(bytes)
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(bytes), filename: "screenshot.png", content_type: "image/png", identify: false)
+    images.create!(screenshot: blob)
   end
 
   def image_bytes(image_id)
@@ -79,10 +127,10 @@ class HowTo < ApplicationRecord
       data = content.deep_dup
       data["title"] = "Copy of #{data.fetch('title')}"
       copy = self.class.create!(content: data, published: false, public_guide: public_guide?)
-      data.fetch("steps").each do |step|
+      (data.fetch("steps") + Array(data["mobile_steps"])).each do |step|
         next unless step["image_id"]
 
-        step["image_id"] = copy.images.create!(png: image_bytes(step["image_id"])).id
+        step["image_id"] = copy.attach_screenshot(image_bytes(step["image_id"])).id
       end
       copy.update!(content: data)
       copy
@@ -113,7 +161,7 @@ class HowTo < ApplicationRecord
   end
 
   def discard_unused_images
-    ids = content["steps"].pluck("image_id").compact
+    ids = all_steps.pluck("image_id").compact
     images.where.not(id: ids).destroy_all
   end
 

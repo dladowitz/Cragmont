@@ -210,7 +210,7 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
     destination = @member.create_payout_destination!(wallet: "venmo", identifier: "test-climber", confirmed_at: Time.current)
     destination.update_column(:identifier, "@test-climber") # Legacy handle
     get edit_admin_reimbursement_request_path(@expense)
-    assert_select ".requester-account .payout-destination-value", text: "test-climber", count: 2
+    assert_select ".requester-account .payout-destination-value", text: "@test-climber", count: 2
     assert_not_includes response.body, "Cragmont – Club expense"
     assert_select "button[data-action='reimbursement-copy#openVenmo']", count: 1
     assert_not_includes response.body, "recipients="
@@ -277,7 +277,7 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
         assert_select ".requester-provider + .requester-account dt", text: { "USER_HANDLE" => "Handle", "EMAIL" => "Email", "PHONE" => "Phone" }.fetch(destination.recipient_type)
       end
       assert_select (manual ? "strong" : ".requester-wallet"), text: /#{PayoutDestination::WALLETS.fetch(destination.wallet)}/
-      assert_select ".payout-destination-value", text: destination.identifier_for_payout
+      assert_select ".payout-destination-value", text: destination.display_identifier
       assert_select "input, .warning-status", count: 0
       if actionable
         (manual ? %w[recipient] : %w[recipient amount]).each do |value|

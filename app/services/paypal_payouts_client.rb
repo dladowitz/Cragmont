@@ -29,7 +29,7 @@ class PaypalPayoutsClient < PaypalClient
     item = {
       recipient_type: attempt.recipient_type,
       recipient_wallet: PayoutDestination::WALLETS.fetch(attempt.method),
-      receiver: attempt.destination_identifier,
+      receiver: attempt.recipient_type == "USER_HANDLE" ? PayoutDestination.bare_handle(attempt.destination_identifier) : attempt.destination_identifier,
       amount: { currency: attempt.currency, value: format("%d.%02d", *attempt.amount_cents.divmod(100)) },
       sender_item_id: attempt.sender_item_id,
       purpose: "NON_GOODS_OR_SERVICES",

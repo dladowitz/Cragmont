@@ -9,7 +9,7 @@ module HowToDownloads
   end
 
   def download
-    document = HowToPdf.new(@how_to)
+    document = HowToPdf.new(@how_to, mobile: params[:device] == "mobile" && @how_to.mobile_version?)
     no_store
     send_data document.render, filename: document.filename, type: "application/pdf", disposition: "attachment"
   end

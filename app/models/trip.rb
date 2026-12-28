@@ -1,5 +1,6 @@
 class Trip < ApplicationRecord
   STATUSES = %w[draft published archived].freeze
+  PUBLIC_STATUSES = %w[published archived].freeze
   TRIP_TYPES = %w[camping day_trip gym_outing class_trip].freeze
   TRIP_TYPE_LABELS = {
     "camping" => "Camping Trip",
@@ -42,9 +43,10 @@ class Trip < ApplicationRecord
   has_one_attached :day_trip_image
   has_one :trip_report, dependent: :restrict_with_error
 
-  def public_report_trip?
-    !deleted? && (published? || archived?)
+  def visible_for_public?
+    !deleted? && status.in?(PUBLIC_STATUSES)
   end
+  alias_method :public_report_trip?, :visible_for_public?
 
   def report_ended?(now = Time.current)
     zone = TripCalendar::TIME_ZONE
@@ -74,7 +76,7 @@ class Trip < ApplicationRecord
   scope :deleted, -> { where.not(deleted_at: nil) }
   scope :published_for_public, -> { active.published.order(start_date: :asc, name: :asc) }
   scope :archived_for_public, -> { active.archived.order(start_date: :desc, name: :asc) }
-  scope :visible_for_public, -> { active.where(status: %w[published archived]) }
+  scope :visible_for_public, -> { active.where(status: PUBLIC_STATUSES) }
 
   validates :name, :location, :start_date, :end_date, :status, :trip_type, presence: true
   validates :status, inclusion: { in: STATUSES }

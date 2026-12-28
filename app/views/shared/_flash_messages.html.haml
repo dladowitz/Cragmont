@@ -1,0 +1,8 @@
+.flash-messages{"data-turbo-temporary" => true}
+  - messages.each do |type, message|
+    - next if message.blank?
+    - duration = type == :alert ? 8000 : (message == "You are logged out." ? 2000 : 5000)
+    .flash{class: type, data: {controller: "flash", flash_duration_value: duration, action: "pointerenter->flash#pause pointerleave->flash#resume focusin->flash#pause focusout->flash#resume"}}
+      %p.flash-text{role: (type == :alert ? "alert" : "status"), "aria-atomic" => "true"}= message
+      %button.flash-dismiss{type: "button", "aria-label" => "Dismiss notification", data: {action: "flash#dismiss"}}
+        %span{"aria-hidden" => "true"} ×

@@ -108,14 +108,14 @@
                         %dt Date of Reimbursement
                         %dd= line.campsite.reimbursement_date&.strftime("%b %-d, %Y") || "None"
                       %div
-                        %dt Reimbursed By
-                        %dd= attempt&.manual_sender_name || line.campsite.registration_reimbursed_by&.full_name || "None"
+                        %dt= attempt&.member_reported? ? "Reported payer" : "Reimbursed By"
+                        %dd= attempt&.retracted? ? "None" : (attempt&.manual_sender_name || line.campsite.registration_reimbursed_by&.full_name || "None")
                       %div
                         %dt Reimbursement Method
-                        %dd= reimbursement_payment_method_label(line.campsite, attempt: attempt)
+                        %dd= attempt&.retracted? ? "None" : reimbursement_payment_method_label(line.campsite, attempt: attempt)
                       %div
-                        %dt Recorded By
-                        %dd= attempt&.initiator_name || line.campsite.registration_reimbursement_recorded_by&.full_name || "None"
+                        %dt= attempt&.retracted? ? "Withdrawn by" : "Recorded by"
+                        %dd= reimbursement_recorder(line.campsite, attempt: attempt)
                       - if policy(line.campsite.trip).reimburse_campsites?
                         %div
                           %dt Notes

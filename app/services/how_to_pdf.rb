@@ -7,11 +7,12 @@ class HowToPdf
   BODY = { size: 12, leading: 4 }.freeze
   STYLES = { "strong" => :bold, "em" => :italic, "del" => :strikethrough }.freeze
 
-  def initialize(article)
+  def initialize(article, mobile: false)
     @article = article
-    @content = article.content
+    @content = mobile ? article.content.merge("steps" => article.content.fetch("mobile_steps")) : article.content
     @helpers = ApplicationController.helpers
     @title = @helpers.how_to_plain(@content.fetch("title"))
+    @title += mobile ? " (Mobile)" : " (Desktop)" if article.mobile_version?
   end
 
   def filename

@@ -8,7 +8,14 @@ class Admin::HowTosController < Admin::BaseController
   end
 
   def index
-    @how_tos = guide_collection.search(params[:q].to_s)
+    defaults = params[:archived] == "1" ? %w[archived] : %w[published draft]
+    @statuses = Array(params.fetch(:statuses, defaults)) & %w[published draft archived]
+    guides = guide_collection
+    selected = guides.none
+    selected = selected.or(guides.active.where(published: true)) if @statuses.include?("published")
+    selected = selected.or(guides.active.where(published: false)) if @statuses.include?("draft")
+    selected = selected.or(guides.archived) if @statuses.include?("archived")
+    @how_tos = selected.search(params[:q].to_s)
     render partial: "results" if request.xhr?
   end
 
@@ -42,10 +49,10 @@ class Admin::HowTosController < Admin::BaseController
   end
 
   def update
-    data = params.require(:how_to).permit(:title, :version, permissions: [], steps: %i[text image_id remove upload])
+    data = params.require(:how_to).permit(:title, :version, :versioned, permissions: [], steps: %i[text image_id remove upload], mobile_steps: %i[text image_id remove upload])
     draft = params[:intent] == "save_as_draft" && @how_to.persisted?
     @how_to.save_content!(title: data[:title], permissions: data[:permissions], version: data[:version],
-      steps: data.fetch(:steps, {}).values, set_to_draft: draft)
+      steps: data.fetch(:steps, {}).values, mobile_steps: data[:mobile_steps]&.values || ([] if data[:versioned]), set_to_draft: draft)
     return render json: { edit_url: edit_admin_how_to_path(@how_to) } if draft
 
     redirect_to article_path, notice: "On belay! Article saved.", status: :see_other
@@ -75,7 +82,27 @@ class Admin::HowTosController < Admin::BaseController
     change_status { @how_to.move_to_draft!(version: params.require(:version)) }
   end
 
+  def archive
+    change_archive(:archive, "Article archived.")
+  end
+
+  def restore
+    change_archive(:restore, "Article restored as a draft.")
+  end
+
+  def destroy
+    change_archive(:destroy, "Article permanently deleted.")
+  end
+
   private
+
+  def change_archive(action, notice)
+    path = admin_how_tos_path(section: ("public" if @how_to.public_guide?), archived: ("1" if action == :destroy))
+    @how_to.change_archive!(action, version: params.require(:version))
+    redirect_to path, notice: notice, status: :see_other
+  rescue ActiveRecord::StaleObjectError
+    redirect_to path, alert: "The article changed. Review it before trying again.", status: :see_other
+  end
 
   def guide_collection
     @public_guides = params[:section] == "public"
@@ -104,5 +131,13 @@ class Admin::HowTosController < Admin::BaseController
 
   def load_how_to
     @how_to = HowTo.find(params[:id])
+    if @how_to.archived? && !%w[preview download image restore destroy].include?(action_name)
+      raise ActiveRecord::RecordNotFound
+    end
+    return unless @how_to.content["combined_into"]
+
+    guide = HowTo.where(public_guide: @how_to.public_guide?).find(@how_to.content["combined_into"])
+    destination = action_name == "edit" ? edit_admin_how_to_path(guide) : preview_admin_how_to_path(guide)
+    redirect_to destination, status: :see_other
   end
 end

@@ -40,7 +40,7 @@
       - wallet_name = PayoutDestination::WALLETS.fetch(@destination.wallet)
       - type_label = PayoutDestination::RECIPIENT_TYPES.fetch(@destination.wallet).fetch(@destination.recipient_type)
       %dt= "#{wallet_name} · #{type_label}"
-      %dd.payout-destination-value= @destination.identifier_for_payout
+      %dd.payout-destination-value= @destination.display_identifier
     %div
       %dt Reimbursement amount
       %dd= format_cents(@campsite.registration_fee_cents)

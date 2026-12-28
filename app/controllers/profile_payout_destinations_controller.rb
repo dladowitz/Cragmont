@@ -51,9 +51,9 @@ class ProfilePayoutDestinationsController < ApplicationController
     requested_type = attributes[:venmo_recipient_type].presence
     if requested_type && requested_type != "USER_HANDLE"
       @destination.identifier = nil
-      @destination.errors.add(:identifier, "Venmo requires a handle. Enter it without the @ symbol.")
-    elsif @destination.payout_details_changed? && PayoutDestination::US_PHONE.match?(@destination.identifier)
-      @destination.errors.add(:identifier, "Use your Venmo handle instead of a phone number.")
+      @destination.errors.add(:identifier, "Venmo requires a handle. #{PayoutDestination.handle_instruction("venmo")}")
+    elsif @destination.errors.empty? && @destination.payout_details_changed? && PayoutDestination::US_PHONE.match?(@destination.identifier)
+      @destination.errors.add(:identifier, "Use your Venmo handle instead of a phone number, for example, @#{PayoutDestination::HANDLE_EXAMPLE}.")
     end
   end
 

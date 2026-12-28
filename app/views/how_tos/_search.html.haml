@@ -1,6 +1,14 @@
 = form_with url: path, method: :get, class: "report-filters", data: { action: "submit->how-to-search#submit", how_to_search_target: "form" } do |form|
   - if @public_guides
     = hidden_field_tag :section, "public"
+  - if @statuses
+    %fieldset.guide-status-filters
+      %legend.visually-hidden Article status
+      = hidden_field_tag "statuses[]", "", id: nil
+      - %w[published draft archived].each do |status|
+        %label.checkbox-field
+          = check_box_tag "statuses[]", status, @statuses.include?(status), id: "filter-#{status}", data: { action: "change->how-to-search#schedule" }
+          = status.capitalize
   .field
     = form.label :q, label
     = form.search_field :q, value: params[:q], aria: { controls: "how-to-results" }, data: { action: "input->how-to-search#schedule", how_to_search_target: "query" }

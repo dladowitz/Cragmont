@@ -42,7 +42,7 @@ class Admin::ProfileFinancePrivacyTest < ActionDispatch::IntegrationTest
       @viewer.roles = slugs.map { |slug| roles(slug) }
       get admin_user_path(@participant)
       assert_response :success
-      assert_select ".payout-destination-value", text: "Venmo · private-test-recipient"
+      assert_select ".payout-destination-value", text: "Venmo · @private-test-recipient"
       assert_select "a[href=?]", edit_admin_user_payout_destination_path(@participant)
       assert_select "h2", text: "Payment Provider"
       assert_select "dialog dt", text: "Source", count: 2
