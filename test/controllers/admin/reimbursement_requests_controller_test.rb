@@ -57,7 +57,7 @@ class Admin::ReimbursementRequestsControllerTest < ActionDispatch::IntegrationTe
         assert_select ".reimbursement-details form, [name^=reimbursement_request], input[type=file]", count: 0
         assert_select "input[type=submit][value^=Save]", count: 0
         assert_select "button", text: "Deny Reimbursement", count: record.pending? ? 1 : 0
-        [ record.user.full_name, "Example Law Office", record.description, "June 30, 2026", "$195.25", status.humanize ].each do |text|
+        [ record.user.full_name, "Example Law Office", "Cragmont Climbing: #{record.description}", "June 30, 2026", "$195.25", status.humanize ].each do |text|
           assert_select ".reimbursement-details dd", text: text
         end
 
@@ -106,7 +106,7 @@ class Admin::ReimbursementRequestsControllerTest < ActionDispatch::IntegrationTe
     assert_select "td.expense-description .club-expense-summary strong + div", text: full
     assert_select "td.expense-description", text: /Paid to/, count: 0
     get edit_admin_reimbursement_request_path(record)
-    assert_select ".reimbursement-details dd", text: full
+    assert_select ".requester-description dd", text: "Cragmont Climbing: #{full}"
 
     long = "Food and supplies for the club dinner including snacks and drinks for all the volunteers and trip participants"
     record.update!(paid_to: nil, description: long)
@@ -141,7 +141,7 @@ class Admin::ReimbursementRequestsControllerTest < ActionDispatch::IntegrationTe
     assert_equal actor, record.denied_by
     get edit_admin_reimbursement_request_path(record)
     assert_select ".confirmation-row, .confirmation-admins", count: 0
-    assert_select ".reimbursement-details dd", text: record.description
+    assert_select ".reimbursement-details dd", text: "Cragmont Climbing: #{record.description}"
     assert_select "input[type=submit]", count: 0
     log_in_as(record.user)
     get reimbursements_path(status: "denied")

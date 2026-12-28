@@ -1500,6 +1500,9 @@ table { max-width: 100%; }
 .payout-wallet-options:has(input[value="paypal"]:checked) ~ .field .payout-destination-label,
 .payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .payout-paypal-recipient-type,
 .payout-wallet-options:not(:has(input[value="paypal"]:checked)) ~ .field .payout-paypal-hint,
+.payout-paypal-recipient-type:not(:has(option[value="PAYPAL_ME"]:checked)) ~ .field .paypal-handle,
+.payout-paypal-recipient-type:not(:has(option[value="EMAIL"]:checked)) ~ .field .paypal-email,
+.payout-paypal-recipient-type:not(:has(option[value="PHONE"]:checked)) ~ .field .paypal-phone,
 .payout-paypal-recipient-type:not(:has(option[value="PHONE"]:checked)) .payout-sandbox-warning { display: none; }
 .receipt-help { display: grid; gap: 8px; }
 .receipt-help > p { margin: 0; text-wrap: pretty; }
@@ -1666,9 +1669,9 @@ table { max-width: 100%; }
   .finance-payment > dl:has(.requester-provider) { --payment-row-height: 44px; }
 }
 @media (max-width: 500px) {
-  .finance-payment > dl:has(.requester-provider) > .requester-note { grid-template-columns: minmax(0, 1fr); }
+  .finance-payment > dl:has(.requester-provider) > .requester-description { grid-template-columns: minmax(0, 1fr); }
 }
-.requester-note [data-reimbursement-copy-target=note] { min-width: 0; overflow-wrap: anywhere; }
+.requester-description [data-reimbursement-copy-target=description] { min-width: 0; white-space: pre-wrap; }
 .requester-account .payout-destination-value { display: block; }
 [data-reimbursement-copy-target]:not([data-reimbursement-copy-target=feedback]) { user-select: all; }
 .details-list > .requester-account { row-gap: 6px; }

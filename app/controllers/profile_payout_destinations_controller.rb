@@ -3,7 +3,7 @@ class ProfilePayoutDestinationsController < ApplicationController
 
   def edit
     load_destination
-    @destination.identifier = nil if @legacy_venmo || @legacy_paypal
+    @destination.identifier = nil if @legacy_venmo
   end
 
   def update
@@ -39,12 +39,11 @@ class ProfilePayoutDestinationsController < ApplicationController
 
   def load_destination
     @destination = current_user.payout_destination || current_user.build_payout_destination
-    @legacy_paypal = @destination.wallet == "paypal" && !@destination.paypal_me?
     @legacy_venmo = @destination.wallet == "venmo" && @destination.recipient_type != "USER_HANDLE"
   end
 
   def assign_destination(attributes)
-    @destination.assign_account(attributes)
+    @destination.assign_account(attributes, paypal_contacts: true)
     return unless @destination.wallet == "venmo"
 
     # Never reuse the previous email or phone as the new handle, including on a partial PATCH.

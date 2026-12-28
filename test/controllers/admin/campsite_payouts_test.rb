@@ -459,7 +459,7 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       refute_includes response.body, @destination.identifier
       assert_select "#campsite-reimbursement-#{@site.id} [role=tooltip]" do |tips|
         refute_includes tips.first.text, "pre-filled"
-        assert_includes tips.first.text, "Confirm details on PayPal before pressing pay."
+        assert_includes tips.first.text, "Enter the recipient and amount in PayPal. Verify both before paying."
       end
       get review_path
       assert_response :success

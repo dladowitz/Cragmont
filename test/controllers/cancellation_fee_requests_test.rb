@@ -65,6 +65,8 @@ class CancellationFeeRequestsTest < ActionDispatch::IntegrationTest
     post reimbursements_path, params: { reimbursement_request: @fields }
     log_in_as(assign_role(users(:sam), :finance_admin))
     get edit_admin_reimbursement_request_path(@record.reload.fee_request)
+    assert_select ".requester-description dd", text: /Cragmont Climbing: Campsite cancellation fee – #{Regexp.escape(@site.campground.name)} campsite .* \/ .* - .*/
+    assert_select ".admin-expense-details dt", text: "Description", count: 1
     assert_select "a[href=?]", admin_campsite_cancellations_path(anchor: "campsite_cancellation_#{@record.id}"), text: @record.fee_label
     get admin_campsite_cancellations_path
     assert_select "tr#campsite_cancellation_#{@record.id}"

@@ -279,7 +279,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "PayPal.Me is handle only and switching providers preserves each input on member and admin forms" do
+  test "PayPal.Me handles and member contact choices preserve each input when switching providers" do
     users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     [ edit_profile_payout_destination_path, edit_admin_user_payout_destination_path(users(:sam)) ].each_with_index do |path, index|
@@ -288,9 +288,19 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
       fill_in "payout_destination_identifier", with: "test-handle"
       choose "PayPal"
       assert_field "Handle", placeholder: "ahonnold", with: ""
-      assert_no_selector "select#payout_destination_paypal_recipient_type", visible: :all
+      if index.zero?
+        select "Email address", from: "PayPal recipient type"
+        fill_in "payout_destination_identifier", with: "contact@example.test"
+        select "Phone number", from: "PayPal recipient type"
+        assert_field "payout_destination_identifier", with: ""
+        select "Email address", from: "PayPal recipient type"
+        assert_field "payout_destination_identifier", with: "contact@example.test"
+        select "Handle", from: "PayPal recipient type"
+      else
+        assert_no_selector "select#payout_destination_paypal_recipient_type", visible: :all
+      end
       assert_text "Enter your PayPal handle without the @ symbol (for example, ahonnold)."
-      assert_no_text "PayPal.Me"
+      assert_no_text "PayPal.Me" unless index.zero?
       assert_selector "label[for=payout_destination_identifier] .required-marker"
       [ 320, 760, 1440 ].each do |width|
         resize(width)
@@ -314,6 +324,28 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "members save and reopen PayPal email and phone recipients" do
+    user = users(:sam)
+    log_in_as(user)
+    [ [ "Email address", "sample@example.test", "sample@example.test" ], [ "Phone number", "(415) 555-0123", "+14155550123" ] ].each do |type, input, saved|
+      visit edit_profile_payout_destination_path
+      choose "PayPal"
+      select type, from: "PayPal recipient type"
+      if type == "Email address"
+        fill_in "payout_destination_identifier", with: "alex@example"
+        assert_selector "#payout_destination_identifier:invalid"
+      end
+      fill_in "payout_destination_identifier", with: input
+      check "I confirm this is the correct account.", exact: false
+      click_button "Confirm destination"
+      assert_current_path reimbursements_path
+      assert_equal saved, user.reload.payout_destination.identifier
+      click_link "Edit reimbursement account"
+      assert_select "PayPal recipient type", selected: type
+      assert_field "payout_destination_identifier", with: saved
+    end
   end
 
   test "a rejected Venmo handle shows an inline error and can be corrected" do
@@ -421,7 +453,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         assert_no_text identifier
         [ 360, 760, 1440 ].each do |width|
           resize(width)
-          provider = find_button("Open PayPal and pay")
+          provider = find_button("Open PayPal", exact: true)
           review = find("a.button.secondary", text: "Review & Send Reimbursement")
           record = find("button.button.secondary", text: "Record manual reimbursement")
           assert_equal 54, provider.native.rect.height

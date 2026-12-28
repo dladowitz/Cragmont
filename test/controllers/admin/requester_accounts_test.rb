@@ -35,13 +35,14 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
           assert_not_includes response.body, "recipients="
           assert_not_includes response.body, "Venmo note"
           if record.campsite_registration?
-            assert_select ".finance-payment > dl .requester-amount + .requester-note dt", text: "Note"
-            assert_select "[data-reimbursement-copy-target=note]", text: note, count: 1
-            assert_select "button[aria-label='Copy note'][title='Copy note'][type=button] svg[aria-hidden=true]", count: 1
-            assert_select "dialog .requester-note", count: 0
+            assert_select ".finance-payment > dl .requester-amount + .requester-description dt", text: "Description"
+            assert_select "[data-reimbursement-copy-target=description]", text: note, count: 1
+            assert_select "button[aria-label='Copy description'][title='Copy description'][type=button] svg[aria-hidden=true]", count: 1
+            assert_select "dialog .requester-description", count: 0
           else
             assert_not_includes response.body, note
-            assert_select ".requester-note", count: 0
+            assert_select ".requester-description dt", text: "Description"
+            assert_select ".admin-expense-details dt", text: "Description", count: 1
           end
           version = css_select(".venmo-payment-action button").first["data-version"]
           get path, headers: { "X-Reimbursement-Version" => version }, as: :json
@@ -82,7 +83,7 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
       assert_venmo_guidance(prefill: false)
       assert_select ".finance-payment > dl .requester-account dt", text: type.capitalize
       get edit_admin_reimbursement_request_path(@reservation)
-      assert_select ".requester-note, [aria-label='Copy note']", count: 0
+      assert_select ".requester-description [aria-label='Copy description']", count: 1
       assert_not_includes response.body, "pre-filled"
       get path, headers: { "X-Reimbursement-Version" => @expense.reload.payment_link_version }, as: :json
       assert_response :success
@@ -256,7 +257,7 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
     assert_select ".venmo-payment-action button", text: "Open Venmo and pay", count: 1
     assert_venmo_guidance(prefill: false)
     assert_select "dialog .requester-account strong", text: label
-    assert_select "[data-reimbursement-copy-target=note]", count: 0
+    assert_select "[data-reimbursement-copy-target=description]", text: "Cragmont Climbing: Dinner supplies", count: 1
     assert_select "dialog button[aria-label='Copy recipient']"
     assert_select "dialog button[aria-label='Copy amount']", count: 0
   end
@@ -292,7 +293,7 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
             assert_select ".paypal-payment-action [role=tooltip]", text: /pre-filled/, count: 0
           end
           assert_select "a[href=?][target=_blank][rel~=noopener][rel~=noreferrer][referrerpolicy=no-referrer][data-turbo=false][data-turbo-prefetch=false]",
-            "https://www.paypal.com/", text: manual ? "Open PayPal" : "Open PayPal and pay"
+            "https://www.paypal.com/", text: "Open PayPal"
         elsif manual
           assert_select ".venmo-payment-action, [role=tooltip]", count: 0
           assert_select "[role=status][data-reimbursement-copy-target=feedback]"

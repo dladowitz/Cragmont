@@ -109,11 +109,11 @@ class RequesterAccountsTest < ApplicationSystemTestCase
       assert_selector ".finance-reservation > section:first-child dd", exact_text: "$127.40", count: 1
       assert_selector ".finance-payment > dl .requester-amount dd", exact_text: "$127.40", count: 1
       within ".finance-payment > dl" do
-        row = find(".requester-amount + .requester-note")
-        row.assert_selector "dt", exact_text: "Note"
-        value = row.find("[data-reimbursement-copy-target=note]", exact_text: note)
-        copy = row.find("button[aria-label='Copy note']")
-        assert_equal "Copy note", copy.native.accessible_name
+        row = find(".requester-amount + .requester-description")
+        row.assert_selector "dt", exact_text: "Description"
+        value = row.find("[data-reimbursement-copy-target=description]", exact_text: note)
+        copy = row.find("button[aria-label='Copy description']")
+        assert_equal "Copy description", copy.native.accessible_name
         assert_operator copy.native.rect.width, :>=, 44 if width <= 980
         assert_operator copy.native.rect.x, :>=, value.native.rect.x + value.native.rect.width - 1
         assert value.evaluate_script("this.scrollWidth <= this.clientWidth + 1 && this.scrollHeight <= this.clientHeight + 1")
@@ -144,15 +144,15 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     assert_empty page.evaluate_script("window.providerOpens")
     within ".finance-payment > dl" do
       assert_empty copied
-      find("button[aria-label='Copy note']").send_keys(:enter)
-      assert_selector "[role=status]", exact_text: "Note copied."
+      find("button[aria-label='Copy description']").send_keys(:enter)
+      assert_selector "[role=status]", exact_text: "Description copied."
       assert_equal [ note ], copied
       find_button("Open Venmo and pay").send_keys(:enter)
-      assert_selector "[role=status]", exact_text: "If Venmo didn’t open, allow pop-ups or copy the recipient, amount, and note."
+      assert_selector "[role=status]", exact_text: "If Venmo didn’t open, allow pop-ups or copy the recipient, amount, and description."
       assert_venmo_open(destination.identifier, "127.40", copied.sole)
       page.execute_script("window.rejectCopy = true")
-      find("button[aria-label='Copy note']").click
-      assert_selector "[role=status]", exact_text: "Copy failed. Select the note and copy it manually."
+      find("button[aria-label='Copy description']").click
+      assert_selector "[role=status]", exact_text: "Copy failed. Select the description and copy it manually."
       assert_equal note, page.evaluate_script("window.getSelection().toString()")
     end
     click_link "Back to requests"
@@ -163,7 +163,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
       assert_selector "[role=tooltip]"
       assert_no_text "Verify the recipient and amount in Venmo before paying."
       click_button "Open Venmo and pay"
-      assert_selector "[role=status]", exact_text: "If Venmo didn’t open, allow pop-ups or copy the recipient and amount."
+      assert_selector "[role=status]", exact_text: "If Venmo didn’t open, allow pop-ups or copy the recipient, amount, and description."
       assert_no_selector ".requester-note"
       assert_venmo_open(destination.identifier, "1234.05", "Cragmont – Club expense – 7/1/2026")
       expense.withdrawn!
@@ -177,7 +177,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     assert_selector "[role=tooltip]", exact_text: reminder
     assert_no_text "pre-filled"
     click_button "Open Venmo and pay"
-    assert_selector "[role=status]", exact_text: "If Venmo didn’t open, allow pop-ups or copy the recipient and amount."
+    assert_selector "[role=status]", exact_text: "If Venmo didn’t open, allow pop-ups or copy the recipient, amount, and description."
     assert_no_selector ".requester-note"
     assert_equal [ [ "https://account.venmo.com/pay", "_blank", "noopener,noreferrer" ] ], page.evaluate_script("window.providerOpens")
     assert request.reload.pending?
@@ -200,13 +200,16 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     assert_empty copied
     assert_no_difference "CampsiteReimbursementAttempt.count" do
       within ".finance-payment > dl" do
-        assert_link "Open PayPal and pay", href: "https://www.paypal.com/"
+        assert_link "Open PayPal", href: "https://www.paypal.com/"
         find("button[aria-label='Copy recipient']").send_keys(:enter)
         assert_selector "[role=status]", text: "Recipient copied."
         assert_equal [ destination.identifier ], copied
         find("button[aria-label='Copy amount']").click
         assert_selector "[role=status]", text: "Amount copied."
         assert_equal [ destination.identifier, "1234.50" ], copied
+        find("button[aria-label='Copy description']").click
+        assert_selector "[role=status]", text: "Description copied."
+        assert_equal [ destination.identifier, "1234.50", "Cragmont Climbing: #{expense.description}" ], copied
       end
       click_button "Record manual reimbursement"
       assert_layout("dialog[open]")
@@ -221,7 +224,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
         find("button[aria-label='Copy recipient']").send_keys(:enter)
         assert_selector "[role=status]", text: /Copy failed.*copy it manually/
         assert_equal destination.identifier, page.evaluate_script("window.getSelection().toString()")
-        assert_equal 2, copied.length
+        assert_equal 3, copied.length
         click_button "Cancel"
       end
     end
@@ -260,8 +263,8 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     assert_no_selector ".confirmation-row"
     assert_text destination.identifier
     intercept_venmo
-    find("button[aria-label='Copy note']").click
-    assert_text "Note copied."
+    find("button[aria-label='Copy description']").click
+    assert_text "Description copied."
     assert_equal note, copied.last
     assert_venmo_prefill(destination.identifier, "7.05", copied.last, visible_note: true)
     @admin.roles = [ roles(:platform_admin) ]
@@ -386,7 +389,8 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     expense = @member.reimbursement_requests.create!(request_type: "club_expense", expense_date: "2026-07-01",
       description: "Private details", fees_paid: "1234.50")
     [ [ campsite, "7.05", "Cragmont Climbing: Hidden Valley campsite 72 / July 1st - July 3rd, 2026" ],
-      [ expense, "1234.50", "Cragmont – Club expense – 7/1/2026" ] ].each do |record, amount, note|
+      [ expense, "1234.50", "Cragmont Climbing: #{expense.description}" ] ].each do |record, amount, note|
+      field = "description"
       visit edit_admin_reimbursement_request_path(record)
       stub_clipboard
       page.execute_script("window.providerOpens = []; window.open = (...args) => window.providerOpens.push(args)")
@@ -394,16 +398,16 @@ class RequesterAccountsTest < ApplicationSystemTestCase
       [ 1440, 360, 320 ].each do |width|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
-        assert_selector ".requester-note [data-reimbursement-copy-target=note]", exact_text: note
+        assert_selector ".requester-#{field} [data-reimbursement-copy-target=#{field}]", exact_text: note
         guidance = "This opens a PayPal payment link with pre-filled recipient and amount.\n\n" \
           "This won’t automatically pay. Confirm details on PayPal before pressing pay.\n\nMake sure you are already logged into PayPal."
         within ".finance-payment > dl" do
-          assert_wallet_guidance("PayPal", guidance, width, find("button[aria-label='Copy note']"))
+          assert_wallet_guidance("PayPal", guidance, width, find("button[aria-label='Copy #{field}']"))
         end
       end
       within ".finance-payment > dl" do
         assert_no_text "Copy the note and paste"
-        %w[recipient amount note].each { |key| find("button[aria-label='Copy #{key}']").click }
+        %W[recipient amount #{field}].each { |key| find("button[aria-label='Copy #{key}']").click }
         assert_equal [ "SampleClimber42", amount, note ], copied
         assert_empty page.evaluate_script("window.providerOpens")
         find_button("Open PayPal and pay").send_keys(:enter)
@@ -489,10 +493,10 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     link = find_button("Open Venmo and pay")
     assert_no_text :all, "Venmo note"
     if visible_note
-      assert_selector "[data-reimbursement-copy-target=note]", exact_text: note
+      assert_selector "[data-reimbursement-copy-target=description]", exact_text: note
     else
       assert_no_text :all, note
-      assert_no_selector "button[aria-label='Copy note']"
+      assert_selector "button[aria-label='Copy description']"
     end
     link.hover
     assert_empty page.evaluate_script("window.providerOpens")
@@ -579,7 +583,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
       end
       account.assert_no_text "Copy recipient"
       account.assert_no_text "Copy amount"
-      (manual ? %w[recipient] : %w[recipient amount]).each do |value|
+      (manual ? %w[recipient] : %w[recipient amount description]).each do |value|
         field = account.find("[data-reimbursement-copy-target=#{value}]")
         icon = account.find("button[aria-label='Copy #{value}']")
         assert_equal "Copy #{value}", icon.native.accessible_name
@@ -587,7 +591,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
         assert_in_delta icon.native.rect.y + icon.native.rect.height / 2, field.native.rect.y + field.native.rect.height / 2, 2
         assert_operator icon.native.rect.width, :>=, 44 if width <= 760
       end
-      buttons = manual ? 1 : 3
+      buttons = manual ? 1 : 4
       buttons += 1 if manual && account.has_link?("Open PayPal", wait: 0)
       account.all(".button", count: buttons).each do |control|
         assert control.evaluate_script("this.scrollWidth <= this.clientWidth && this.getBoundingClientRect().right <= innerWidth + 1")

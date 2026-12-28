@@ -4,6 +4,7 @@ class PayoutDestination < ApplicationRecord
     "venmo" => { "USER_HANDLE" => "Handle", "EMAIL" => "Email address", "PHONE" => "US mobile number" }.freeze,
     "paypal" => { "PAYPAL_ME" => "PayPal.Me handle", "EMAIL" => "Email address", "PHONE" => "Phone number" }.freeze
   }.freeze
+  PAYPAL_EMAIL_SUFFIX = /\.(?:[a-z]{2,63}|xn--[a-z0-9-]{1,58}[a-z0-9])\z/i
   PAYPAL_ME_HANDLE = /\A(?![0-9]{7,15}\z)[A-Za-z0-9]{1,20}\z/
   VENMO_HANDLE = /\A[A-Za-z0-9_-]{1,63}\z/
   US_PHONE = /\A(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?[2-9]\d{2}[ .-]?\d{4}\z/
@@ -72,15 +73,17 @@ class PayoutDestination < ApplicationRecord
     recipient_type_supported? && !paypal_me?
   end
 
-  # Existing email and phone destinations remain valid for historical and automated payouts.
-  # Account forms must explicitly replace them with a new handle.
-  def assign_account(attributes)
+  # Member forms can opt into PayPal contacts. Older forms default to a handle.
+  def assign_account(attributes, paypal_contacts: false)
     assign_attributes(attributes.slice(:wallet, :venmo_recipient_type))
     self.identifier = attributes[:identifier]
     return unless wallet == "paypal"
 
-    self.paypal_recipient_type = "PAYPAL_ME"
-    if attributes[:paypal_recipient_type].present? && attributes[:paypal_recipient_type] != "PAYPAL_ME"
+    type = attributes[:paypal_recipient_type].presence || "PAYPAL_ME"
+    if type == "PAYPAL_ME" || (paypal_contacts && RECIPIENT_TYPES.fetch("paypal").key?(type))
+      self.paypal_recipient_type = type
+    else
+      self.paypal_recipient_type = "PAYPAL_ME"
       self.identifier = nil
       errors.add(:identifier, "Enter a PayPal handle to save a PayPal account.")
     end
@@ -122,6 +125,10 @@ class PayoutDestination < ApplicationRecord
       pattern = VENMO_HANDLE
       message = "Enter your Venmo handle without the @ symbol, like ahonnold."
     when "EMAIL"
+      if wallet == "paypal" && !PAYPAL_EMAIL_SUFFIX.match?(identifier.to_s)
+        errors.add(:identifier, "Enter a complete PayPal email address, like name@example.com.")
+        return
+      end
       pattern = URI::MailTo::EMAIL_REGEXP
       message = wallet == "venmo" ? "Enter the email address for your Venmo account." : "Enter the email address for your PayPal account."
     when "PHONE"
