@@ -5,6 +5,26 @@ class PublicNavigationTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "email group link appears once in the right menu for each sign-in state" do
+    [ false, true ].each do |signed_in|
+      resize(1440)
+      log_in_as(users(:sam)) if signed_in
+      [ 320, 390, 760, 1440 ].each do |width|
+        resize(width)
+        visit root_path
+        find("label.public-nav-toggle").click if width <= 760
+        find(".public-nav summary", exact_text: signed_in ? "Club" : "All trips").send_keys(:enter)
+        assert_selector ".public-nav a[href='#{join_the_list_path}']", count: 1, visible: :all
+        position = signed_in ? "first" : "last"
+        link = find(".public-nav details[open] a:#{position}-child", exact_text: "Join the email group")
+        assert_equal join_the_list_path, URI(link[:href]).path
+        assert link.evaluate_script("this.getBoundingClientRect().right <= innerWidth")
+        link.click
+        assert_current_path join_the_list_path
+      end
+    end
+  end
+
   test "mobile group order matches tab order and the All trips links keep their destinations" do
     user = users(:sam)
     log_in_as(user)

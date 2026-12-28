@@ -12,7 +12,7 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav.public-nav details:first-of-type a[href='#{trips_path}']", "Upcoming trips"
     assert_select "nav.public-nav details:first-of-type a[href='#{past_trips_path}']", "Past Trips"
     assert_select "nav.public-nav details:first-of-type a[href='#{trip_reports_path}']", "Trip Reports"
-    assert_select "nav.public-nav details:first-of-type a[href='#{join_the_list_path}']", count: 0
+    assert_select "nav.public-nav details:first-of-type a:last-child[href='#{join_the_list_path}']", "Join the email group"
     assert_select "nav.public-nav details:nth-of-type(2) summary", "Resources"
     assert_select "nav.public-nav details:nth-of-type(2) a" do |links|
       assert_equal [ "Training", "Vendors", "News", "Upcoming Events" ], links.map(&:text)
@@ -23,7 +23,7 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav.public-nav details:nth-of-type(4) a[href='#{new_help_request_path}']", "Get Help"
     assert_select "nav.public-nav details:nth-of-type(3) a[href='#{about_path}']", "About"
     assert_select "nav.public-nav details:nth-of-type(3) a" do |links|
-      assert_equal [ "Membership", "History", "About", "Join the List" ], links.map(&:text)
+      assert_equal [ "Membership", "History", "About" ], links.map(&:text)
     end
     assert_select "nav.public-nav details:nth-of-type(4) summary", "Help"
     assert_select "nav.public-nav details:nth-of-type(4) a[href=?]", how_tos_path, text: "How-To Articles"
