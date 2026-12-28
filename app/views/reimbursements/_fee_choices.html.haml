@@ -1,0 +1,4 @@
+- @fee_choices.each do |cancellation|
+  .panel-header.profile-panel-header
+    %p= cancellation.fee_label
+    = ui_link "Request fee reimbursement", new_reimbursement_path(request_type: "cancellation_fee", campsite_cancellation_id: cancellation.id), variant: :secondary

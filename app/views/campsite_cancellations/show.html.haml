@@ -29,6 +29,13 @@
       %p Thanks for helping us keep costs down. That’s how we can offer low-cost rock climbing trips.
     - elsif record.settled?
       %p Thanks for confirming your cancellation. No repayment is due.
+      - if !record.reimbursed? && record.holder_id?
+        - if (claim = record.fee_request)
+          %p Cancellation fee reimbursement: #{claim.status.humanize}
+          = ui_link "View reimbursement", reimbursement_path(claim), variant: :secondary
+        - else
+          %p If Recreation.gov kept a cancellation fee, you can request reimbursement now or later under Reimbursements.
+          = ui_link "Request cancellation fee reimbursement", new_reimbursement_path(request_type: "cancellation_fee", campsite_cancellation_id: record.id), variant: :primary
     - else
       - if record.no_refund_reported_at?
         %p{role: "status"} Thanks for reporting that you received no refund. The club will review it. Only pay below if you later receive a refund.

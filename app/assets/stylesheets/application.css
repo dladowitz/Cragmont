@@ -1744,6 +1744,7 @@ body.trip-show-page .trip-resource-links {
     min-width: 0;
   }
 
+  .campsite-reimbursement-details > .status,
   .campsite-reimbursement-details > .campsite-reimbursement-buttons {
     grid-column: 1 / -1;
   }
@@ -2459,6 +2460,18 @@ td span {
 
 .help-panel {
   max-width: 980px;
+}
+
+.help-panel > .panel-header {
+  margin-bottom: 16px;
+}
+
+.help-panel > .panel-header h1 {
+  margin: 0 0 8px;
+}
+
+.help-panel > .panel-header p {
+  margin: 0;
 }
 
 .help-layout,

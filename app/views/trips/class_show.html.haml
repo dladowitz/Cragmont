@@ -8,7 +8,7 @@
 .trip-show-mobile-hero
   .trip-show-mobile-hero-copy
     .trip-title-line
-      %h1= public_member_text(@trip.name)
+      = render "trips/title", trip: @trip
       = trip_type_badge(@trip)
     %p.trip-show-mobile-location= public_member_text(@trip.location)
     %p.trip-show-mobile-dates
@@ -25,7 +25,7 @@
     .panel-header.trip-summary-header
       .trip-summary-copy
         .trip-title-line
-          %h1= public_member_text(@trip.name)
+          = render "trips/title", trip: @trip
           = trip_type_badge(@trip)
         %h2= public_member_text(@trip.location)
         %p

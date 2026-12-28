@@ -27,6 +27,10 @@
         %dt Fees paid
         %dd= @display_amount
     - else
+      - if (cancellation = submission.campsite_cancellation)
+        %div
+          %dt Canceled campsite
+          %dd= link_to cancellation.fee_label, admin_campsite_cancellations_path(anchor: dom_id(cancellation))
       %div
         %dt Original expense paid to
         %dd= submission.paid_to.presence || "Not provided"
@@ -67,7 +71,7 @@
         %dd.denial-reason= submission.denial_reason.presence || "No reason was recorded for this request."
       %div
         %dt Denied by
-        %dd= submission.denied_by&.full_name || "Not recorded"
+        %dd= submission.automatic_cancellation_denial? ? "System" : (submission.denied_by&.full_name || "Not recorded")
       %div
         %dt Denied on
         %dd= submission.denied_on&.to_fs(:long) || "Not recorded"

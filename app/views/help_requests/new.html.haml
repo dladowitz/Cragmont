@@ -1,14 +1,16 @@
 - content_for :body_class, "help-request-page"
 = render "shared/public_header"
 .public-mobile-hero.public-mobile-hero-help
-  %h1.public-mobile-hero-title Need Help?
+  %h1.public-mobile-hero-title.page-title-with-icon
+    = render "title"
   %span.public-mobile-hero-caption The Rostrum, Yosemite National Park
 
 %main.public-main
   = ui_panel(class: "help-panel") do
     .panel-header
       %div
-        %h1 Need Help?
+        %h1.page-title-with-icon
+          = render "title"
         %p.muted Report an issue, ask questions, or generally just reach out to us.
     .help-layout
       .help-copy

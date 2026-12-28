@@ -397,6 +397,10 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+.reimbursement-options { margin-top: 16px; }
+.reimbursement-options h2 { margin: 0 0 12px; }
+.reimbursement-options .reimbursement-choices { margin-bottom: 0; }
+.reimbursement-choices .button span { white-space: normal; }
 .reimbursement-choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -408,7 +412,35 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .reimbursement-choices .button::before { content: ""; position: absolute; inset: 0; }
 .page-title-with-icon { display: flex; align-items: center; gap: 10px; }
 .page-title-with-icon > svg { width: min(1.25em, 2.5rem); height: auto; color: var(--accent); }
+.public-main h1.page-title-with-icon:not(.public-trip-title) > svg,
+.public-mobile-hero-title.page-title-with-icon > svg { width: 1em; }
+.public-mobile-hero-title.page-title-with-icon > svg { color: inherit; }
 .page-title-with-icon > svg.trip-type-icon { width: min(1.5625em, 3.125rem); }
+.trip-title-line h1.public-trip-title {
+  --trip-icon-size: min(1em, 3.125rem);
+  position: relative;
+  display: block;
+  padding-inline-start: calc(var(--trip-icon-size) + 10px);
+  overflow-wrap: anywhere;
+}
+.trip-title-line h1.public-trip-title > svg.trip-type-icon {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--trip-icon-size);
+}
+.trip-show-mobile-hero .trip-title-line h1.public-trip-title {
+  --trip-icon-size: 2.275rem;
+  font-size: 2.52rem;
+}
+.trip-show-mobile-hero .public-trip-title > svg.trip-type-icon {
+  color: inherit;
+  /* Keep the original line weight as the mobile artwork grows from 1.75rem. */
+  --trip-stroke-scale: calc(1.75 / 2.275);
+  stroke-width: calc(2 * var(--trip-stroke-scale));
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 60%));
+}
 .admin-trips-heading { flex-wrap: wrap; row-gap: 8px; margin-bottom: 4px; }
 .admin-trip-type-modal { max-width: 38rem; }
 .admin-trip-type-modal .trip-type-choice-actions {
