@@ -172,7 +172,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
     assert_no_selector ".confirmation-row, .confirmation-admins, [data-request-review-target=status]"
     assert_selector ".confirmation-preview img"
     assert_button "Record manual reimbursement"
-    assert_selector ".reimbursement-details dd", exact_text: description
+    assert_selector ".reimbursement-details dd", exact_text: "Cragmont Climbing: #{description}"
     assert_selector ".reimbursement-details dd", exact_text: "Summit Market"
     assert_selector ".reimbursement-details dd", exact_text: "$35.40"
     assert_no_selector ".reimbursement-details form, .reimbursement-details input, .reimbursement-details textarea", visible: :all
@@ -1113,7 +1113,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
           assert_preview_lines(preview, limit: 3, expect_overflow: width != 760)
           click_link "View details"
         end
-        full = find(".reimbursement-details dd", exact_text: description)
+        full = find(".reimbursement-details dd", exact_text: "Cragmont Climbing: #{description}")
         assert full.evaluate_script("this.scrollHeight === this.clientHeight")
         click_link "Back to requests"
       end

@@ -73,7 +73,7 @@ class Admin::ManualReimbursementsTest < ActionDispatch::IntegrationTest
     assert_equal 1000, description.size
     @expense.update!(description: description)
     version = open_form(@expense)
-    assert_select ".reimbursement-details dd", text: description
+    assert_select ".requester-description dd", text: "Cragmont Climbing: #{description}"
     assert_no_enqueued_jobs { record(@expense, version) }
     assert @expense.reload.paid?
     assert_equal description, @expense.reimbursement_attempt.reload.expense_description

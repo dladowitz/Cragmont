@@ -1,4 +1,3 @@
-- note = payment_link_note(submission, @payment_destination) if @copy_amount && (submission.campsite_registration? || @payment_destination.paypal_me?)
 .requester-amount
   %dt Amount
   %dd
@@ -8,13 +7,15 @@
         = render "admin/reimbursement_requests/copy_icon", field: "amount"
     - else
       = @display_amount
-  - if @copy_amount && !note
-    = render "admin/reimbursement_requests/provider_actions", submission: submission, destination: @payment_destination, manual: false
-- if note
-  .requester-note
-    %dt Note
-    %dd
+- description = reimbursement_description(submission)
+.requester-description
+  %dt Description
+  %dd.expense-description
+    - if @copy_amount
       %span.reimbursement-copy-value
-        %span{data: { reimbursement_copy_target: "note" }}= note
-        = render "admin/reimbursement_requests/copy_icon", field: "note"
+        %span{data: { reimbursement_copy_target: "description" }}= description
+        = render "admin/reimbursement_requests/copy_icon", field: "description"
+    - else
+      = description
+  - if @copy_amount
     = render "admin/reimbursement_requests/provider_actions", submission: submission, destination: @payment_destination, manual: false

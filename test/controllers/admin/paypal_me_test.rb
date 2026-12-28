@@ -13,7 +13,7 @@ class Admin::PaypalMeTest < ActionDispatch::IntegrationTest
       description: "Private description", fees_paid: "14.05")
   end
 
-  test "member and admin editors require PayPal.Me and leave legacy accounts intact on errors" do
+  test "members can edit PayPal contacts and invalid edits leave saved accounts intact" do
     destination = @member.create_payout_destination!(wallet: "paypal", identifier: "sample@example.test", confirmed_at: 1.day.ago)
     [ [ @member, profile_payout_destination_path, edit_profile_payout_destination_path ],
       [ @finance, admin_user_payout_destination_path(@member), edit_admin_user_payout_destination_path(@member) ] ].each do |actor, path, edit|
@@ -22,16 +22,21 @@ class Admin::PaypalMeTest < ActionDispatch::IntegrationTest
         destination.update!(paypal_recipient_type: type, identifier: identifier)
         before = destination.reload.notification_settings
         get edit
-        assert_select ".payout-paypal-hint", text: /saved PayPal account is unchanged/
-        assert_select "select#payout_destination_paypal_recipient_type", count: 0
-        assert_select "#payout_destination_identifier[value]:not([value=''])", count: 0
+        if actor == @member
+          assert_select "#payout_destination_paypal_recipient_type option[selected][value=?]", type
+          assert_select "#payout_destination_identifier[value=?]", identifier
+        else
+          assert_select ".payout-paypal-hint", text: /saved PayPal account is unchanged/
+          assert_select "select#payout_destination_paypal_recipient_type", count: 0
+          assert_select "#payout_destination_identifier[value]:not([value=''])", count: 0
+        end
         assert_no_enqueued_emails do
           [ {}, { paypal_recipient_type: type, identifier: "TestClimber" }, { identifier: identifier },
             { identifier: "4155550123" }, { identifier: "paypal.me/test" }, { identifier: "a" * 21 },
             { identifier: "abc?redirect=123" } ].each do |changes|
             patch path, params: { payout_destination: { wallet: "paypal", consent: "1" }.merge(changes) }
             assert_response :unprocessable_entity
-            assert_select "#payout-identifier-error", text: /PayPal handle/
+            assert_select "#payout-identifier-error", text: /PayPal (handle|account|email address)/
             assert_equal before, destination.reload.notification_settings
           end
         end

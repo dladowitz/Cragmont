@@ -53,10 +53,22 @@ module ReimbursementsHelper
 
     return "Cragmont – Club expense – #{submission.expense_date.strftime("%-m/%-d/%Y")}" if submission.is_a?(ReimbursementRequest) && submission.club_expense?
 
+    campsite_payment_description(submission)
+  end
+
+  def reimbursement_description(submission)
+    return campsite_payment_description(submission) if submission.campsite_registration?
+    return campsite_payment_description(submission.canceled_campsite, cancellation: true) if submission.campsite_cancellation_id?
+
+    "Cragmont Climbing: #{submission.description.sub(/\ACragmont Climbing:\s*/i, "")}"
+  end
+
+  def campsite_payment_description(submission, cancellation: false)
     site = submission.is_a?(Campsite) ? submission : submission.campsite || submission
     number = reimbursement_site_identifier(site.site_number)
     location = site.campground.name.squish
     location = "#{location} campsite #{number}" if number
+    location = "Campsite cancellation fee – #{location}" if cancellation
     arrival = venmo_campsite_date(site.arrival_date, year: site.arrival_date.year != site.checkout_date.year)
     checkout = venmo_campsite_date(site.checkout_date, year: true)
     "Cragmont Climbing: #{location} / #{arrival} - #{checkout}"

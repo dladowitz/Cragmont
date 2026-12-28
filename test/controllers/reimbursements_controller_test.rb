@@ -57,8 +57,8 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
     get reimbursements_path
     assert_select ".reimbursement-account .payout-destination-value", text: "PayPal: +442079460123"
     get edit_profile_payout_destination_path
-    assert_select "#payout_destination_identifier[value]:not([value=''])", count: 0
-    assert_select ".payout-paypal-hint", text: /saved PayPal account is unchanged/
+    assert_select "#payout_destination_identifier[value='+442079460123']"
+    assert_select "#payout_destination_paypal_recipient_type option[selected][value=PHONE]"
     assert_equal "+442079460123", destination.reload.identifier
   end
 

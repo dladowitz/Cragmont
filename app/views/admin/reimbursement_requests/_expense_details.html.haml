@@ -35,9 +35,6 @@
         %dt Original expense paid to
         %dd= submission.paid_to.presence || "Not provided"
       %div
-        %dt Description
-        %dd= submission.description
-      %div
         %dt Expense date
         %dd= submission.expense_date.to_fs(:long)
     - if submission.club_expense? && @receipts.empty?

@@ -43,9 +43,13 @@ On **Finances → Campsite Reimbursements**, each eligible reservation shows its
 
 For eligible Venmo requests, choose **Open Venmo and pay** on the details page. Make sure you’re already logged into Venmo. Cragmont checks the saved request and account again when you click. Confirm the payment details in Venmo. If a browser blocks the new tab, allow pop-ups or copy the values.
 
-For a confirmed Venmo handle, **Open Venmo and pay** tries to fill in the handle, amount and a Cragmont note on the payment page. The campsite note includes the campground, site number when known, arrival and checkout dates. Linked requests use the trip’s campsite details. Other requests use “Club expense” and the expense date. These values go in the Venmo URL when you open it and may appear in browser history. Verify all three in Venmo before paying. If a value is missing, use the copy icons for the recipient and amount. On campsite details, **Copy note** copies the exact note for Venmo. Email and phone accounts open the plain Venmo payment page. For an existing PayPal email or phone destination, **Open PayPal and pay** opens the PayPal homepage.
+For a confirmed Venmo handle, **Open Venmo and pay** tries to fill in the handle, amount and a Cragmont note on the payment page. The campsite note includes the campground, site number when known, arrival and checkout dates. Linked requests use the trip’s campsite details. Other requests use “Club expense” and the expense date. These values go in the Venmo URL when you open it and may appear in browser history. Verify all three in Venmo before paying. If a value is missing, use the copy icons for the recipient and amount. Email and phone accounts open the plain Venmo payment page.
 
-For a confirmed PayPal handle, **Open PayPal and pay** rechecks eligibility and opens the requester’s PayPal.Me page with the USD amount. The handle and amount may appear in browser history. Verify the recipient and amount before confirming in PayPal. The note remains available in Cragmont. These handles work only for manual reimbursement. Cragmont never submits them to the Payouts API.
+In **Reimbursement Requests**, use **Copy description** to copy the campground, site number when known, and dates for campsite payments. A cancellation fee also includes the fee label. For other club expenses the description contains the club name and the submitted text. Review the text before pasting it into a payment app.
+
+For PayPal email or phone destinations, **Open PayPal** opens the PayPal homepage. Copy the recipient and amount from Cragmont and verify them in PayPal before paying.
+
+For a confirmed PayPal handle, **Open PayPal and pay** rechecks eligibility and opens the requester’s PayPal.Me page with the USD amount. The handle and amount may appear in browser history. Verify the recipient and amount before confirming in PayPal. The description remains available in Cragmont. These handles work only for manual reimbursement. Cragmont never submits them to the Payouts API.
 
 After paying the requester elsewhere, choose **Record manual reimbursement** on the request’s details page. You can also record a campsite payment from **Finances → Campsite Reimbursements** or from the campsite on the trip. **Reserved by** identifies the person on a standalone reservation. Check the campsite, dates and amount before recording. Under **Reimbursed by**, select the admin who paid. Finance Admins appear first, followed by Super Admins and then other admins. The method defaults to the requester’s saved provider when available. Choose the method actually used and enter the payment date. Add a confirmation number and notes if available. **Record Reimbursement** marks the request paid and records the signed-in admin separately in **Reimbursement Details**. It sends no money and requires no saved payout account.
 
@@ -55,7 +59,7 @@ Campsite requests become eligible when a campsite reviewer saves all seven confi
 
 Admins can mark **Recreation.gov campground** when creating or editing a campground. The campground details show the saved flag. Campgrounds start unchecked. Only this checkbox determines whether the two numbers and a receipt are required on submission, member edits and campsite review corrections. They are optional at every unchecked campground, including those in Yosemite. Changing the flag leaves saved requests and linked trips intact.
 
-The person listed under **Registered by** can confirm a reimbursement account in **Reimbursements** regardless of club membership. To add or edit Venmo or PayPal here, enter the handle without the `@` symbol. For PayPal use the name from the PayPal.Me link, up to 20 letters and digits. Saved email and phone destinations continue to work until replaced. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
+The person listed under **Registered by** can confirm a reimbursement account in **Reimbursements** regardless of club membership. Enter a Venmo handle without the `@` symbol. For PayPal, choose **Handle**, **Email address**, or **Phone number**. A handle is the name from the PayPal.Me link, up to 20 letters and digits. Include the country code for phone numbers outside the US. A Finance Admin or Super Admin reviews and sends the recorded fee from **Finances → Campsite Reimbursements**. Use **Record Reimbursement** after an external payment and enter its confirmation number if available.
 
 ### Review a campsite request
 
@@ -125,7 +129,7 @@ Checkout uses the existing Stripe credentials and signed webhook endpoint for `c
    PAYPAL_PAYOUTS_ENABLED=true
    ```
 
-5. Use an isolated test account with an existing confirmed Sandbox PayPal email. The account forms now accept only handles for PayPal. On a test campsite, set **Registered by** to that user and enter a small positive registration fee.
+5. In an isolated test account, choose PayPal and confirm the sandbox email address under **Reimbursements**. On a test campsite, set **Registered by** to that user and enter a small positive registration fee.
 6. As a Finance Admin or Super Admin, open **Finances → Campsite Reimbursements → Review & Send Reimbursement**. Check the recipient and amount, then send once. Look for `POST /paypal/webhooks` with HTTP 200 in the Rails log. Refresh the reimbursement history and compare the result with the Sandbox account activity. A queued payout alone does not confirm payment.
 7. After the test completes, press Ctrl+C to stop ngrok, set `PAYPAL_PAYOUTS_ENABLED=false`, and restart Rails.
 

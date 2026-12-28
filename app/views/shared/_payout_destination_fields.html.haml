@@ -15,29 +15,33 @@
   = form.hidden_field :venmo_recipient_type, value: "USER_HANDLE"
   - if (warning = PaypalPayoutsClient.sandbox_warning("venmo", "USER_HANDLE"))
     %p#payout-venmo-sandbox-warning.payout-venmo-recipient-type.payout-sandbox-warning.warning-status{role: "status"}= warning
-= form.hidden_field :paypal_recipient_type, value: "PAYPAL_ME"
 - unless handle_only
-  - wallet = "venmo"
-  - types = PayoutDestination::RECIPIENT_TYPES.fetch(wallet)
-  - field = "#{wallet}_recipient_type"
-  - recipient_type_error = form.object.errors[field].first
-  - error_id = "payout-#{wallet}-type-error"
-  - current_type = form.object.public_send(field)
-  .field{class: "payout-#{wallet}-recipient-type"}
-    = required_label form, field, "#{PayoutDestination::WALLETS.fetch(wallet)} recipient type"
-    -# form.select inserts a blank option on required dropdowns.
-    - selected = types.key?(current_type) ? current_type : types.keys.first
-    = select_tag form.field_name(field), options_for_select(types.invert, selected), id: form.field_id(field), required: true,
-      aria: { invalid: ("true" if recipient_type_error), describedby: (error_id if recipient_type_error) }
-    - if (sandbox_warning = PaypalPayoutsClient.sandbox_warning(wallet, "PHONE"))
-      %p.payout-sandbox-warning.warning-status{id: "payout-#{wallet}-sandbox-warning", role: "status"}= sandbox_warning
-    - if recipient_type_error
-      %p.payout-field-error{id: error_id, role: "alert"}= recipient_type_error
+  = form.hidden_field :paypal_recipient_type, value: "PAYPAL_ME"
+- wallet = handle_only ? "paypal" : "venmo"
+- types = PayoutDestination::RECIPIENT_TYPES.fetch(wallet)
+- types = types.merge("PAYPAL_ME" => "Handle") if wallet == "paypal"
+- field = "#{wallet}_recipient_type"
+- recipient_type_error = form.object.errors[field].first
+- error_id = "payout-#{wallet}-type-error"
+- current_type = form.object.recipient_type if form.object.wallet == wallet
+.field{class: "payout-#{wallet}-recipient-type"}
+  = required_label form, field, "#{PayoutDestination::WALLETS.fetch(wallet)} recipient type"
+  -# form.select inserts a blank option on required dropdowns.
+  - selected = types.key?(current_type) ? current_type : types.keys.first
+  = select_tag form.field_name(field), options_for_select(types.invert, selected), id: form.field_id(field), required: true,
+    aria: { invalid: ("true" if recipient_type_error), describedby: (error_id if recipient_type_error) }
+  - if (sandbox_warning = PaypalPayoutsClient.sandbox_warning(wallet, "PHONE"))
+    %p.payout-sandbox-warning.warning-status{id: "payout-#{wallet}-sandbox-warning", role: "status"}= sandbox_warning
+  - if recipient_type_error
+    %p.payout-field-error{id: error_id, role: "alert"}= recipient_type_error
 .field
   = form.label :identifier do
     - if handle_only
       %span.payout-venmo-hint Venmo handle
-    %span.payout-paypal-hint Handle
+    %span.payout-paypal-hint.paypal-handle Handle
+    - if handle_only
+      %span.payout-paypal-hint.paypal-email Email address
+      %span.payout-paypal-hint.paypal-phone Phone number
     %span.payout-destination-label Payout destination
     = required_marker
   #payout-identifier-hint.muted
@@ -49,10 +53,13 @@
           Enter your Venmo handle without the @ symbol (for example, ahonnold).
     - else
       %span.payout-venmo-hint Enter your Venmo handle without the @ symbol (for example, ahonnold), or use your Venmo email address or US mobile number.
-    %span.payout-paypal-hint
+    %span.payout-paypal-hint.paypal-handle
       - if @legacy_paypal
         Your saved PayPal account is unchanged. To replace it, enter your PayPal handle.
       Enter your PayPal handle without the @ symbol (for example, ahonnold).
+    - if handle_only
+      %span.payout-paypal-hint.paypal-email Enter the email address linked to your PayPal account.
+      %span.payout-paypal-hint.paypal-phone Enter your PayPal phone number. Include the country code for numbers outside the US.
   = form.text_field :identifier, required: true, maxlength: 127, autocomplete: "off", autocapitalize: "none", spellcheck: false,
     aria: {invalid: identifier_error.present?, describedby: ["payout-identifier-hint", ("payout-identifier-error" if identifier_error)]}
   - if identifier_error

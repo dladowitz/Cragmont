@@ -3,6 +3,23 @@ require "test_helper"
 class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
+  test "PayPal emails need a domain ending and support short and long suffixes" do
+    member = users(:sam)
+    log_in_as(member)
+    fields = { wallet: "paypal", paypal_recipient_type: "EMAIL", consent: "1" }
+    %w[alex@example alex@example. alex@example.x alex@example.123].each do |email|
+      patch profile_payout_destination_path, params: { payout_destination: fields.merge(identifier: email) }
+      assert_response :unprocessable_entity
+      assert_select "#payout-identifier-error", text: /complete PayPal email/
+      assert_nil member.reload.payout_destination
+    end
+    %w[alex@example.co.uk alex@example.technology alex@example.COM].each do |email|
+      patch profile_payout_destination_path, params: { payout_destination: fields.merge(identifier: email) }
+      assert_redirected_to reimbursements_path
+      assert_equal email, member.reload.payout_destination.identifier
+    end
+  end
+
   test "only the account owner can manage a confirmed destination and see it on Reimbursements" do
     get profile_url
     assert_redirected_to new_session_url
@@ -15,13 +32,13 @@ class ProfilePayoutDestinationsControllerTest < ActionDispatch::IntegrationTest
     get edit_profile_payout_destination_url
     assert_response :success
     assert_select "legend .required-marker", count: 1
-    assert_select "label .required-marker", count: 2
+    assert_select "label .required-marker", count: 3
     assert_select "select[name='payout_destination[venmo_recipient_type]']", count: 0
     assert_select "input[type=hidden][name='payout_destination[venmo_recipient_type]'][value=USER_HANDLE]"
     assert_select "label[for=payout_destination_identifier] .payout-venmo-hint", text: "Venmo handle"
     assert_select "#payout_destination_identifier[required]"
-    assert_select "select[name='payout_destination[paypal_recipient_type]']", count: 0
-    assert_select "input[type=hidden][name='payout_destination[paypal_recipient_type]'][value=PAYPAL_ME]"
+    assert_select "select#payout_destination_paypal_recipient_type[required] option", count: 3
+    assert_select "#payout_destination_paypal_recipient_type option[selected][value=PAYPAL_ME]"
     assert_select "label .payout-paypal-hint", text: "Handle"
     assert_select "#payout-identifier-hint .payout-venmo-hint", text: /Enter your Venmo handle without the @ symbol/
     assert_select "#payout-identifier-hint + input[aria-describedby=payout-identifier-hint]"

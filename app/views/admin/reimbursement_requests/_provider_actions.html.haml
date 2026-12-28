@@ -8,7 +8,7 @@
   - else
     - provider = PayoutDestination::WALLETS.fetch(destination.wallet)
     - tip_id = dom_id(submission, :payment_tip)
-    - label = "Open #{provider} and pay"
+    - label = legacy_paypal ? "Open PayPal" : "Open #{provider} and pay"
     - position_tip = "mouseenter->reimbursement-copy#positionTip focusin->reimbursement-copy#positionTip" if submission.is_a?(Campsite)
     .wallet-payment-action{class: "#{destination.wallet}-payment-action", data: { action: position_tip }}
       - if legacy_paypal && !submission.is_a?(Campsite)
@@ -26,7 +26,10 @@
           %span This opens a #{provider} payment link with pre-filled recipient and amount.
           %br
           %br
-        %span This won’t automatically pay. Confirm details on #{provider} before pressing pay.
+        - if legacy_paypal
+          %span Enter the recipient and amount in PayPal. Verify both before paying.
+        - else
+          %span This won’t automatically pay. Confirm details on #{provider} before pressing pay.
         %br
         %br
         %span Make sure you are already logged into #{provider}.

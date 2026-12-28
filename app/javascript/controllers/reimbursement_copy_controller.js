@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["recipient", "amount", "note", "feedback"]
+  static targets = ["recipient", "amount", "description", "feedback"]
 
   positionTip({ currentTarget }) {
     const tip = currentTarget.querySelector("[role=tooltip]")
@@ -27,7 +27,7 @@ export default class extends Controller {
     button.setAttribute("aria-busy", "true")
     const feedback = this.feedbackTarget
     const fallback = this.hasRecipientTarget
-      ? `If ${provider} didn’t open, allow pop-ups or copy the ${this.hasNoteTarget && provider === "Venmo" ? "recipient, amount, and note" : "recipient and amount"}.`
+      ? `If ${provider} didn’t open, allow pop-ups or copy the ${this.hasDescriptionTarget && provider === "Venmo" ? "recipient, amount, and description" : "recipient and amount"}.`
       : `If ${provider} didn’t open, allow pop-ups and try again.`
     feedback.textContent = ""
     try {
@@ -81,8 +81,8 @@ export default class extends Controller {
     this.copy(this.amountTarget, "Amount")
   }
 
-  copyNote() {
-    this.copy(this.noteTarget, "Note")
+  copyDescription() {
+    this.copy(this.descriptionTarget, "Description")
   }
 
   async copy(source, label) {
