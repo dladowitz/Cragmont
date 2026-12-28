@@ -483,6 +483,8 @@ class ReimbursementsTest < ApplicationSystemTestCase
           end
         end
         assert_no_selector "dialog[open]"
+        # The browser restores focus before the close handler clears the previous frame.
+        assert_no_selector "turbo-frame#reimbursement_detail[src]", visible: :all
         assert_selector "a:focus", text: name
         assert_current_path reimbursements_path
       end
