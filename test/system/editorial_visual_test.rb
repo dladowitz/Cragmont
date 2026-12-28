@@ -275,7 +275,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
       end
     end
     find(".public-nav-checkbox", visible: :all).send_keys(:space)
-    summary = find(".public-nav-group summary", exact_text: "All trips")
+    summary = find(".public-nav-group summary", exact_text: "Trips")
     assert_equal "rgba(32, 51, 48, 1)", summary.native.css_value("color")
     summary.send_keys(:enter)
     link = find(".public-nav-dropdown a", text: "Past Trips", exact_text: true)
@@ -567,15 +567,15 @@ class EditorialVisualTest < ApplicationSystemTestCase
 
   test "navigation dismisses on outside clicks and Escape without breaking links" do
     visit trip_reports_path
-    find(".public-nav-group summary", exact_text: "All trips").click
+    find(".public-nav-group summary", exact_text: "Trips").click
     assert_selector ".public-nav-group[open]"
     find("h1").click
     assert_no_selector ".public-nav-group[open]"
 
-    find(".public-nav-group summary", exact_text: "All trips").click
+    find(".public-nav-group summary", exact_text: "Trips").click
     find(".public-nav-dropdown a", text: "Past Trips", exact_text: true).send_keys(:escape)
     assert_no_selector ".public-nav-group[open]"
-    assert_equal "All trips", page.evaluate_script("document.activeElement.textContent")
+    assert_equal "Trips", page.evaluate_script("document.activeElement.textContent")
 
     find(".public-nav-group summary", text: "Club").click
     find(".public-nav-dropdown a", text: "About", exact_text: true).click
@@ -614,7 +614,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
 
     browser.manage.window.resize_to(390, 844)
     find(".public-nav-toggle").click
-    find(".public-nav-group summary", exact_text: "All trips").click
+    find(".public-nav-group summary", exact_text: "Trips").click
     assert_equal accent, page.evaluate_script("getComputedStyle(document.querySelector('.public-nav-group[open] > summary')).backgroundColor")
   ensure
     browser&.manage&.window&.resize_to(1400, 1000)
@@ -694,7 +694,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
     [ 760, 360 ].each do |width|
       page.driver.browser.manage.window.resize_to(width, 844)
       assert_operator find(".flash-messages").native.rect.y, :>=, find(".public-header").native.rect.height
-      assert_menu_link_unobstructed find(".public-nav-group summary", exact_text: "All trips")
+      assert_menu_link_unobstructed find(".public-nav-group summary", exact_text: "Trips")
     end
     find(".account-nav summary").click
     assert_selector ".account-nav[open] a[href='#{profile_path}']", text: "Profile"

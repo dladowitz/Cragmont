@@ -9,23 +9,35 @@ class PublicNavigationTest < ApplicationSystemTestCase
     [ false, true ].each do |signed_in|
       resize(1440)
       log_in_as(users(:sam)) if signed_in
-      [ 320, 390, 760, 1440 ].each do |width|
+      [ 320, 390, 760, 761, 820, 966, 1024, 1151, 1440 ].each do |width|
         resize(width)
         visit root_path
         find("label.public-nav-toggle").click if width <= 760
-        find(".public-nav summary", exact_text: signed_in ? "Club" : "All trips").send_keys(:enter)
         assert_selector ".public-nav a[href='#{join_the_list_path}']", count: 1, visible: :all
-        position = signed_in ? "first" : "last"
-        link = find(".public-nav details[open] a:#{position}-child", exact_text: "Join the email group")
+        group = find(".public-nav summary", exact_text: "Community")
+        assert group.evaluate_script("this.parentElement.previousElementSibling.querySelector('summary').textContent.trim() === 'Trips'")
+        if width > 760
+          tops = all(".public-nav summary").map { |item| item.native.rect.y }
+          assert_in_delta tops.min, tops.max, 2, "Navigation wrapped at #{width}"
+        end
+        group.send_keys(:enter)
+        page.send_keys(:tab)
+        link = find(".public-nav details[open] a:first-child:focus", exact_text: "Join the email group")
         assert_equal join_the_list_path, URI(link[:href]).path
         assert link.evaluate_script("this.getBoundingClientRect().right <= innerWidth")
-        link.click
+        link.send_keys(:enter)
         assert_current_path join_the_list_path
+        assert_link "Open the form in a new tab"
+        frame = find("iframe.club-form").native.rect
+        fallback = find(".email-group-fallback").native.rect
+        assert_operator frame.y - fallback.y - fallback.height, :<=, 12
+        assert_operator frame.width, :>=, width - 26 if width <= 760
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
       end
     end
   end
 
-  test "mobile group order matches tab order and the All trips links keep their destinations" do
+  test "mobile group order matches tab order and the Trips links keep their destinations" do
     user = users(:sam)
     log_in_as(user)
     [ 320, 360, 760 ].each do |width|
@@ -33,7 +45,7 @@ class PublicNavigationTest < ApplicationSystemTestCase
       visit profile_path
       assert_no_link "Admin", href: admin_root_path
       find("#public-nav-toggle", visible: :all).send_keys(:space)
-      expected = [ "My Trips", "My Finances", "All trips", "Club", "Resources", "Help", user.full_name ]
+      expected = [ "My Trips", "My Finances", "Trips", "Community", "Club", "Resources", "Help", user.full_name ]
       assert_selector ".public-nav > details:first-of-type summary", exact_text: "My Trips"
       items = all(".public-nav > a, .public-nav > details > summary, .public-nav > form button", count: expected.size)
       assert_equal expected, items.map(&:text)
@@ -45,7 +57,7 @@ class PublicNavigationTest < ApplicationSystemTestCase
       find(".my-trips-nav summary").send_keys(:enter)
       assert_link "Trips and transactions", href: my_trips_path
       assert_no_link "Coordinated trips", href: coordinated_my_trips_path
-      find(".public-nav summary", exact_text: "All trips").send_keys(:enter)
+      find(".public-nav summary", exact_text: "Trips").send_keys(:enter)
       assert_equal [ "Upcoming trips", "Past Trips", "Trip Reports" ], all(".public-nav details[open] a", count: 3).map(&:text)
       assert_link "Past Trips", href: past_trips_path
       assert_link "Trip Reports", href: trip_reports_path
@@ -236,14 +248,14 @@ class PublicNavigationTest < ApplicationSystemTestCase
       visit my_trips_path
       mobile = width <= 760
       find("label.public-nav-toggle").click if mobile
-      labels = [ "My Finances", mobile ? "My Trips" : "My trips", "All trips", "Club", "Resources", "Help" ]
+      labels = [ "My Finances", mobile ? "My Trips" : "My trips", "Trips", "Community", "Club", "Resources", "Help" ]
       labels << user.full_name
       labels.each do |label|
         heading = find(".public-nav summary", exact_text: label)
         heading.send_keys(:enter)
         page.send_keys(:tab)
         assert_selector ".public-nav details[open] a:focus-visible"
-        items = all(".public-nav details[open] .public-nav-dropdown :is(a, .nav-button)", minimum: 2)
+        items = all(".public-nav details[open] .public-nav-dropdown :is(a, .nav-button)", minimum: label == "Community" ? 1 : 2)
         if label == "Resources"
           assert_equal [ "Training", "Vendors", "News", "Upcoming Events" ], items.map(&:text)
           assert_equal Resource::CATEGORIES.keys.map { |slug| resource_category_path(slug) },
@@ -288,22 +300,22 @@ class PublicNavigationTest < ApplicationSystemTestCase
       find("label.public-nav-toggle").click unless find("#public-nav-toggle", visible: :all).checked?
       assert_selector ".public-nav > details:first-of-type summary", exact_text: "My Trips"
       assert_link "Admin", href: admin_root_path
-      find(".public-nav summary", exact_text: "All trips").send_keys(:enter)
+      find(".public-nav summary", exact_text: "Trips").send_keys(:enter)
       find(".public-nav a", exact_text: "Upcoming trips").send_keys(:escape)
-      assert_selector ".public-nav summary:focus", exact_text: "All trips"
+      assert_selector ".public-nav summary:focus", exact_text: "Trips"
       page.send_keys(:escape)
       assert_selector "#public-nav-toggle:focus:not(:checked)", visible: :all
       resize(width)
-      assert_selector ".public-nav > details:first-of-type summary", exact_text: "All trips"
-      assert_equal [ "All trips", "Resources", "Club", "Help", "My trips", "My Finances", user.full_name ],
-        all(".public-nav summary", count: 7).map(&:text)
+      assert_selector ".public-nav > details:first-of-type summary", exact_text: "Trips"
+      assert_equal [ "Trips", "Community", "Resources", "Club", "Help", "My trips", "My Finances", user.full_name ],
+        all(".public-nav summary", count: 8).map(&:text)
       assert_link "Admin", href: admin_root_path
       find(".account-nav summary").click
       assert_selector ".account-nav a[href='#{profile_path}']", count: 1
       assert_selector ".account-nav form[action='#{session_path}'] button", exact_text: "Log out", count: 1
-      find(".public-nav summary", exact_text: "All trips").click
+      find(".public-nav summary", exact_text: "Trips").click
       assert_link "Upcoming trips", href: trips_path, exact: true
-      find(".public-nav summary", exact_text: "All trips").click
+      find(".public-nav summary", exact_text: "Trips").click
       assert_upcoming_title("main h1")
     end
   end
@@ -314,13 +326,13 @@ class PublicNavigationTest < ApplicationSystemTestCase
       visit trips_path
       assert_upcoming_title(width <= 760 ? ".trips-mobile-hero-title" : "main h1")
       find("label.public-nav-toggle").click if width <= 760
-      assert_equal [ "All trips", "Resources", "Club", "Help" ], all(".public-nav summary", count: 4).map(&:text)
+      assert_equal [ "Trips", "Community", "Resources", "Club", "Help" ], all(".public-nav summary", count: 5).map(&:text)
       assert_link "Log in", href: new_session_path
       assert_link "Signup", href: new_registration_path
       find(".public-nav summary", exact_text: "Help").click
       assert_link "How-To Articles", href: how_tos_path
       assert_link "Get Help", href: new_help_request_path
-      find(".public-nav summary", exact_text: "All trips").click
+      find(".public-nav summary", exact_text: "Trips").click
       assert_link "Upcoming trips", href: trips_path, exact: true
     end
   end

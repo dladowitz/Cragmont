@@ -8,7 +8,7 @@ class TripUiConsistencyTest < ApplicationSystemTestCase
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 950, deviceScaleFactor: 1, mobile: width <= 760)
       visit trips_path
       find(".public-nav-toggle").click if has_css?(".public-nav-toggle", wait: 0)
-      find(".public-nav summary", exact_text: "All trips").click
+      find(".public-nav summary", exact_text: "Trips").click
       click_link "Past Trips"
       assert_current_path past_trips_path
       assert_selector ".trip-card h2", text: trip.name

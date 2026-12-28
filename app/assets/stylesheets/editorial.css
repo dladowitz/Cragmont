@@ -1480,7 +1480,8 @@ table { max-width: 100%; }
 .payout-destination-panel .panel-header > :is(h1, p) { margin: 0; }
 .payout-destination-panel h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
 .payout-destination-panel .reimbursement-details-heading { font-size: clamp(1.25rem, 8.8vw - .5rem, 2rem); }
-.public-main h1.page-title-with-icon > svg.account-banknote { width: auto; height: .73em; height: 1cap; }
+.public-main h1.page-title-with-icon > svg.account-banknote { width: auto; height: .78em; }
+.payout-destination-panel h1 .account-banknote + span { min-width: 0; overflow-wrap: anywhere; }
 .payout-wallet-options { display: grid; gap: 8px; min-width: 0; margin: 0; }
 .payout-wallet-options legend { margin-bottom: 6px; padding: 0; font-weight: 500; }
 .payout-wallet-options label {
@@ -2586,16 +2587,17 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 @media (min-width: 761px) {
   :is(.my-trips-nav, .my-finances-nav) .public-nav-dropdown { min-width: 15rem; right: 0; left: auto; }
 }
-@media (min-width: 761px) and (max-width: 1150px) {
+@media (min-width: 761px) and (max-width: 1250px) {
   .public-header:has(.my-trips-nav), .public-brand:has(+ .public-nav-shell .my-trips-nav) { gap: 12px; }
   .public-nav:has(.my-trips-nav) { gap: clamp(4px, 1vw, 10px); }
   .public-nav:has(.my-trips-nav) summary { padding-inline: 5px; }
 }
-@media (min-width: 761px) and (max-width: 966px) {
+@media (min-width: 761px) and (max-width: 1090px) {
   .public-nav:has(.my-trips-nav) { gap: 3px; }
   .public-nav:has(.my-trips-nav) summary { font-size: .875rem; gap: 4px; padding-inline: 2px; }
 }
-@media (min-width: 761px) and (max-width: 820px) {
+@media (min-width: 761px) and (max-width: 875px) {
+  .public-nav:has(.my-trips-nav) summary { font-size: .84375rem; padding-inline: 0; }
   .public-header:has(.my-trips-nav) { width: calc(100% - 32px); }
   .public-header:has(.my-trips-nav) .site-name span { font-size: 1.28rem; }
   .public-header:has(.my-trips-nav) .site-name small { font-size: .776rem; }
@@ -2853,3 +2855,16 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 @media (min-width: 761px) {
   .club-main.how-tos .how-to-article > h1 { font-size: clamp(2.025rem, 3.75vw, 3.45rem); }
 }
+
+.email-group-page .club-panel h1 { margin-bottom: 8px; }
+.email-group-page .club-copy .club-lead { margin-block: 0; }
+.email-group-page .club-form { margin-top: 0; }
+@media (max-width: 760px) {
+  .public-main.email-group-page { width: calc(100% - 12px); margin-inline: auto; padding-inline: 0; }
+  .email-group-page .club-panel { padding: 12px 4px; }
+  .email-group-page .club-panel > :is(h1, .eyebrow, .club-copy) { margin-inline: 10px; }
+  .email-group-page .club-panel h1 { font-size: clamp(1.75rem, 8vw, 2.7rem); }
+  .email-group-page .club-copy .club-lead { font-size: 1rem; line-height: 1.4; }
+}
+.email-group-page .club-copy .email-group-fallback { margin: 0; }
+.email-group-fallback a { display: inline-flex; align-items: center; min-height: 44px; }
