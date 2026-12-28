@@ -1,0 +1,69 @@
+- site = record.campsite
+- title_id = dom_id(record, :details_title)
+- holder = record.holder&.full_name.presence
+- attribution = holder || "the reservation holder"
+%div{data: { controller: "modal" }}
+  = ui_button "Show details", type: :button, variant: :secondary, class: "cancellation-details-button", aria: { haspopup: "dialog", label: "Show details for #{cancellation_site_name(site)}" }, data: { action: "modal#open" }
+  %dialog.confirmation-modal.cancellation-details{aria: { labelledby: title_id }, data: { modal_target: "dialog" }}
+    .confirmation-modal-content
+      %div
+        %h2{id: title_id}= cancellation_site_name(site)
+        %p= "Arrival: #{site.arrival_date.to_fs(:long)} · Checkout: #{site.checkout_date.to_fs(:long)}"
+        %p= "Reservation holder: #{holder || "Unavailable"}"
+        %p= "Status: #{record.status_label}"
+        - if finance
+          %p
+            %strong Reimbursed to reservation holder:
+            = format_cents(record.reimbursed_cents)
+          %p
+            %strong Refund estimate:
+            = record.reimbursed? ? format_cents(record.estimated_cents) : "—"
+          - variance = record.variance_cents
+          %p
+            %strong Returned from reservation holder to Cragmont:
+            = variance ? format_cents(record.returned_cents.to_i) : "—"
+          %p
+            %strong Variance from estimate:
+            = variance ? "#{variance.positive? ? '+' : ''}#{format_cents(variance)}" : "—"
+      %div
+        %h3 History
+        %ol
+          %li
+            %strong Cancellation requested
+            = "by #{record.requested_by&.full_name || 'former admin'}"
+            %small= PacificTime.timestamp(record.created_at)
+          - if record.confirmed_at?
+            %li
+              %strong Cancellation confirmed
+              = "by #{attribution}"
+              %small= PacificTime.timestamp(record.confirmed_at)
+          - if record.no_refund_reported_at?
+            %li
+              %strong No refund reported
+              %small= PacificTime.timestamp(record.no_refund_reported_at)
+          - if record.paid_at?
+            %li
+              %strong Repayment received
+              = "from #{attribution}"
+              %small= PacificTime.timestamp(record.paid_at)
+          - if record.reviewed_at?
+            %li
+              %strong No refund reviewed
+              = "by #{record.reviewed_by&.full_name || 'former admin'}"
+              %small= PacificTime.timestamp(record.reviewed_at)
+      .cancellation-reminders
+        %h3 Automatic reminders sent
+        %p= "Cancellation: #{record.cancellation_reminders_sent} of #{CampsiteCancellation::REMINDER_LIMIT}"
+        - if record.reimbursed?
+          %p= "Repayment: #{record.reminders_sent} of #{CampsiteCancellation::REMINDER_LIMIT}"
+        - if record.reminders_stopped_at?
+          %p= "Automatic reminders stopped #{PacificTime.timestamp(record.reminders_stopped_at)}."
+        - elsif can_follow_up && record.reminders_enabled?
+          = ui_button_to "Stop reminders", stop_reminders_admin_campsite_cancellation_path(record, trip_id: site.trip_id), method: :patch, variant: :secondary
+      = ui_actions(kind: :form) do
+        = ui_button "Close", type: :button, variant: :secondary, autofocus: true, data: { action: "modal#close" }
+        - if can_follow_up
+          - if record.holder_available?
+            = ui_button_to "Resend link", resend_admin_campsite_cancellation_path(record, trip_id: site.trip_id), variant: :secondary
+          - else
+            %span Reservation holder unavailable

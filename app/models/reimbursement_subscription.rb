@@ -1,12 +1,13 @@
 class ReimbursementSubscription < ApplicationRecord
   belongs_to :user
-  enum :inbox, %w[campsite_review finance].index_with(&:itself)
+  enum :inbox, %w[campsite_review finance campsite_cancellation].index_with(&:itself)
 
   def self.eligible?(user, inbox)
     return false unless user && !user.deleted_at? && URI::MailTo::EMAIL_REGEXP.match?(user.email)
 
     policy = ReimbursementRequestPolicy.new(user, ReimbursementRequest)
     case inbox
+    when "campsite_cancellation" then TripPolicy.new(user, Trip).view_campsite_cancellations?
     when "campsite_review" then policy.manage_campsite_notifications?
     when "finance" then policy.index?
     else false

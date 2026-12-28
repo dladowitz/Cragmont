@@ -380,7 +380,7 @@
                   %dt Checkout
                   %dd= campsite.checkout_date.to_fs(:long)
               - if campsite.cancellation_requested?
-                = ui_badge(campsite.campsite_cancellation.confirmed_at? ? "Canceled" : "Cancellation requested", tone: :warning)
+                = ui_badge(campsite.campsite_cancellation.confirmed_at? ? "Canceled" : "Awaiting cancellation", tone: :warning)
               - elsif !@trip.deleted? && policy(@trip).manage_campsites?
                 .campsite-card-actions
                   = ui_link "Edit Campsite", edit_admin_trip_campsite_path(@trip, campsite), variant: :secondary

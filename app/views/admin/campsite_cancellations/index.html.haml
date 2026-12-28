@@ -5,10 +5,7 @@
   .panel-header
     %div
       %h2.page-title-with-icon
-        %svg{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
-          %path{d: "M17.5 7 8 23h16L14.5 7M12.5 23l3.5-6 3.5 6M7 23h18", "stroke-width" => 1.6}
-          %circle{cx: 16, cy: 16, r: 14.5}
-          %path{d: "M5.75 5.75 26.25 26.25", "stroke-width" => 2.4}
+        = render "shared/campsite_cancellation_icon"
         %span= title
       %p
         Use this page to ask reservation holders to cancel a campsite and return any refund to Cragmont if the club already reimbursed them.
@@ -22,8 +19,10 @@
             %span.info-tooltip-box#state-campgrounds-note{role: "tooltip", hidden: true, data: { info_tooltip_target: "tip" }} We may need to update this to include state campgrounds if we start using them in the future.
       - if @trips.empty?
         %p No future trips have campsites at Recreation.gov campgrounds.
-    - if finance
-      = ui_link "Campsite Reimbursements", admin_campsite_reimbursements_path, variant: :secondary
+    = ui_actions do
+      = ui_link "Notify admins", admin_campsite_cancellation_notifications_path, variant: :secondary
+      - if finance
+        = ui_link "Campsite Reimbursements", admin_campsite_reimbursements_path, variant: :secondary
   = form_with url: admin_campsite_cancellations_path, method: :get do
     %fieldset.cancellation-views{aria: { label: "View" }}
       = ui_actions do
@@ -49,7 +48,7 @@
       = "Showing cancellation history for #{@trip.name} · #{@trip.start_date.to_fs(:long)}."
       = link_to "All cancellation history", admin_campsite_cancellations_path
 
-  - amounts = finance ? %w[Reimbursed Estimate Returned Variance] : []
+  - amounts = finance ? %w[Reimbursed Returned] : []
   - lists = @trip_view && !@trip ? [] : [["Outstanding", @outstanding], ["Settled", @settled]]
   - lists.each do |title, records|
     = ui_panel(class: "cancellation-panel") do
@@ -61,7 +60,9 @@
           %table.admin-record-table.cancellation-table{role: "table", aria: { label: "#{title} campsite cancellations" }}
             %thead
               %tr
-                - ["Campsite", "Reservation holder", "Status", *amounts, "Actions"].each do |label|
+                - ["Campsite", "Reservation holder", "Status", *amounts].each do |label|
                   %th{scope: "col"}= label
+                %th{scope: "col"}
+                  %span.visually-hidden Actions
             %tbody{role: "rowgroup"}
               = render partial: "record", collection: records, locals: { finance: finance }

@@ -1,13 +1,15 @@
-- title = @finance ? "Reimbursement Requests · Notify Admins" : "Campsite Review · Notify Admins"
-= render "admin/shared/header", title: title
+= render "admin/shared/header", title: @title
 = ui_panel(class: "reimbursement-notifications") do
   .panel-header
-    %h2= title
+    %h2.page-title-with-icon
+      %svg{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
+        %path{d: "M13 6V5a3 3 0 0 1 6 0v1M6 16v-1a10 10 0 0 1 20 0v1c0 4 1 5 3 7v1H3v-1c2-2 3-3 3-7ZM12 27a4.5 4.5 0 0 0 8 0"}
+      %span= @title
   = form_with url: request.path, method: :patch, class: "admin-form" do |form|
     - if @error
       .form-errors{role: "alert"}= @error
     %fieldset
-      %legend= @finance ? "Who should get an email when a new request is ready for Finance?" : "Who should get an email when a new campsite needs review?"
+      %legend= @question
       = hidden_field_tag "user_ids[]", "", id: nil
       - @reviewers.each do |reviewer|
         %label.checkbox-field

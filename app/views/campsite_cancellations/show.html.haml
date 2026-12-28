@@ -5,41 +5,64 @@
 = render "shared/public_header"
 %main.public-main
   = ui_panel(class: "campsite-return") do
-    %h1= record.paid_at? ? "On belay! Repayment received" : "Campsite cancellation"
+    - if record.paid_at?
+      %h1.page-title-with-icon
+        %svg{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
+          = render "admin/shared/banknote", x: 2, y: 6
+          %path{d: "M16 23l4.5 4.5L30 18", "stroke-width" => 2.6}
+        %span Repayment received
+    - else
+      %h1.page-title-with-icon
+        = render "shared/campsite_cancellation_icon"
+        %span Campsite cancellation
     %p
-      %strong= record.label
+      - site = record.campsite
+      %strong= "#{site.campground.name}: Campsite #{site.site_number}"
       %br
-      = "#{record.campsite.trip.name} · #{record.campsite.arrival_date.to_fs(:long)} – #{record.campsite.checkout_date.to_fs(:long)}"
+      %span= "Arrival: #{site.arrival_date.to_fs(:long)}"
+      ·
+      %span= "Checkout: #{site.checkout_date.to_fs(:long)}"
     - if record.payout_reversed?
       %p Please contact the club about your original reimbursement. Do not send another payment.
     - elsif record.paid_at?
-      %p Thanks for returning #{format_cents(record.returned_cents)} to Cragmont. We’ve recorded your cancellation.
+      %p Thanks for returning #{format_cents(record.returned_cents)} to Cragmont. We’ve recorded your repayment.
+      %p Thanks for helping us keep costs down. That’s how we can offer low-cost rock climbing trips.
     - elsif record.settled?
       %p Thanks for confirming your cancellation. No repayment is due.
     - else
       - if record.no_refund_reported_at?
         %p{role: "status"} Thanks for reporting that you received no refund. The club will review it. Only pay below if you later receive a refund.
       - elsif record.confirmed_at?
-        %p Cancellation confirmed. Return the refund once you receive it.
+        %p
+          Cancellation confirmed.
+          %br
+          When your refund arrives, select “I’ve received the refund” to enter the amount and repay Cragmont by card.
       - else
-        %p First, cancel this reservation on Recreation.gov. Then confirm here.
+        %p
+          Please cancel this reservation on #{link_to "Recreation.gov", CampsiteCancellation::RESERVATIONS_URL, target: "_blank", rel: "noopener noreferrer"}
+          %strong by #{record.cancel_by_date.strftime("%B %-d, %Y")},
+          48 hours before your scheduled arrival. Then confirm here.
       - if @error
         %p.danger-status{role: "alert"}= @error
       - if record.reimbursed?
+        %p This estimate assumes a $10 cancellation fee.
         = ui_stats do
           = ui_stat label: "Club paid you", value: format_cents(record.reimbursed_cents)
           = ui_stat label: "Refund estimate", value: format_cents(record.estimated_cents)
-        = form_with url: path, method: :patch, data: { turbo: false } do |form|
-          .form-field
-            = required_label form, :amount, "Refund received (USD)"
-            = form.number_field :amount, value: @amount || format("%.2f", (record.checkout_cents || record.estimated_cents) / 100.0), step: "0.01", min: "0.50", max: format("%.2f", record.reimbursed_cents / 100.0), required: true, inputmode: "decimal", aria: { describedby: "amount-help" }
-            %small#amount-help The estimate assumes a $10 cancellation fee. Enter the exact refund, including cents. Continuing confirms you canceled on Recreation.gov.
-          = ui_button "Continue to card payment", type: :submit, name: "intent", value: "pay"
+        - unless record.confirmed_at?
+          = render "confirmation", record: record, path: path, intent: "confirm", label: "I’ve canceled and I’m waiting for the refund"
+        %details.refund-payment{open: @amount.present? || @error.present? || record.stripe_session_id?}
+          %summary.button= record.confirmed_at? ? "I’ve received the refund" : "I’ve canceled and I’ve received the refund"
+          = form_with url: path, method: :patch, data: { turbo: false, controller: "holder-confirmation", action: "submit->holder-confirmation#submit" } do |form|
+            = hidden_field_tag :intent, "pay", id: nil
+            .form-field
+              = required_label form, :amount, "Enter the exact refund you received"
+              .currency-field
+                %span $
+                = form.number_field :amount, value: @amount || format("%.2f", (record.checkout_cents || record.estimated_cents) / 100.0), step: "0.01", min: "0.50", max: format("%.2f", record.reimbursed_cents / 100.0), required: true, inputmode: "decimal"
+            = ui_button "Continue to card payment", type: :submit, data: { holder_confirmation_target: "confirm" }
         - unless record.no_refund_reported_at?
-          = ui_actions do
-            - unless record.confirmed_at?
-              = ui_button_to "I canceled and I’m waiting for the refund", path, method: :patch, params: { intent: "confirm" }, variant: :secondary
-            = ui_button_to "I canceled and no refund is due", path, method: :patch, params: { intent: "no_refund" }, variant: :secondary
+          = render "confirmation", record: record, path: path, intent: "no_refund", label: (record.confirmed_at? ? "No refund is due" : "I canceled and no refund is due")
       - else
         %p Cragmont hasn’t reimbursed you. No payment is needed.
-        = ui_button_to "I canceled on Recreation.gov", path, method: :patch, params: { intent: "confirm" }
+        = render "confirmation", record: record, path: path, intent: "confirm", label: "I canceled on Recreation.gov"

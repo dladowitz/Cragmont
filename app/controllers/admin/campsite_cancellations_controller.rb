@@ -26,10 +26,10 @@ class Admin::CampsiteCancellationsController < Admin::BaseController
   end
 
   def create
-    ids = params.permit(campsite_ids: []).fetch(:campsite_ids, []).map(&:to_s).uniq
-    cancellations = CampsiteCancellation.request!(@trip, ids, current_user, versions: params.permit(versions: {})[:versions] || {})
-    cancellations.each(&:send_request)
-    finish("Cancellation requested for #{helpers.pluralize(cancellations.size, 'campsite')}. Reservation holder emails queued.")
+    ids = params.permit(campsite_ids: []).fetch(:campsite_ids, []).map(&:to_s)
+    record = CampsiteCancellation.request!(@trip, ids, current_user, versions: params.permit(versions: {})[:versions] || {})
+    record.send_request
+    finish("Cancellation requested for one campsite. An email was queued for the reservation holder.")
   end
 
   def resend
@@ -37,6 +37,11 @@ class Admin::CampsiteCancellationsController < Admin::BaseController
     raise CampsiteCancellation::Unavailable, "This cancellation is settled." if record.settled?
     record.send_request
     finish("A fresh link was queued for the reservation holder.")
+  end
+
+  def stop_reminders
+    cancellation.stop_reminders!
+    finish("Automatic reminders stopped for this campsite. The cancellation remains outstanding.")
   end
 
   def review

@@ -1,0 +1,13 @@
+Hi #{@cancellation.holder.first_name},
+
+We’re still waiting for confirmation that you canceled #{@reservation}.
+
+If you haven’t canceled yet, please do so as soon as possible on Recreation.gov.
+= CampsiteCancellation::RESERVATIONS_URL
+= "\n"
+If you’ve already canceled, please confirm using the link below.
+- if @cancellation.reimbursed?
+  You can confirm now even if you’re still waiting for your refund.
+= "\n"
+Confirm cancellation
+= @link

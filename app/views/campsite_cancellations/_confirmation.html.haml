@@ -1,0 +1,27 @@
+- site = record.campsite
+- heading = record.confirmed_at? ? "Report no refund" : "Confirm cancellation"
+- title_id = "confirm-#{intent}-title"
+- description_id = "confirm-#{intent}-description"
+- action = { "no_refund" => "Confirm no refund", "confirm" => "Confirm cancellation" }.fetch(intent)
+= form_with url: path, method: :patch, data: { turbo: false, controller: "holder-confirmation", action: "submit->holder-confirmation#submit" } do
+  = hidden_field_tag :intent, intent, id: nil
+  = ui_button label, type: :button, variant: (!record.reimbursed? ? :primary : :secondary), aria: { haspopup: "dialog" }, data: { action: "holder-confirmation#open" }
+  %dialog.confirmation-modal{aria: { labelledby: title_id, describedby: description_id }, data: { holder_confirmation_target: "dialog" }}
+    .confirmation-modal-content
+      %h2{id: title_id}= "#{heading} for #{site.campground.name}, Campsite #{site.site_number}"
+      %div{id: description_id}
+        %p.holder-dates
+          %span= "Arrival: #{site.arrival_date.to_fs(:long)}"
+          %span.date-divider{aria: { hidden: "true" }} ·
+          %span= "Checkout: #{site.checkout_date.to_fs(:long)}"
+        - unless record.confirmed_at?
+          %p.holder-question Have you already canceled this campsite on #{link_to "Recreation.gov", CampsiteCancellation::RESERVATIONS_URL, target: "_blank", rel: "noopener noreferrer"}?
+        - if intent == "no_refund"
+          %p You’re telling Cragmont that no refund is due. If you’re still waiting for a refund, choose Cancel.
+        - elsif record.reimbursed?
+          %p Use the same link to repay Cragmont when your refund arrives.
+        - else
+          %p Cragmont will record your cancellation. No repayment is needed.
+      = ui_actions(kind: :form) do
+        = ui_button "Cancel", type: :button, variant: :secondary, autofocus: true, data: { action: "holder-confirmation#close" }
+        = ui_button action, type: :submit, disabled: true, data: { holder_confirmation_target: "confirm" }

@@ -1,7 +1,7 @@
 class ReimbursementReviewMailer < ApplicationMailer
   def new_request(request_id, subscription_id)
     subscription = ReimbursementSubscription.find_by(id: subscription_id)
-    return unless subscription && ReimbursementSubscription.eligible?(subscription.user, subscription.inbox)
+    return unless subscription && !subscription.campsite_cancellation? && ReimbursementSubscription.eligible?(subscription.user, subscription.inbox)
 
     submission = ReimbursementRequest.find_by(id: request_id)
     return unless submission&.pending?
