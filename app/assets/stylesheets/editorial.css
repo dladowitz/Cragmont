@@ -2252,6 +2252,8 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .waiver-current h3 { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 1.4rem; }
 .waiver-current p { margin: 6px 0 0; }
 
+.reimbursement-notifications .page-title-with-icon > svg { width: 1em; }
+.reimbursement-notifications .page-title-with-icon { gap: .25em; }
 .reimbursement-notifications .panel-header h2 {
   text-wrap: balance;
   margin-bottom: 0;
