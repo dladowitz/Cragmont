@@ -2252,6 +2252,8 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .waiver-current h3 { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 1.4rem; }
 .waiver-current p { margin: 6px 0 0; }
 
+.reimbursement-notifications .page-title-with-icon > svg { width: 1em; }
+.reimbursement-notifications .page-title-with-icon { gap: .25em; }
 .reimbursement-notifications .panel-header h2 {
   text-wrap: balance;
   margin-bottom: 0;
@@ -2319,7 +2321,8 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
-.cancellation-site input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.cancellation-request #cancellation-choice { margin: 8px 0 0; }
+.cancellation-site input[type="radio"] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
 .cancellation-site .cancellation-site-summary { font-weight: 400; }
 .cancellation-site .cancellation-site-summary strong { font-weight: 700; }
 .cancellation-reservation-holder { display: block; }
@@ -2331,23 +2334,49 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .cancellation-review { max-width: 38rem; overflow-wrap: anywhere; }
 .cancellation-review .confirmation-modal-content { gap: 12px; grid-template-rows: auto minmax(7rem, auto) auto auto; }
 .cancellation-review :is(h2, p, ul) { margin: 0; }
+.cancellation-review #request-instructions p { font-size: 120%; }
+.cancellation-review #request-instructions p + p { margin-top: 8px; }
 .cancellation-review ul { list-style: none; padding: 0; overflow-y: auto; }
-.cancellation-review li { padding-block: 8px; border-top: 1px solid var(--line); }
+.cancellation-review li { padding-block: 8px; border-top: 1px solid var(--line); font-weight: 400; }
+.cancellation-review li strong { font-weight: 700; }
+.cancellation-review .cancellation-review-heading { font-size: 125%; line-height: 1.25; margin-bottom: 3px; }
+.cancellation-review .cancellation-review-dates { margin-bottom: 1lh; }
 .cancellation-review li:last-child { border-bottom: 1px solid var(--line); }
 .public-main .panel.campsite-return { max-width: 38rem; margin: 24px auto; display: grid; gap: 16px; }
 .campsite-return :is(h1, p, .form-field, .stats) { margin: 0; }
 .campsite-return h1 { font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.15; }
 .campsite-return .form-field { display: grid; gap: 6px; }
 .campsite-return input { min-width: 0; min-height: 44px; width: 100%; }
-.campsite-return .actions form { flex: 1 1 100%; }
+.campsite-return .refund-payment summary { display: flex; justify-content: center; text-align: center; cursor: pointer; }
+.campsite-return .refund-payment summary::-webkit-details-marker { display: none; }
+.campsite-return .refund-payment form { margin-top: 12px; }
 @media (max-width: 760px) {
+  .campsite-return .holder-dates { display: grid; }
+  .campsite-return .holder-dates .date-divider { display: none; }
+  .campsite-return .confirmation-modal .holder-question { margin-block: 1lh; }
   .cancellation-panel .panel-header { flex-wrap: wrap; gap: 12px; }
   .cancellation-panel .actions > *, .cancellation-filter > *, .cancellation-views .button { flex: 1 1 100%; }
 }
 .cancellation-panel h2 { margin: 0 0 12px; }
 .cancellation-panel .panel-header p, .cancellation-request p { margin: 4px 0 8px; }
-.cancellation-table th, .cancellation-table td[data-label="Variance"] { white-space: nowrap; }
+.cancellation-table th { white-space: nowrap; }
 .cancellation-table .admin-record-title { max-width: 18rem; }
+.cancellation-table .status.awaiting-repayment { display: inline-block; }
+.cancellation-table .cancellation-site-number { font-weight: 400; text-decoration: none; }
+.cancellation-details ol { display: grid; gap: 10px; padding-left: 1.25rem; margin: 8px 0 0; }
+.cancellation-details p { margin: 4px 0 0; }
+.cancellation-details .cancellation-reminders { display: grid; gap: 8px; }
+.cancellation-details .cancellation-reminders > :is(h3, p, form) { margin: 0; }
+.cancellation-table .cancellation-actions { grid-column: 1 / -1; }
+.cancellation-table .button.cancellation-details-button { width: 100%; font-size: .875rem; padding-inline: 5px; min-height: 44px; max-width: 100%; }
+.cancellation-table .outstanding-campsite :is(a, .cancellation-site-number) {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 981px) {
+  .cancellation-table .outstanding-campsite { width: 20%; max-width: 20rem; }
+}
 @media (min-width: 981px) and (max-width: 1140px) {
   .cancellation-table :is(th, td) { padding-inline: 6px; }
 }

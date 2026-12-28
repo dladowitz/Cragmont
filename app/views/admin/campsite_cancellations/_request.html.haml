@@ -1,6 +1,6 @@
 = form_with url: admin_campsite_cancellations_path, class: "cancellation-request", data: { controller: "cancellation", action: "submit->cancellation#submit turbo:submit-end->cancellation#connect" } do |form|
   = hidden_field_tag :trip_id, trip.id, id: nil
-  %fieldset
+  %fieldset{aria: { describedby: "cancellation-choice" }}
     %legend
       %span.cancellation-trip-prefix Trip:
       - if policy(trip).show?
@@ -12,33 +12,39 @@
       %span.cancellation-trip-dates= cancellation_trip_dates(trip)
       - if trip.location.present?
         %span.cancellation-trip-location= trip.location
-    - eligible = false
+    - blockers = sites.index_with(&:cancellation_blocker)
+    %p#cancellation-choice
+      - if blockers.value?(nil)
+        Choose one campsite
+        = required_marker
+      - else
+        No campsites on this trip are eligible for cancellation.
     - sites.each do |site|
-      - blocker = site.cancellation_blocker
+      - blocker = blockers[site]
       - count = site.active_participant_count
       - occupied = count.positive?
       - tip_id = "occupied-site-#{site.id}"
-      - eligible = true unless blocker
       - site_name = cancellation_site_name(site)
       - holder = site.registered_by&.full_name.presence || "Not assigned"
-      - paid = (site.reimbursement_attempt&.amount_cents || site.registration_fee_cents) if finance && site.registration_reimbursed?
-      - dates = "Arrival #{site.arrival_date.strftime('%m/%d/%y')} · Checkout #{site.checkout_date.strftime('%m/%d/%y')}"
+      - paid = site.registration_reimbursed? ? (site.reimbursement_attempt&.amount_cents || site.registration_fee_cents) : 0
+      - arrival = site.arrival_date&.strftime('%m/%d/%y') || "Not set"
+      - checkout = site.checkout_date&.strftime('%m/%d/%y') || "Not set"
       = hidden_field_tag "versions[#{site.id}]", site.cancellation_version, id: nil unless blocker
       .cancellation-site
-        - checkbox = check_box_tag "campsite_ids[]", site.id, false, disabled: blocker.present?, id: "cancel-site-#{site.id}", aria: { describedby: (tip_id if occupied) }, data: { cancellation_target: "site", action: "cancellation#update" }
+        - radio = radio_button_tag "campsite_ids[]", site.id, false, required: !blocker, disabled: blocker.present?, id: "cancel-site-#{site.id}", aria: { describedby: (tip_id if occupied) }, data: { cancellation_target: "site", action: "change->cancellation#update" }
         - if occupied
           %span.info-tooltip.cancellation-note.occupied-site{data: { controller: "info-tooltip", action: "pointerenter->info-tooltip#hover pointerleave->info-tooltip#leave pointerdown@window->info-tooltip#outside keydown.esc@window->info-tooltip#hide resize@window->info-tooltip#reposition" }}
-            = checkbox
+            = radio
             %button{type: "button", aria: { label: "Why #{site_name} is unavailable", describedby: tip_id }, data: { action: "focus->info-tooltip#show blur->info-tooltip#hide click->info-tooltip#toggle" }}
             %span.info-tooltip-box{id: tip_id, role: "tooltip", hidden: true, data: { info_tooltip_target: "tip" }} Move all participants to another campsite before requesting cancellation.
         - else
-          = checkbox
+          = radio
         %label{for: "cancel-site-#{site.id}"}
           %span.cancellation-site-summary
             %strong= site.campground.name
             = "Campsite #{site.site_number}"
             %span.cancellation-reservation-holder= "Reservation holder: #{holder}"
-          %span.muted= dates
+          %span.muted= "Arrival #{arrival} · Checkout #{checkout}"
           %span.muted
             - if site.registration_reimbursed?
               - if finance
@@ -52,30 +58,48 @@
               = " · " if site.registration_reimbursed? || occupied
               = blocker
       - unless blocker
-        %template{id: "review-site-#{site.id}"}
+        %template{id: "review-site-#{site.id}", data: { repayment: paid.to_i.positive?.to_s }}
           %li
-            %strong= site_name
-            %div= "Reservation holder: #{holder} · 0 participants"
-            %div= dates
+            .cancellation-review-heading
+              %strong= "#{site.campground.name}:"
+              = "Campsite #{site.site_number}"
+            .cancellation-review-dates
+              %strong Arrival:
+              = arrival
+              ·
+              %strong Checkout:
+              = checkout
             %div
-              - if !site.registration_reimbursed?
-                No reimbursement · no repayment requested
-              - elsif finance
-                = "Reimbursed #{format_cents(paid)} · Estimated return #{format_cents(CampsiteCancellation.estimate_for(paid))}"
-              - else
+              %strong Reservation holder:
+              = holder
+            - if !paid.to_i.positive?
+              %div
+                %strong Reimbursement:
+                None · no repayment needed
+            - elsif finance
+              %div
+                %strong Reimbursed amount:
+                = format_cents(paid)
+              %div
+                %strong Estimated refund:
+                = format_cents(CampsiteCancellation.estimate_for(paid))
+            - else
+              %div
+                %strong Reimbursement:
                 Reimbursed · return any refund to Cragmont
-    - unless eligible
-      %p No sites on this trip are eligible for cancellation.
+            %div No participants signed up for this campsite.
   = ui_actions do
-    = ui_button "Select all eligible sites", type: :button, disabled: !eligible, variant: :secondary, data: { action: "cancellation#selectAll", cancellation_target: "all" }
     = ui_button "Start cancellation request", type: :button, disabled: true, aria: { haspopup: "dialog" }, data: { action: "cancellation#open", cancellation_target: "open" }
   %dialog.confirmation-modal.cancellation-review{aria: { labelledby: "request-title", describedby: "request-instructions" }, data: { cancellation_target: "dialog" }}
     .confirmation-modal-content
-      %div
-        %h2#request-title= "Review cancellation for #{trip.name}"
-        %p#request-instructions Check the sites, reservation holders and dates.
-      %ul{data: { cancellation_target: "list" }, tabindex: "0", aria: { label: "Selected campsites" }}
-      %p Requesting cancellation closes these sites to new bookings and emails each reservation holder once per site. Reservation holders must cancel on Recreation.gov and return any refund to Cragmont if they were reimbursed.
+      %h2#request-title= "Review cancellation for #{trip.name}"
+      %ul{data: { cancellation_target: "list" }, tabindex: "0", aria: { label: "Selected campsite" }}
+      #request-instructions
+        %p
+          This will email the reservation holder and ask them to cancel the campsite on Recreation.gov.
+          %span{hidden: true, data: { cancellation_target: "repayment" }} The email will also include a link to repay the refunded amount.
+          %span{hidden: true, data: { cancellation_target: "unreimbursed" }} Since we did not reimburse them, there is no repayment needed.
+        %p This campsite will close to new participant signups immediately.
       = ui_actions(kind: :form) do
         = ui_button "Cancel", type: :button, variant: :secondary, autofocus: true, data: { action: "cancellation#close" }
         = ui_submit form, "Request cancellation", data: { cancellation_target: "confirm", turbo_submits_with: "Sending…" }

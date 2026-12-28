@@ -1,36 +1,29 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["site", "all", "open", "dialog", "list", "confirm"]
+  static targets = ["site", "open", "dialog", "list", "repayment", "unreimbursed", "confirm"]
 
   connect() {
     this.submitted = false
     this.update()
   }
 
-  get eligible() {
-    return this.siteTargets.filter(site => !site.disabled)
+  get selected() {
+    return this.siteTargets.find(site => site.checked && !site.disabled)
   }
 
   update() {
-    this.openTarget.disabled = !this.eligible.some(site => site.checked)
-    this.allTarget.disabled = !this.eligible.length
-    this.allTarget.textContent = this.eligible.length && this.eligible.every(site => site.checked) ? "Clear selection" : "Select all eligible sites"
-  }
-
-  selectAll() {
-    const select = this.eligible.some(site => !site.checked)
-    this.eligible.forEach(site => site.checked = select)
-    this.update()
+    this.openTarget.disabled = !this.selected
   }
 
   open() {
-    const selected = this.eligible.filter(site => site.checked)
-    if (!selected.length) return
-
-    this.listTarget.replaceChildren(...selected.map(site =>
-      document.getElementById(`review-site-${site.value}`).content.cloneNode(true)
-    ))
+    const site = this.selected
+    if (!site) return
+    this.reviewedSite = site
+    const review = document.getElementById(`review-site-${site.value}`)
+    this.listTarget.replaceChildren(review.content.cloneNode(true))
+    this.repaymentTarget.hidden = review.dataset.repayment !== "true"
+    this.unreimbursedTarget.hidden = !this.repaymentTarget.hidden
     this.listTarget.scrollTop = 0
     this.dialogTarget.showModal()
   }
@@ -40,7 +33,7 @@ export default class extends Controller {
   }
 
   submit(event) {
-    if (event.submitter !== this.confirmTarget || !this.dialogTarget.open || this.submitted) event.preventDefault()
+    if (event.submitter !== this.confirmTarget || !this.dialogTarget.open || this.submitted || this.selected !== this.reviewedSite) event.preventDefault()
     else this.submitted = true
   }
 }

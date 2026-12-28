@@ -156,6 +156,8 @@ Rails.application.routes.draw do
     delete "memory/limit", to: "memory#clear_limit"
     get "memory/upload_storage", to: "memory#upload_storage", as: :memory_upload_storage, defaults: { format: :json }
     get "memory/sample", to: "memory#sample", as: :memory_sample, defaults: { format: :json }
+    resource :campsite_cancellation_notifications, path: "finances/campsite_reimbursements/cancellations/notifications",
+      controller: :reimbursement_notifications, only: %i[show update], defaults: { inbox: "campsite_cancellation" }
     resource :campsite_review_notifications, path: "campsite_reviews/notifications", controller: :reimbursement_notifications,
       only: %i[show update], defaults: { inbox: "campsite_review" }
     resource :finance_reimbursement_notifications, path: "finances/reimbursement_requests/notifications", controller: :reimbursement_notifications,
@@ -183,6 +185,7 @@ Rails.application.routes.draw do
     get "finances/campsite_reimbursements/:id/payment_link", to: "campsite_reimbursements#payment_link", as: :campsite_payment_link
     resources :campsite_cancellations, path: "finances/campsite_reimbursements/cancellations", only: %i[index create] do
       post :resend, on: :member
+      patch :stop_reminders, on: :member
       patch :review, on: :member
     end
     get "finances/campsite_reimbursements", to: "campsite_reimbursements#index", as: :campsite_reimbursements

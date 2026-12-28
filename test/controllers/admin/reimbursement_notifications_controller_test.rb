@@ -14,6 +14,27 @@ class Admin::ReimbursementNotificationsControllerTest < ActionDispatch::Integrat
     @finance_path = admin_finance_reimbursement_notifications_path
   end
 
+  test "cancellation notifications are separate and limited to cancellation admins" do
+    path = admin_campsite_cancellation_notifications_path
+    log_in_as(@site)
+    get admin_campsite_cancellations_path
+    assert_select "a[href=?]", path, text: "Notify admins"
+    get path
+    assert_response :success
+    assert_select "legend", text: "Who should get an email when a reservation holder confirms a campsite cancellation?"
+    assert_select "input[type=checkbox][checked]", count: 0
+    patch path, params: { user_ids: [ @trip.id ] }
+    assert_response :unprocessable_entity
+    patch path, params: { user_ids: [ @admin.id, @finance.id, @site.id ] }
+    assert_redirected_to admin_campsite_cancellations_path
+    assert_equal 3, ReimbursementSubscription.campsite_cancellation.count
+    assert_empty ReimbursementSubscription.campsite_review
+    assert_empty ReimbursementSubscription.finance
+    log_in_as(@trip)
+    patch path, params: { user_ids: [ "" ], inbox: "campsite_review" }, as: :json
+    assert_response :forbidden
+  end
+
   test "each settings page shows its own question and all assigned roles for eligible reviewers" do
     @trip.roles << roles(:finance_admin)
     log_in_as(@admin)

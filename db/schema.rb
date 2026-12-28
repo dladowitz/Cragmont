@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_061500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_010000) do
     t.datetime "paid_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "reminders_sent", default: 0, null: false
+    t.datetime "reminders_stopped_at"
+    t.integer "cancellation_reminders_sent", default: 0, null: false
     t.index ["campsite_id"], name: "index_campsite_cancellations_on_campsite_id", unique: true
     t.index ["holder_id"], name: "index_campsite_cancellations_on_holder_id"
     t.index ["reimbursement_attempt_id"], name: "index_campsite_cancellations_on_reimbursement_attempt_id"
@@ -578,7 +581,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_010000) do
     t.datetime "updated_at", null: false
     t.index ["inbox", "user_id"], name: "index_reimbursement_subscriptions_on_inbox_and_user_id", unique: true
     t.index ["user_id"], name: "index_reimbursement_subscriptions_on_user_id"
-    t.check_constraint "inbox::text = ANY (ARRAY['campsite_review'::character varying, 'finance'::character varying]::text[])"
+    t.check_constraint "inbox::text = ANY (ARRAY['campsite_review'::character varying, 'finance'::character varying, 'campsite_cancellation'::character varying]::text[])", name: "reimbursement_subscriptions_inbox"
   end
 
   create_table "resources", force: :cascade do |t|

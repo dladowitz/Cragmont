@@ -121,7 +121,7 @@
                     %dd= campsite.checkout_date.to_fs(:long)
               .campsite-signup-action{class: ("waitlisted-campsite-action" if current_waitlisted_signup)}
                 - if campsite.cancellation_requested?
-                  = ui_badge(campsite.campsite_cancellation.confirmed_at? ? "Campsite canceled" : "Cancellation requested", tone: :warning)
+                  = ui_badge(campsite.campsite_cancellation.confirmed_at? ? "Campsite canceled" : "Awaiting cancellation", tone: :warning)
                 - if @trip.archived?
                   %p.muted.already-signed-up-note Archived trip. New participant signups are closed.
                 - elsif signed_up_for_this_campsite

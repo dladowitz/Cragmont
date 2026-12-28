@@ -25,10 +25,26 @@ class Admin::ReimbursementNotificationsController < Admin::BaseController
 
   def load_inbox
     inbox = request.path_parameters.fetch(:inbox)
-    @finance = inbox == "finance"
-    authorize ReimbursementRequest, @finance ? :index? : :manage_campsite_notifications?
+    case inbox
+    when "campsite_cancellation"
+      authorize Trip, :view_campsite_cancellations?
+      @title = "Campsite Cancellations · Notify Admins"
+      @question = "Who should get an email when a reservation holder confirms a campsite cancellation?"
+      @back_path = admin_campsite_cancellations_path
+    when "finance"
+      authorize ReimbursementRequest, :index?
+      @title = "Reimbursement Requests · Notify Admins"
+      @question = "Who should get an email when a new request is ready for Finance?"
+      @back_path = admin_reimbursement_requests_path
+    when "campsite_review"
+      authorize ReimbursementRequest, :manage_campsite_notifications?
+      @title = "Campsite Review · Notify Admins"
+      @question = "Who should get an email when a new campsite needs review?"
+      @back_path = admin_campsite_reviews_path
+    else
+      raise ActiveRecord::RecordNotFound
+    end
     no_store
-    @back_path = @finance ? admin_reimbursement_requests_path : admin_campsite_reviews_path
     @subscriptions = ReimbursementSubscription.where(inbox: inbox)
     @reviewers = ReimbursementSubscription.reviewers(inbox)
   end

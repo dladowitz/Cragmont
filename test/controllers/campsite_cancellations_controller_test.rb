@@ -118,7 +118,7 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#trip_id option[value=?]", winter.trip_id.to_s
     assert_select "#trip_id option[value=?]", @trip.id.to_s, count: 0
     record = CampsiteCancellation.request!(winter.trip, [ winter.id.to_s ], @admin,
-      versions: { winter.id.to_s => winter.cancellation_version }).sole
+      versions: { winter.id.to_s => winter.cancellation_version })
     travel_to Time.utc(2026, 12, 4, 8)
     assert_not TripPolicy.new(@admin, winter.trip).request_campsite_cancellations?
     patch campsite_cancellation_path(token: record.generate_token_for(:holder)), params: { intent: "no_refund" }
@@ -148,7 +148,7 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
       assert_select ".cancellation-reservation-holder", text: "Reservation holder: Alex Rivera"
       assert_select "strong", count: 1, text: @site.campground.name
     end
-    assert_select "template#review-site-#{@site.id} strong", text: "#{@site.campground.name} Campsite #{@site.site_number}"
+    assert_select "template#review-site-#{@site.id} strong", text: "#{@site.campground.name}:"
     assert_select "a[href=?]", admin_campsite_reimbursements_path, count: 0
     assert_not_includes response.body, "private-test-wallet"
     assert_not_includes response.body, "$84.25"
@@ -166,7 +166,11 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     CampsiteRepayment.new(record).confirm!(no_refund: true)
     get path
     assert_select "tr##{ActionView::RecordIdentifier.dom_id(record)}", text: /No refund · needs review/
-    assert_select "a", text: "#{@site.campground.name} Campsite #{@site.site_number}"
+    assert_select ".cancellation-table .admin-record-title" do
+      assert_select "a[href=?]", admin_trip_path(@trip, anchor: "admin-campsite-#{@site.id}"), text: @site.campground.name
+      assert_select "a + .cancellation-site-number", text: "Campsite #{@site.site_number}"
+      assert_select "div", text: "06/12/26 – 06/15/26", count: 0
+    end
     assert_select "button", text: "Accept no refund", count: 0
     assert_select "td[data-label='Returned']", count: 0
     assert_not_includes response.body, "private-test-wallet"
@@ -250,9 +254,8 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#cancel-site-#{@other.id}", count: 0
     assert_no_enqueued_emails do
       assert_no_difference "CampsiteCancellation.count" do
-        request_sites(@site, @other)
-        assert_match(/Recreation.gov/, flash[:alert])
         request_sites(@other)
+        assert_match(/Recreation.gov/, flash[:alert])
       end
     end
     prepare_record
@@ -269,7 +272,7 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
 
   test "an occupied site rejects the entire stale selection including guests and minors" do
     log_in_as(@admin)
-    versions = [ @site, @other ].to_h { |site| [ site.id.to_s, site.cancellation_version ] }
+    versions = { @site.id.to_s => @site.cancellation_version }
     signup = create_campsite_signup!(campsite: @site, user: @admin, status: "pending_payment")
     guest = create_campsite_signup!(campsite: @site, user: users(:alex), guest_of_signup: signup, guest_position: 1)
     [ 5, 15 ].each do |age|
@@ -304,15 +307,30 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_includes signup.errors[:campsite], "is closed for cancellation"
   end
 
-  test "finance requests both sites atomically, sends one private email each, preserves payouts and participants" do
+  test "missing, repeated and multiple campsite selections cannot create or send a request" do
+    log_in_as(@admin)
+    assert_no_enqueued_emails do
+      assert_no_difference "CampsiteCancellation.count" do
+        [ [], [ @site, @site ], [ @site, @other ] ].each do |sites|
+          request_sites(*sites)
+          assert_match(/exactly one campsite/, flash[:alert])
+          versions = sites.to_h { |site| [ site.id.to_s, site.cancellation_version ] }
+          assert_raises(CampsiteCancellation::Unavailable) do
+            CampsiteCancellation.request!(@trip, sites.map { |site| site.id.to_s }, @admin, versions: versions)
+          end
+        end
+      end
+    end
+  end
+
+  test "finance requests sites separately, sends one private email each, preserves payouts and participants" do
     log_in_as(@admin)
     signup = create_campsite_signup!(campsite: @site, user: @admin, status: "canceled")
     get admin_campsite_cancellations_path(trip_id: @trip.id)
     assert_response :success
-    assert_select "input[name='campsite_ids[]']", count: 2
-    assert_emails 2 do
-      request_sites(@site, @other)
-    end
+    assert_select "input[type=radio][name='campsite_ids[]'][required]:not([checked])", count: 2
+    assert_emails(1) { request_sites(@site) }
+    assert_emails(1) { request_sites(@other) }
     assert_equal 2, CampsiteCancellation.count
     assert_no_enqueued_emails { request_sites(@site) }
     assert signup.reload.canceled?
@@ -327,11 +345,19 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_not @site.update(registered_by: @admin)
     assert @trip.reload.published?
     emails = ActionMailer::Base.deliveries.last(2)
-    paid = emails.detect { |mail| mail.subject.include?(@site.site_number) }
+    reservations_url = "https://www.recreation.gov/account/reservations"
+    emails.each do |mail|
+      assert_equal "Cragmont Campsite Cancellation Request", mail.subject
+      assert_includes mail.text_part.decoded, reservations_url
+      assert_includes mail.html_part.decoded, %Q(href="#{reservations_url}">Recreation.gov</a>)
+    end
+    paid = emails.detect { |mail| mail.text_part.decoded.include?(@site.site_number) }
     assert_equal [ users(:alex).email ], paid.to
     [ paid.text_part, paid.html_part ].each do |part|
       body = part.decoded
       assert_includes body, "Recreation.gov"
+      deadline = (@site.arrival_date - 2).strftime("%B %-d, %Y")
+      assert_includes body, "please cancel by #{deadline}, which is 48 hours before your scheduled arrival."
       assert_includes body, "$84.25"
       assert_includes body, "$74.25"
       assert_equal 1, body.scan("/campsite_cancellation?token=").size
@@ -340,13 +366,19 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     unpaid = (emails - [ paid ]).first
     assert_includes unpaid.text_part.decoded, "No repayment is due"
     get URI(paid.text_part.decoded[%r{https?://\S+/campsite_cancellation\?token=\S+}]).request_uri
+    assert_select "a[href=?]", reservations_url, text: "Recreation.gov"
+    assert_select ".campsite-return strong", text: "by #{(@site.arrival_date - 2).strftime("%B %-d, %Y")},"
+    assert_includes response.body, "48 hours before your scheduled arrival"
+    assert_select ".campsite-return strong", text: "#{@site.campground.name}: Campsite #{@site.site_number}"
+    assert_select ".campsite-return span", text: "Arrival: #{@site.arrival_date.to_fs(:long)}"
+    assert_select ".campsite-return span", text: "Checkout: #{@site.checkout_date.to_fs(:long)}"
     assert_select "input[name='amount'][value='74.25'][required]"
     assert_nil @site.campsite_cancellation.reload.confirmed_at
     get admin_campsite_cancellations_path
     assert_select "h2", text: "Outstanding (2)"
     get admin_trip_path(@trip)
     assert_response :success
-    assert_select "#admin-campsite-#{@site.id}", text: /Cancellation requested/
+    assert_select "#admin-campsite-#{@site.id}", text: /Awaiting cancellation/
   end
 
   test "unprivileged coordinator, wrong trip, missing holder and in-flight payout cannot initiate" do
@@ -358,12 +390,12 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     log_in_as(@admin)
     assert_no_enqueued_emails do
-      request_sites(@site, campsites(:jtree_a))
+      request_sites(campsites(:jtree_a))
       @other.update!(registered_by: nil)
-      request_sites(@site, @other)
+      request_sites(@other)
       @other.update!(registered_by: users(:alex))
       @attempt.update!(status: "processing")
-      request_sites(@other, @site)
+      request_sites(@site)
     end
     assert_empty CampsiteCancellation.all
     @attempt.update!(status: "succeeded", recipient: @admin)
@@ -416,7 +448,7 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     get edit_admin_reimbursement_request_path(submission)
     assert_response :success
     assert_select ".request-manual-reimbursement", count: 0
-    assert_includes response.body, "Cancellation requested"
+    assert_includes response.body, "Awaiting cancellation"
     assert_enqueued_emails 1 do
       post resend_admin_campsite_cancellation_path(@other.reload.campsite_cancellation, trip_id: @trip.id)
     end
@@ -439,7 +471,7 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     get trip_path(@trip)
     assert_response :success
     assert_select "#campsite-#{@site.id} form", count: 0
-    assert_select "#campsite-#{@site.id}", text: /Cancellation requested/
+    assert_select "#campsite-#{@site.id}", text: /Awaiting cancellation/
   end
 
   test "tokens are purpose-bound, expire and do not expose details to crawlers or analytics" do
@@ -495,6 +527,164 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     pay("74.25")
     assert_response :service_unavailable
     assert_nil @record.reload.stripe_session_id
+  end
+
+  test "only selected admins receive the first confirmation and never the holder link" do
+    prepare_record
+    ReimbursementSubscription.finance.create!(user: @admin)
+    ReimbursementSubscription.campsite_cancellation.create!(user: @admin)
+    assert_emails 1 do
+      2.times { patch @path, params: { intent: "confirm" } }
+    end
+    email = ActionMailer::Base.deliveries.last
+    assert_equal [ @admin.email ], email.to
+    [ email.text_part, email.html_part ].each do |part|
+      assert_includes part.decoded, @record.label
+      assert_includes part.decoded, admin_campsite_cancellations_path(trip_id: @trip.id)
+      assert_not_includes part.decoded, "token="
+    end
+    assert_no_enqueued_emails { pay("74.25") }
+    log_in_as(@admin)
+    get admin_campsite_cancellations_path
+    assert_select "td[data-label=Status] .status.warning-status.awaiting-repayment", text: /Canceled\s+Awaiting repayment/ do
+      assert_select "br", count: 1
+    end
+  end
+
+  test "checkout confirmation respects unsubscribing before delivery" do
+    prepare_record
+    subscription = ReimbursementSubscription.campsite_cancellation.create!(user: @admin)
+    assert_enqueued_emails 1 do
+      pay("74.25")
+    end
+    subscription.destroy!
+    assert_no_emails { deliver_enqueued_emails }
+  end
+
+  test "unreimbursed sites get up to three cancellation reminders" do
+    travel_to Time.utc(2026, 5, 1, 19)
+    prepare_record(@other)
+    3.times do |index|
+      travel 7.days
+      assert_emails(1) { perform_enqueued_jobs only: CampsiteCancellationReminderJob, at: Time.current }
+      assert_equal index + 1, @record.reload.cancellation_reminders_sent
+      assert_no_emails { CampsiteCancellationReminderJob.perform_now(@record.id, index) }
+    end
+    assert_no_enqueued_jobs only: CampsiteCancellationReminderJob
+    email = ActionMailer::Base.deliveries.last
+    assert_includes email.subject, "cancellation reminder"
+    assert_includes email.text_part.decoded, CampsiteCancellation::RESERVATIONS_URL
+    assert_includes email.html_part.decoded, "Confirm cancellation"
+  end
+
+  test "weekly reminders switch stages and display independent counts" do
+    travel_to Time.utc(2026, 5, 1, 19)
+    prepare_record
+    travel 7.days
+    assert_emails(1) { perform_enqueued_jobs only: CampsiteCancellationReminderJob, at: Time.current }
+    patch @path, params: { intent: "confirm" }
+    travel 7.days
+    assert_no_emails { perform_enqueued_jobs only: CampsiteCancellationReminderJob, at: Time.current }
+    assert_emails(1) { perform_enqueued_jobs only: CampsiteRepaymentReminderJob, at: Time.current }
+    log_in_as(@admin)
+    get admin_campsite_cancellations_path
+    assert_select ".cancellation-details p", text: "Cancellation: 1 of 3"
+    assert_select ".cancellation-details p", text: "Repayment: 1 of 3"
+  end
+
+  test "automatic cancellation reminders stop on arrival or on admin request" do
+    travel_to Time.utc(2026, 5, 1, 19)
+    prepare_record
+    @record.stop_reminders!
+    travel 7.days
+    assert_no_emails { perform_enqueued_jobs only: CampsiteCancellationReminderJob, at: Time.current }
+    patch @path, params: { intent: "confirm" }
+    assert_no_enqueued_jobs only: CampsiteRepaymentReminderJob
+    prepare_record(@other)
+    travel_to Time.utc(2026, 6, 12, 19)
+    assert_no_emails { perform_enqueued_jobs only: CampsiteCancellationReminderJob, at: Time.current }
+  end
+
+  test "three weekly emails maximum even with duplicate jobs" do
+    prepare_record
+    patch @path, params: { intent: "confirm" }
+    3.times do |index|
+      travel 7.days
+      assert_emails(1) { perform_enqueued_jobs only: CampsiteRepaymentReminderJob, at: Time.current }
+      assert_no_emails { CampsiteRepaymentReminderJob.perform_now(@record.id, index) }
+      assert_equal index + 1, @record.reload.reminders_sent
+    end
+    assert_no_enqueued_jobs only: CampsiteRepaymentReminderJob
+    assert_not @record.settled?
+  end
+
+  test "admins can stop a pending reminder without closing the balance or disabling manual resend" do
+    prepare_record
+    patch @path, params: { intent: "confirm" }
+    url = stop_reminders_admin_campsite_cancellation_path(@record, trip_id: @trip.id)
+    log_in_as_member
+    patch url, as: :json
+    assert_response :forbidden
+    assert_nil @record.reload.reminders_stopped_at
+    log_in_as(@admin)
+    get admin_campsite_cancellations_path
+    assert_select "button", text: "Stop reminders"
+    patch url
+    assert_response :see_other
+    assert @record.reload.reminders_stopped_at?
+    assert @record.awaiting_repayment?
+    travel 7.days
+    assert_no_emails { perform_enqueued_jobs only: CampsiteRepaymentReminderJob, at: Time.current }
+    assert_no_enqueued_jobs only: CampsiteRepaymentReminderJob
+    assert_enqueued_emails 1 do
+      post resend_admin_campsite_cancellation_path(@record, trip_id: @trip.id)
+    end
+  end
+
+  test "confirmation starts one weekly reminder sequence until a no-refund report" do
+    prepare_record
+    assert_enqueued_with(job: CampsiteRepaymentReminderJob, args: [ @record.id ], at: 7.days.from_now) do
+      patch @path, params: { intent: "confirm" }
+    end
+    assert_no_enqueued_jobs only: CampsiteRepaymentReminderJob do
+      patch @path, params: { intent: "confirm" }
+    end
+    get @path
+    assert_response :success
+    assert_not_includes response.body, "48 hours before your scheduled arrival"
+    assert_select "summary.button", text: "I’ve received the refund"
+    assert_includes response.body, "repay Cragmont by card"
+    assert_not_includes response.body, "Have you already canceled"
+    2.times do |index|
+      travel 7.days
+      assert_enqueued_with(job: CampsiteRepaymentReminderJob, args: [ @record.id, index + 1 ], at: 7.days.from_now) do
+        assert_emails 1 do
+          perform_enqueued_jobs only: CampsiteRepaymentReminderJob, at: Time.current
+        end
+      end
+    end
+    email = ActionMailer::Base.deliveries.last
+    assert_equal [ @record.holder.email ], email.to
+    [ email.text_part, email.html_part ].each do |part|
+      assert_includes part.decoded, "Return your refund"
+      assert_includes part.decoded, @record.label
+    end
+    patch @path, params: { intent: "no_refund" }
+    travel 7.days
+    assert_no_emails { perform_enqueued_jobs only: CampsiteRepaymentReminderJob, at: Time.current }
+    assert_no_enqueued_jobs only: CampsiteRepaymentReminderJob
+  end
+
+  test "checkout schedules a reminder but completed payment suppresses it even without webhook" do
+    prepare_record
+    assert_enqueued_jobs 1, only: CampsiteRepaymentReminderJob do
+      pay("73.19")
+    end
+    @sessions.complete
+    travel 7.days
+    assert_no_emails { perform_enqueued_jobs only: CampsiteRepaymentReminderJob, at: Time.current }
+    assert_no_enqueued_jobs only: CampsiteRepaymentReminderJob
+    assert @record.reload.paid_at?
   end
 
   test "abandoned sessions resume, must expire before editing and can be replaced after expiration" do
@@ -557,6 +747,8 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pi_returned", @record.stripe_payment_intent_id
     webhook
     get @path
+    assert_select "h1.page-title-with-icon span", text: "Repayment received"
+    assert_select "h1 svg[aria-hidden=true]", count: 1
     assert_includes response.body, "$73.19"
     pay("74.25")
     assert_equal 1, @sessions.created.size
@@ -569,6 +761,9 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     log_in_as(@admin)
     get admin_campsite_cancellations_path
     assert_select "h2", text: "Settled (1)"
+    history = css_select(".cancellation-details ol").first.text.squish
+    assert_includes history, "Cancellation confirmed by #{@record.holder.full_name}"
+    assert_includes history, "Repayment received from #{@record.holder.full_name}"
     assert_includes response.body, "-$1.06"
     get admin_trip_path(@trip)
     assert_includes response.body, "+$73.19"
@@ -600,7 +795,7 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def prepare_record(site = @site)
-    @record = CampsiteCancellation.request!(@trip, [ site.id.to_s ], @admin, versions: { site.id.to_s => site.reload.cancellation_version }).first
+    @record = CampsiteCancellation.request!(@trip, [ site.id.to_s ], @admin, versions: { site.id.to_s => site.reload.cancellation_version })
     @path = campsite_cancellation_path(token: @record.generate_token_for(:holder))
   end
 

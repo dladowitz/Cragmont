@@ -1,0 +1,7 @@
+%p Hi #{@cancellation.holder.first_name},
+%p We’re still waiting for confirmation that you canceled #{@reservation}.
+%p If you haven’t canceled yet, please do so as soon as possible on #{link_to "Recreation.gov", CampsiteCancellation::RESERVATIONS_URL}.
+%p If you’ve already canceled, please confirm using the link below.
+- if @cancellation.reimbursed?
+  %p You can confirm now even if you’re still waiting for your refund.
+%p= link_to "Confirm cancellation", @link

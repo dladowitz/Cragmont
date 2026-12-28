@@ -1,6 +1,9 @@
 class CampsiteCancellation < ApplicationRecord
   class Unavailable < StandardError; end
 
+  RESERVATIONS_URL = "https://www.recreation.gov/account/reservations"
+  REMINDER_LIMIT = 3
+  REMINDER_INTERVAL = 7.days
   TYPICAL_FEE_CENTS = 1_000
   belongs_to :campsite
   belongs_to :holder, class_name: "User", optional: true
@@ -10,6 +13,37 @@ class CampsiteCancellation < ApplicationRecord
 
   generates_token_for :holder, expires_in: 90.days do
     holder_id
+  end
+
+  after_create_commit :schedule_cancellation_reminder
+  after_update_commit :notify_confirmation, if: -> { confirmed_at? && saved_change_to_confirmed_at?(from: nil) }
+
+  def reminders_enabled?
+    return false if reminders_stopped_at? || settled? || no_refund_reported_at? || payout_reversed?
+    return reimbursed? && reminders_sent < REMINDER_LIMIT if confirmed_at?
+
+    cancellation_reminders_sent < REMINDER_LIMIT && campsite.arrival_date > PacificTime.date(Time.current)
+  end
+
+  def schedule_cancellation_reminder
+    return if confirmed_at? || !reminders_enabled?
+
+    due = REMINDER_INTERVAL.from_now
+    return if PacificTime.date(due) >= campsite.arrival_date
+
+    CampsiteCancellationReminderJob.set(wait_until: due).perform_later(id, cancellation_reminders_sent)
+  end
+
+  def stop_reminders!
+    with_lock do
+      raise Unavailable, "Automatic reminders are already inactive." unless reminders_enabled?
+
+      update!(reminders_stopped_at: Time.current)
+    end
+  end
+
+  def awaiting_repayment?
+    confirmed_at? && reimbursed? && !settled? && !no_refund_reported_at? && !payout_reversed?
   end
 
   def self.estimate_for(paid_cents)
@@ -24,31 +58,34 @@ class CampsiteCancellation < ApplicationRecord
       unless policy.request_campsite_cancellations?
         raise Unavailable, "New cancellations are only available for trips starting after today in Pacific time."
       end
-      sites = trip.campsites.where(id: ids).order(:id).lock.to_a
-      raise Unavailable, "Choose at least one campsite on this trip." if sites.empty? || sites.map { |s| s.id.to_s }.sort != ids.sort
+      unless ids.is_a?(Array) && ids.size == 1 && ids.first.to_s.match?(/\A[1-9]\d{0,18}\z/)
+        raise Unavailable, "Choose exactly one campsite on this trip."
+      end
+      site = trip.campsites.lock.find_by(id: ids.first)
+      raise Unavailable, "Choose exactly one campsite on this trip." unless site
 
-      # Keep the campground designation stable until the entire batch commits.
-      campgrounds = Campground.where(id: sites.map(&:campground_id)).order(:id).lock.index_by(&:id)
-      unless sites.all? { |site| campgrounds[site.campground_id]&.recreation_gov? }
+      unless Campground.lock.find(site.campground_id).recreation_gov?
         raise Unavailable, "Only campsites at Recreation.gov campgrounds can be requested for cancellation."
       end
 
-      sites.map do |site|
-        attempt = site.campsite_reimbursement&.attempts&.lock&.first
-        if (reason = site.cancellation_blocker)
-          raise Unavailable, "Campsite #{site.site_number} — #{reason}"
-        end
-
-        if versions[site.id.to_s] != site.cancellation_version
-          raise Unavailable, "The reservation or reimbursement changed. Review the sites again."
-        end
-
-        paid = site.registration_reimbursed? ? (attempt&.amount_cents || site.registration_fee_cents) : 0
-        create!(campsite: site, holder: site.registered_by, requested_by: actor,
-          reimbursement_attempt: (attempt if attempt&.succeeded?), reimbursed_cents: paid,
-          estimated_cents: estimate_for(paid))
+      attempt = site.campsite_reimbursement&.attempts&.lock&.first
+      if (reason = site.cancellation_blocker)
+        raise Unavailable, "Campsite #{site.site_number} — #{reason}"
       end
+
+      if versions[site.id.to_s] != site.cancellation_version
+        raise Unavailable, "The reservation or reimbursement changed. Review the campsite again."
+      end
+
+      paid = site.registration_reimbursed? ? (attempt&.amount_cents || site.registration_fee_cents) : 0
+      create!(campsite: site, holder: site.registered_by, requested_by: actor,
+        reimbursement_attempt: (attempt if attempt&.succeeded?), reimbursed_cents: paid,
+        estimated_cents: estimate_for(paid))
     end
+  end
+
+  def cancel_by_date
+    campsite.arrival_date.prev_day(2)
   end
 
   def label
@@ -80,7 +117,7 @@ class CampsiteCancellation < ApplicationRecord
     return "Repaid" if paid_at?
     return "No refund · reviewed" if reviewed_at?
     return "No refund · needs review" if no_refund_reported_at?
-    return "Cancellation requested" unless confirmed_at?
+    return "Awaiting cancellation" unless confirmed_at?
 
     reimbursed? ? "Canceled · awaiting repayment" : "Canceled · no repayment due"
   end
@@ -99,5 +136,16 @@ class CampsiteCancellation < ApplicationRecord
     raise Unavailable, "The reservation holder is unavailable." unless holder_available?
 
     CampsiteCancellationMailer.with(cancellation: self).request_cancellation.deliver_later
+  end
+
+  private
+
+  def notify_confirmation
+    ReimbursementSubscription.campsite_cancellation.ids.each do |subscription_id|
+      CampsiteCancellationMailer.confirmed(id, subscription_id).deliver_later
+    end
+    return unless reminders_enabled?
+
+    CampsiteRepaymentReminderJob.set(wait_until: confirmed_at + REMINDER_INTERVAL).perform_later(id)
   end
 end
