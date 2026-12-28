@@ -28,10 +28,20 @@ class PublicNavigationTest < ApplicationSystemTestCase
         link.send_keys(:enter)
         assert_current_path join_the_list_path
         assert_link "Open the form in a new tab"
+        all(".email-group-page :is(.club-panel, .club-form)", count: 2).each do |element|
+          assert_equal "0px", element.native.css_value("border-width")
+          assert_equal "none", element.native.css_value("box-shadow")
+        end
         frame = find("iframe.club-form").native.rect
         fallback = find(".email-group-fallback").native.rect
         assert_operator frame.y - fallback.y - fallback.height, :<=, 12
-        assert_operator frame.width, :>=, width - 26 if width <= 760
+        if width <= 760
+          assert_equal 0, frame.x
+          assert_equal width, frame.width
+          assert_equal "0px", find("iframe.club-form").native.css_value("border-radius")
+          assert_operator fallback.x, :>=, 16
+        end
+        assert_operator frame.height, :>=, { 320 => 2350, 390 => 2160, 761 => 1880 }.fetch(width, 1850)
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
       end
     end

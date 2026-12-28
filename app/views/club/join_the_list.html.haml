@@ -1,4 +1,4 @@
-- content_for :title, "Join the List | Cragmont Climbing Club"
+- content_for :title, "Join the email group | Cragmont Climbing Club"
 - content_for :body_class, "club-page"
 - form_url = "https://docs.google.com/forms/d/e/1FAIpQLSdGYS2L_RzoxMxIVP9vM51bdzqy9ivHLbizCE6aS_6FigywXQ/viewform"
 = render "shared/public_header"
@@ -9,7 +9,7 @@
       %svg{viewBox: "0 0 24 24", width: "1em", height: "1em", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false"}
         %rect{x: 2, y: 5, width: 20, height: 14, rx: 3}
         %path{d: "M3 7l9 7 9-7"}
-      %span Join the List
+      %span Join the email group
     .club-copy.content-page-markdown
       %p.club-lead Stay in the loop about club events, trip reports, climbing partners, and other climbing-related conversations.
       %p.email-group-fallback= link_to "Open the form in a new tab", form_url, target: "_blank", rel: "noopener"

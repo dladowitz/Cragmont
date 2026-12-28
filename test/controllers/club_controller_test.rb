@@ -195,6 +195,8 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
 
   test "join page embeds the existing Google Form with an accessible fallback" do
     get join_the_list_url
+    assert_select "h1 span", "Join the email group"
+    assert_select "title", "Join the email group | Cragmont Climbing Club"
     assert_select ".club-copy > p", count: 2
     assert_select ".club-copy .club-lead", /Stay in the loop/
     assert_select "h1.page-title-with-icon svg[aria-hidden=true]"

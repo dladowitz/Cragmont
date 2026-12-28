@@ -548,7 +548,7 @@ body.trips-index-page .trips-index-panel > .panel-header { flex-wrap: wrap; }
 .club-history-byline { color: var(--muted); font-size: .95rem; }
 .club-history-sources { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); font-size: .95rem; }
 .club-history-sources h3 { margin-top: 0; }
-.club-form { display: block; width: 100%; height: 1600px; margin-top: 20px; border: 1px solid var(--line); border-radius: var(--ui-radius); }
+.club-form { display: block; width: 100%; height: 1860px; margin-top: 20px; border: 1px solid var(--line); border-radius: var(--ui-radius); }
 .trips-index-panel, .club-archive { position: relative; z-index: 2; }
 .club-archive { margin-top: 24px; }
 .club-archive > .muted { margin-bottom: 24px; }
@@ -742,7 +742,6 @@ body.trips-index-page .trips-index-panel > .panel-header { flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
   .club-timeline section { grid-template-columns: 1fr; gap: 0; }
-  .club-form { height: 1900px; }
 }
 .trip-card, .campsite-card, .admin-campsite-card {
   background: var(--panel);
@@ -1480,7 +1479,7 @@ table { max-width: 100%; }
 .payout-destination-panel .panel-header > :is(h1, p) { margin: 0; }
 .payout-destination-panel h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
 .payout-destination-panel .reimbursement-details-heading { font-size: clamp(1.25rem, 8.8vw - .5rem, 2rem); }
-.public-main h1.page-title-with-icon > svg.account-banknote { width: auto; height: .78em; }
+.public-main h1.page-title-with-icon > svg.account-banknote { width: auto; height: .74em; }
 .payout-destination-panel h1 .account-banknote + span { min-width: 0; overflow-wrap: anywhere; }
 .payout-wallet-options { display: grid; gap: 8px; min-width: 0; margin: 0; }
 .payout-wallet-options legend { margin-bottom: 6px; padding: 0; font-weight: 500; }
@@ -2858,11 +2857,33 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 
 .email-group-page .club-panel h1 { margin-bottom: 8px; }
 .email-group-page .club-copy .club-lead { margin-block: 0; }
+/* Google Forms cannot report its height to the parent. Use the available
+   panel width and leave native scrolling available for validation messages. */
+.email-group-page .club-panel {
+  container-type: inline-size;
+  padding: calc(clamp(24px, 4vw, 52px) + 1px);
+}
+.email-group-page :is(.club-panel, .club-form) { border: 0; border-radius: 0; box-shadow: none; }
 .email-group-page .club-form { margin-top: 0; }
+@container (width < 700px) {
+  .email-group-page .club-form { height: 1920px; }
+}
+@container (width < 560px) {
+  .email-group-page .club-form { height: 1970px; }
+}
+@container (width < 490px) {
+  .email-group-page .club-form { height: 2040px; }
+}
+@container (width < 450px) {
+  .email-group-page .club-form { height: 2100px; }
+}
+@container (width < 410px) {
+  .email-group-page .club-form { height: max(2180px, 3680px - 410cqw); }
+}
 @media (max-width: 760px) {
-  .public-main.email-group-page { width: calc(100% - 12px); margin-inline: auto; padding-inline: 0; }
-  .email-group-page .club-panel { padding: 12px 4px; }
-  .email-group-page .club-panel > :is(h1, .eyebrow, .club-copy) { margin-inline: 10px; }
+  .public-main.email-group-page { width: 100%; margin-inline: auto; padding-inline: 0; }
+  .email-group-page .club-panel { padding: 12px 0 0; }
+  .email-group-page .club-panel > :is(h1, .eyebrow, .club-copy) { margin-inline: 20px; }
   .email-group-page .club-panel h1 { font-size: clamp(1.75rem, 8vw, 2.7rem); }
   .email-group-page .club-copy .club-lead { font-size: 1rem; line-height: 1.4; }
 }
