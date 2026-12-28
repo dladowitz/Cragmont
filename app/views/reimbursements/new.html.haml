@@ -1,1 +1,2 @@
-= render "form_page", title: (@request.club_expense? ? "Other club expense" : "Request Campsite Reimbursement")
+- title = @request.club_expense? ? "Other club expense" : "Request Campsite Reimbursement"
+= render "form_page", title: (@request.campsite_cancellation_id? ? "Campsite cancellation fee" : title)

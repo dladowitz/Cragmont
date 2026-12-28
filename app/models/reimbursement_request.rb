@@ -1,10 +1,16 @@
 class ReimbursementRequest < ApplicationRecord
+  CANCELLATION_DENIAL_REASON = "The campsite has been canceled.".freeze
   DESCRIPTION_LIMIT = 1000
   STATUSES = %w[pending paid denied withdrawn].freeze
   STATUS_FILTERS = (STATUSES + [ "all" ]).freeze
   RECEIPT_TYPES = %w[image/jpeg image/png image/webp application/pdf].freeze
 
   belongs_to :user, -> { with_deleted }
+  belongs_to :campsite_cancellation, optional: true
+  has_one :canceled_campsite, through: :campsite_cancellation, source: :campsite
+  attr_readonly :campsite_cancellation_id
+  validate :eligible_cancellation_fee, on: :create, if: :campsite_cancellation_id?
+
   belongs_to :campground, optional: true
   belongs_to :campsite, optional: true
   belongs_to :denied_by, -> { with_deleted }, class_name: "User", optional: true
@@ -61,6 +67,8 @@ class ReimbursementRequest < ApplicationRecord
   end
 
   def correction_fields
+    return %w[expense_date fees_paid] if campsite_cancellation_id?
+
     review_fields.excluding("user").map { |field| field == "campground" ? "campground_id" : field }
   end
 
@@ -175,8 +183,24 @@ class ReimbursementRequest < ApplicationRecord
       lock!
       next unless campsite_id == linked_id && deniable? && version == review_version
 
-      update(status: :denied, denied_by: reviewer, denied_at: Time.current, denial_reason: reason)
+      record_denial(reviewer, reason)
     end
+  end
+
+  def deny_for_cancellation!(cancellation)
+    return unless cancellation.confirmed_at? && !cancellation.reimbursed?
+
+    transaction do
+      Campsite.lock.find(cancellation.campsite_id)
+      lock!
+      next unless campsite_registration? && campsite_id == cancellation.campsite_id && deniable?
+
+      raise ActiveRecord::RecordInvalid.new(self) unless record_denial(nil, CANCELLATION_DENIAL_REASON)
+    end
+  end
+
+  def automatic_cancellation_denial?
+    denied? && denied_by_id.nil? && denial_reason == CANCELLATION_DENIAL_REASON && campsite&.campsite_cancellation&.confirmed_at?
   end
 
   def review_label(short: false)
@@ -267,6 +291,16 @@ class ReimbursementRequest < ApplicationRecord
   end
 
   private
+
+  def record_denial(reviewer, reason)
+    update(status: :denied, denied_by: reviewer, denied_at: Time.current, denial_reason: reason)
+  end
+
+  def eligible_cancellation_fee
+    unless club_expense? && CampsiteCancellation.fee_eligible.exists?(id: campsite_cancellation_id, holder_id: user_id)
+      errors.add(:campsite_cancellation, "is unavailable for reimbursement")
+    end
+  end
 
   def assign_receipts(kept, uploads)
     @invalid_receipt = uploads.any? { |file| !valid_receipt_upload?(file) }

@@ -1,0 +1,3 @@
+%h1.page-title-with-icon.public-trip-title
+  = render "admin/trips/type_icon", trip_type: trip.trip_type
+  %span= public_member_text(trip.name, trip: trip)

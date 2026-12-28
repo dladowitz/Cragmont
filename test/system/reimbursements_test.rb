@@ -8,13 +8,16 @@ class ReimbursementsTest < ApplicationSystemTestCase
     log_in_as users(:sam)
     [ 1440, 760, 360, 320 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 840, deviceScaleFactor: 1, mobile: width <= 760)
-      visit new_reimbursement_path
-      assert_selector ".reimbursement-choices a svg[aria-hidden=true][focusable=false]", count: 2
+      visit reimbursements_path
+      assert_selector ".reimbursement-choices a svg[aria-hidden=true][focusable=false]", count: 3
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
       all(".reimbursement-choices a").each do |choice|
         assert choice.evaluate_script("this.clientWidth >= this.scrollWidth && this.offsetHeight >= 48")
         assert_operator choice.find("svg").native.rect.width, :>=, 28
       end
+      click_link "Campsite cancellation fees"
+      assert_text "You have no eligible campsite"
+      click_link "Back to reimbursements"
       find("svg.campfire").click
       assert_current_path new_reimbursement_path(request_type: "campsite_registration")
       visit new_reimbursement_path
@@ -111,12 +114,13 @@ class ReimbursementsTest < ApplicationSystemTestCase
     log_in_as(member)
     find(".account-nav summary").send_keys(:enter)
     click_link "Reimbursements"
-    click_link "Request reimbursement"
-    assert_selector "h1", text: "What did you pay for?"
+    assert_selector "h2", text: "What did you pay for?"
     assert_responsive_page
     find_link("Campsite registration").send_keys(:tab)
-    assert_selector "a:focus", text: "Other club expense"
-    find_link("Other club expense").send_keys(:enter)
+    assert_selector "a:focus", text: "Campsite cancellation fees"
+    find_link("Campsite cancellation fees").send_keys(:tab)
+    assert_selector "a:focus", text: "Other club expenses"
+    find_link("Other club expenses").send_keys(:enter)
     assert_selector "h1", text: "Other club expense"
     assert_field "Description (1,000 character limit)", with: ""
     assert_no_select "Campground"
@@ -143,7 +147,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
     assert_current_path reimbursements_path
     assert_selector "td[data-label=Expense] strong", exact_text: "Summit Market"
     assert_selector "td[data-label=Expense] strong + div", exact_text: description
-    assert_no_text "Other club expense"
+    assert_no_selector "td", text: "Other club expense"
     assert_selector "td[data-label=Date]", exact_text: "7/2/26"
     assert_text "$35.40"
     assert_responsive_page
@@ -1380,8 +1384,6 @@ class ReimbursementsTest < ApplicationSystemTestCase
     [ 360, 1440 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
       visit reimbursements_path
-      click_link "Request reimbursement"
-      assert_current_path new_reimbursement_path
       click_link "Campsite registration"
       assert_selector "h1", exact_text: "Request Campsite Reimbursement"
       blocks = all("#receipt-help > p", count: 3).to_a
@@ -1579,7 +1581,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
     [ 1440, 760, 360, 320 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
       title, account, history = all("main > .panel", count: 3)
-      within(title) { assert_link "Request reimbursement" }
+      within(title) { assert_selector ".reimbursement-choices a", count: 3 }
       within(account) { assert_selector "h2", text: "Reimbursement Account" }
       assert_operator title.native.rect.y + title.native.rect.height, :<, account.native.rect.y
       assert_operator account.native.rect.y + account.native.rect.height, :<, history.native.rect.y

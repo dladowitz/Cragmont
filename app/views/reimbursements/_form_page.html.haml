@@ -8,6 +8,8 @@
       %h1= title
       - if editing
         %p.muted Changing details or receipts sends this request back for review.
+      - elsif @request.campsite_cancellation_id?
+        %p.muted Check the date and enter the fee Recreation.gov kept. No receipt is required.
       - elsif @request.club_expense?
         %p.muted Tell us what you paid for and how the club used it.
       - else

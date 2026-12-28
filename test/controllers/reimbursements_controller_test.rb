@@ -15,7 +15,7 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
     assert_account_warning(setup_link: false)
     assert_select ".reimbursement-account .payout-destination-value", count: 0
     assert_select "main > .panel:first-child h1", text: "Reimbursements"
-    assert_select "main > .panel:first-child a[href=?]", new_reimbursement_path, text: "Request reimbursement"
+    assert_select "main > .panel:first-child .reimbursement-choices a", count: 3
     assert_select "main > .panel:nth-child(2).reimbursement-account a[href=?]", edit_profile_payout_destination_path, text: "Add reimbursement account"
     assert_select "main a[href=?]", edit_profile_payout_destination_path, count: 1
     assert_select "main > .panel:nth-child(3) select#status"
@@ -131,10 +131,10 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
     get new_reimbursement_path
     assert_select "h1", text: "What did you pay for?"
     assert_select "a[href=?]", new_reimbursement_path(request_type: "campsite_registration"), text: "Campsite registration"
-    assert_select "a[href=?]", path, text: "Other club expense"
-    assert_select ".reimbursement-choices a > svg[aria-hidden=true][focusable=false]", count: 2
+    assert_select "a[href=?]", path, text: "Other club expenses"
+    assert_select ".reimbursement-choices a > svg[aria-hidden=true][focusable=false]", count: 3
     assert_select "a[aria-describedby=campsite-help] svg.campfire + span", text: "Campsite registration"
-    assert_select "a[aria-describedby=expense-help] svg.dining + span", text: "Other club expense"
+    assert_select "a[aria-describedby=expense-help] svg.dining + span", text: "Other club expenses"
     assert_select "#expense-help", text: "Social events, food, firewood, and other things."
     get path
     assert_select "form .required-marker", count: 3
@@ -546,7 +546,7 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
     get reimbursements_path
     assert_response :success
     assert_select "p", text: /haven’t submitted/
-    assert_select "a[href='#{new_reimbursement_path}']", text: "Request reimbursement"
+    assert_select ".reimbursement-choices a", count: 3
   end
 
   test "club expense history leads with the payee or falls back to the description in every status" do

@@ -4,7 +4,11 @@
   - if editing
     = hidden_field_tag :version, @version
   - else
-    = form.hidden_field :request_type
+    - if @request.campsite_cancellation_id?
+      = form.hidden_field :request_type, value: "cancellation_fee"
+      = form.hidden_field :campsite_cancellation_id
+    - else
+      = form.hidden_field :request_type
     = form.hidden_field :submission_key
   = render "account_warning"
   = render "errors"
@@ -15,17 +19,20 @@
       in a new tab before trying again.
     %p Your entries and selected files are still here. If you don’t see your submission, check your connection and try again.
   - if @request.club_expense?
+    - if @request.campsite_cancellation_id?
+      %strong= @request.campsite_cancellation.fee_label
     .form-grid
       .field
         = required_label form, :expense_date, "Expense date"
         = form.date_field :expense_date, required: true
-      = render "amount", form: form, label: "Amount paid"
-    .field
-      = form.label :paid_to, "Who did you pay?"
-      = form.text_field :paid_to, maxlength: 255, placeholder: "Person, business, or organization"
-    .field
-      = required_label form, :description, "Description (#{number_with_delimiter(ReimbursementRequest::DESCRIPTION_LIMIT)} character limit)"
-      = form.text_area :description, rows: 3, maxlength: ReimbursementRequest::DESCRIPTION_LIMIT, required: true
+      = render "amount", form: form, label: (@request.campsite_cancellation_id? ? "Cancellation fee" : "Amount paid")
+    - unless @request.campsite_cancellation_id?
+      .field
+        = form.label :paid_to, "Who did you pay?"
+        = form.text_field :paid_to, maxlength: 255, placeholder: "Person, business, or organization"
+      .field
+        = required_label form, :description, "Description (#{number_with_delimiter(ReimbursementRequest::DESCRIPTION_LIMIT)} character limit)"
+        = form.text_area :description, rows: 3, maxlength: ReimbursementRequest::DESCRIPTION_LIMIT, required: true
   - else
     = render "campsite_fields", form: form
   - if @saved_receipts.present?

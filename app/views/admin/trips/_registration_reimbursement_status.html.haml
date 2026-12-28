@@ -39,3 +39,16 @@
       - unless attempt
         %p Not reimbursed
       = render "admin/shared/campsite_reimbursement_actions", trip: trip, campsite: campsite, trip_panel: true, return_to: nil, reimbursement_filters: []
+- cancellation = campsite.campsite_cancellation
+- if cancellation&.paid_at? && policy(CampsiteReimbursement).index?
+  %p
+    %strong Repaid to Cragmont:
+    = format_cents(cancellation.returned_cents)
+- elsif cancellation&.confirmed_at? && !cancellation.reimbursed? && policy(CampsiteReimbursement).index?
+  - claim = cancellation.fee_request
+  %p
+    %strong Cancellation fee:
+    - if claim
+      = link_to cancellation_fee_status(claim), edit_admin_reimbursement_request_path(claim)
+    - else
+      = cancellation_fee_status(nil)

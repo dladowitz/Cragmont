@@ -430,7 +430,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
     save_screenshot(Rails.root.join("tmp/screenshots/trip-title-badges-desktop.png"))
 
     page.driver.browser.manage.window.resize_to(390, 844)
-    assert_equal "28px", find(".trip-show-mobile-hero h1").native.css_value("font-size")
+    assert_in_delta 40.32, find(".trip-show-mobile-hero h1").native.css_value("font-size").to_f, 0.1
     assert_equal "15.36px", find(".trip-show-mobile-location").native.css_value("font-size")
     heading = find("h1").native.rect
     assert_operator find(".trip-type-badge").native.rect.y, :>=, heading.y + heading.height

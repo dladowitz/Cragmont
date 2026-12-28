@@ -2,6 +2,7 @@ class ReimbursementsController < ApplicationController
   include ReimbursementReceipts
 
   before_action :require_reimbursement_login
+  before_action :load_fee_choices, only: %i[index new]
 
   def index
     @destination = current_user.payout_destination
@@ -22,14 +23,15 @@ class ReimbursementsController < ApplicationController
 
   def new
     return render :choose unless params[:request_type]
+    return render :fees if params[:request_type] == "cancellation_fee" && params[:campsite_cancellation_id].blank?
 
-    build_request(params[:request_type])
+    build_request(params[:request_type], params[:campsite_cancellation_id])
   end
 
   def create
     fields = params.require(:reimbursement_request)
     # Previously opened campsite forms do not send a type.
-    build_request(fields.fetch(:request_type, "campsite_registration"))
+    build_request(fields.fetch(:request_type, "campsite_registration"), fields[:campsite_cancellation_id])
     return if performed?
 
     @request.assign_attributes(fields.permit(:submission_key, *@request.correction_fields, receipt_uploads: []))
@@ -43,6 +45,8 @@ class ReimbursementsController < ApplicationController
     end
   rescue ActiveRecord::RecordNotUnique
     # The first POST may have committed even though its redirect never reached the browser.
+    return duplicate_fee if @request&.campsite_cancellation&.reload&.fee_request
+
     raise unless @request&.submission_key && current_user.reimbursement_requests.exists?(submission_key: @request.submission_key)
 
     redirect_to reimbursements_path, status: :see_other,
@@ -140,8 +144,32 @@ class ReimbursementsController < ApplicationController
       alert: "This request changed or is no longer editable. Check the latest details in your reimbursement history."
   end
 
-  def build_request(type)
+  def load_fee_choices
+    @fee_choices = CampsiteCancellation.fee_eligible.where(holder: current_user).where.missing(:fee_request)
+      .includes(campsite: :campground).order(confirmed_at: :desc)
+  end
+
+  def duplicate_fee
+    redirect_to reimbursements_path, status: :see_other, notice: "A request for this fee is already in your reimbursement history."
+  end
+
+  def build_request(type, cancellation_id)
+    if type == "cancellation_fee"
+      cancellation = CampsiteCancellation.fee_eligible.where(holder: current_user).find(cancellation_id)
+      return duplicate_fee if cancellation.fee_request
+
+      @request = current_user.reimbursement_requests.build(request_type: :club_expense,
+        campsite_cancellation: cancellation, submission_key: SecureRandom.uuid,
+        expense_date: PacificTime.date(cancellation.confirmed_at), paid_to: "Recreation.gov",
+        description: "Campsite cancellation fee · #{cancellation.fee_label}",
+        fees_paid: CampsiteCancellation::TYPICAL_FEE_CENTS / 100.0)
+      return
+    end
+
+    raise ActiveRecord::RecordNotFound if cancellation_id.present?
+
     unless ReimbursementRequest.request_types.key?(type)
+      load_fee_choices
       flash.now[:alert] = "Choose a reimbursement type to continue."
       return render :choose, status: :unprocessable_entity
     end

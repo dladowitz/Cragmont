@@ -6,7 +6,9 @@
     .panel-header.profile-panel-header
       %div
         %h1.reimbursements-title Reimbursements
-      = ui_link "Request reimbursement", new_reimbursement_path, variant: :primary
+    %section.reimbursement-options{aria: { labelledby: "expense-choices" }}
+      %h2#expense-choices What did you pay for?
+      = render "choices"
   = ui_panel(class: "reimbursement-account", aria: { labelledby: "reimbursement-account-heading" }) do
     .panel-header.profile-panel-header
       %div

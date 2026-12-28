@@ -8,10 +8,30 @@
   - if @request.club_expense?
     %div
       %dt Paid to
-      %dd= @request.paid_to.presence || "Not provided"
+      %dd
+        - if @request.campsite_cancellation_id?
+          = link_to "Recreation.gov", CampsiteCancellation::RESERVATIONS_URL, target: "_blank", rel: "noopener noreferrer"
+        - else
+          = @request.paid_to.presence || "Not provided"
     %div
       %dt Description
-      %dd= @request.description
+      %dd= @request.campsite_cancellation_id? ? "Campsite cancellation fee" : @request.description
+    - if (site = @request.canceled_campsite)
+      %div
+        %dt Campground
+        %dd= site.campground.name
+      %div
+        %dt Campsite number
+        %dd= site.site_number.presence || "Not provided"
+      %div
+        %dt Arrival
+        %dd= site.arrival_date.to_fs(:long)
+      %div
+        %dt Checkout
+        %dd= site.checkout_date.to_fs(:long)
+      %div
+        %dt Reservation #
+        %dd= site.registration_number.presence || "Not provided"
     %div
       %dt Expense date
       %dd= @request.expense_date.to_fs(:long)

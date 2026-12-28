@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_061500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_070000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -553,6 +553,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_061500) do
     t.bigint "campsite_id"
     t.jsonb "field_confirmations", default: {}, null: false
     t.bigint "last_confirmed_by_id"
+    t.bigint "campsite_cancellation_id"
     t.bigint "campsite_created_by_id"
     t.text "denial_reason"
     t.bigint "denied_by_id"
@@ -564,6 +565,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_061500) do
     t.uuid "submission_key"
     t.datetime "finance_review_started_at"
     t.index ["campground_id"], name: "index_reimbursement_requests_on_campground_id"
+    t.index ["campsite_cancellation_id"], name: "one_active_fee_request_per_cancellation", unique: true, where: "((campsite_cancellation_id IS NOT NULL) AND ((status)::text <> 'withdrawn'::text))"
     t.index ["campsite_created_by_id"], name: "index_reimbursement_requests_on_campsite_created_by_id"
     t.index ["campsite_id"], name: "index_reimbursement_requests_on_campsite_id", unique: true
     t.index ["denied_by_id"], name: "index_reimbursement_requests_on_denied_by_id"
@@ -1085,6 +1087,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_061500) do
   add_foreign_key "memory_samples", "memory_recordings", on_delete: :cascade
   add_foreign_key "payout_destinations", "users", on_delete: :cascade
   add_foreign_key "reimbursement_requests", "campgrounds"
+  add_foreign_key "reimbursement_requests", "campsite_cancellations"
   add_foreign_key "reimbursement_requests", "campsites", on_delete: :nullify
   add_foreign_key "reimbursement_requests", "users"
   add_foreign_key "reimbursement_requests", "users", column: "campsite_created_by_id", on_delete: :nullify

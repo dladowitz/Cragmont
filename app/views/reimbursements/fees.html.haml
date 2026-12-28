@@ -1,0 +1,17 @@
+- content_for :title, "Campsite cancellation fees"
+- content_for :body_class, "profile-edit-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel do
+    .panel-header.profile-panel-header
+      %div
+        %h1 Campsite cancellation fees
+    - if @fee_choices.any?
+      %p Choose the campsite you paid a fee to cancel.
+      = render "fee_choices"
+    - else
+      %p You have no eligible campsite cancellation fees to request right now.
+      %p If the club hasn’t reimbursed you for the campsite, confirm your cancellation using the link in your email. Then return here to request the fee.
+      %p If you’ve already submitted a request, you can check its status in your reimbursement history.
+      %p Think you’re eligible for a fee that isn’t listed and can’t find your cancellation email? #{link_to "Submit a help request", new_help_request_path}.
+    = ui_link "Back to reimbursements", reimbursements_path, variant: :secondary

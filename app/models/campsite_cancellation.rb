@@ -11,12 +11,23 @@ class CampsiteCancellation < ApplicationRecord
   belongs_to :reviewed_by, -> { with_deleted }, class_name: "User", optional: true
   belongs_to :reimbursement_attempt, class_name: "CampsiteReimbursementAttempt", optional: true
 
+  has_one :fee_request, -> { where.not(status: "withdrawn") }, class_name: "ReimbursementRequest"
+
+  scope :fee_eligible, -> {
+    where(reimbursed_cents: 0, reimbursement_attempt_id: nil).where.not(confirmed_at: nil)
+  }
+
+  def fee_label
+    "#{campsite.campground.name} · Campsite #{campsite.site_number} · Arrival #{campsite.arrival_date.to_fs(:long)}"
+  end
+
   generates_token_for :holder, expires_in: 90.days do
     holder_id
   end
 
   after_create_commit :schedule_cancellation_reminder
-  after_update_commit :notify_confirmation, if: -> { confirmed_at? && saved_change_to_confirmed_at?(from: nil) }
+  after_update :deny_pending_registration, if: :newly_confirmed?
+  after_update_commit :notify_confirmation, if: :newly_confirmed?
 
   def reminders_enabled?
     return false if reminders_stopped_at? || settled? || no_refund_reported_at? || payout_reversed?
@@ -139,6 +150,16 @@ class CampsiteCancellation < ApplicationRecord
   end
 
   private
+
+  def newly_confirmed?
+    confirmed_at? && saved_change_to_confirmed_at?(from: nil)
+  end
+
+  def deny_pending_registration
+    return if reimbursed?
+
+    ReimbursementRequest.campsite_registration.pending.find_by(campsite_id: campsite_id)&.deny_for_cancellation!(self)
+  end
 
   def notify_confirmation
     ReimbursementSubscription.campsite_cancellation.ids.each do |subscription_id|

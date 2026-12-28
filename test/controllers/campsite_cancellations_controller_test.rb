@@ -453,6 +453,28 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
       post resend_admin_campsite_cancellation_path(@other.reload.campsite_cancellation, trip_id: @trip.id)
     end
     assert_equal 1, CampsiteCancellation.count
+    assert submission.reload.pending?
+    cancellation = @other.campsite_cancellation
+    path = campsite_cancellation_path(token: cancellation.generate_token_for(:holder))
+    patch path, params: { intent: "confirm" }
+    assert cancellation.reload.settled?
+    assert submission.reload.denied?
+    assert_equal "The campsite has been canceled.", submission.denial_reason
+    assert_nil submission.denied_by_id
+    assert_equal Time.current, submission.denied_at
+    assert_not_includes ReimbursementRequest.finance_pending, submission
+    get edit_admin_reimbursement_request_path(submission)
+    assert_select "dd", text: "System"
+    log_in_as(users(:alex))
+    post reimbursements_path, params: { reimbursement_request: { request_type: "cancellation_fee",
+      campsite_cancellation_id: cancellation.id, fees_paid: "10.00" } }
+    fee = cancellation.reload.fee_request
+    assert fee.pending?
+    denied_at = submission.denied_at
+    travel 1.hour
+    patch path, params: { intent: "confirm" }
+    assert_equal denied_at, submission.reload.denied_at
+    assert fee.reload.pending?
   end
 
   test "a public participant and an assigned coordinator cannot book, reopen or fill from the waitlist" do
@@ -767,6 +789,7 @@ class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "-$1.06"
     get admin_trip_path(@trip)
     assert_includes response.body, "+$73.19"
+    assert_select "#admin-campsite-#{@site.id} .campsite-fee-summary p", text: /Repaid to Cragmont:\s+\$73\.19/
   end
 
   test "server rejects mismatches even with signed events and recovers via return without webhook" do

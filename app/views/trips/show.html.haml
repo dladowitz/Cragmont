@@ -4,7 +4,7 @@
 .trip-show-mobile-hero
   .trip-show-mobile-hero-copy
     .trip-title-line
-      %h1= public_member_text(@trip.name)
+      = render "trips/title", trip: @trip
       = trip_type_badge(@trip)
       - if @trip.capacity_full?
         = ui_badge("Trip Full", tone: :danger)
@@ -35,7 +35,7 @@
     .panel-header.trip-summary-header
       .trip-summary-copy
         .trip-title-line
-          %h1= public_member_text(@trip.name)
+          = render "trips/title", trip: @trip
           = trip_type_badge(@trip)
           - if @trip.capacity_full?
             = ui_badge("Trip Full", tone: :danger)

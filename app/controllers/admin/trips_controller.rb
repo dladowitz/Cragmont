@@ -34,7 +34,7 @@ class Admin::TripsController < Admin::BaseController
         .includes(
           :campground,
           :reimbursement_request,
-          :campsite_cancellation,
+          { campsite_cancellation: { fee_request: { campsite_reimbursement: :attempts } } },
           { registered_by: :payout_destination },
           { campsite_reimbursement: :attempts },
           :registration_reimbursed_by,
