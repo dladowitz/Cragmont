@@ -121,11 +121,11 @@ class Trip < ApplicationRecord
   def total_participant_capacity
     return participant_capacity if single_day_event?
 
-    campsites.loaded? ? campsites.sum(&:participant_capacity) : campsites.sum(:participant_capacity)
+    bookable_campsites.sum(&:participant_capacity)
   end
 
   def total_car_capacity
-    campsites.loaded? ? campsites.sum(&:car_capacity) : campsites.sum(:car_capacity)
+    bookable_campsites.sum(&:car_capacity)
   end
 
   def confirmed_signup_count
@@ -145,7 +145,19 @@ class Trip < ApplicationRecord
     confirmed_signups_with_minors.sum(&:uncounted_minor_count)
   end
 
+  def bookable_campsites
+    sites = campsites.loaded? ? campsites : campsites.includes(:campsite_cancellation)
+    sites.reject(&:cancellation_requested?)
+  end
+
   def available_participant_capacity
+    if camping?
+      sites = bookable_campsites
+      open_ids = sites.map(&:id).to_set
+      held = capacity_holding_signups_with_minors.select { |signup| open_ids.include?(signup.campsite_id) }.sum(&:capacity_count)
+      return [ sites.sum(&:participant_capacity) - held, 0 ].max
+    end
+
     [ total_participant_capacity - held_capacity_count, 0 ].max
   end
 

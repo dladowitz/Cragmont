@@ -1,0 +1,4 @@
+%h2.page-title-with-icon
+  - Trip::TRIP_TYPES.each do |trip_type|
+    = render "admin/trips/type_icon", trip_type: trip_type
+  %span= title

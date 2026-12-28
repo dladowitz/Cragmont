@@ -20,6 +20,7 @@ class AdminMemoryTest < ApplicationSystemTestCase
   test "browser check measures navigation locally and clears on stop" do
     click_button "Start browser check"
     assert_text "Recording this tab"
+    find(".admin-nav summary", text: "Trips").click
     click_link "Trips", exact: true
     assert_current_path admin_trips_path
     visit root_path
@@ -133,6 +134,7 @@ class AdminMemoryTest < ApplicationSystemTestCase
     assert_selector ".memory-history span", count: 1
     assert_selector "[data-group=web] td", text: "MB"
     previous = find("[data-memory-target=total]").text
+    find(".admin-nav summary", text: "Trips").click
     click_link "Trips", exact: true
     assert_current_path admin_trips_path
     visit admin_memory_path

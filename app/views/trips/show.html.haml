@@ -120,6 +120,8 @@
                     %dt Checkout
                     %dd= campsite.checkout_date.to_fs(:long)
               .campsite-signup-action{class: ("waitlisted-campsite-action" if current_waitlisted_signup)}
+                - if campsite.cancellation_requested?
+                  = ui_badge(campsite.campsite_cancellation.confirmed_at? ? "Campsite canceled" : "Cancellation requested", tone: :warning)
                 - if @trip.archived?
                   %p.muted.already-signed-up-note Archived trip. New participant signups are closed.
                 - elsif signed_up_for_this_campsite
@@ -166,6 +168,8 @@
                             = ui_actions(kind: :form) do
                               = ui_button("Keep my spot", variant: :secondary, "data-action" => "modal#close", :type => "button")
                               = ui_button_to remove_button_text, trip_campsite_campsite_signup_path(@trip, campsite), method: :delete, variant: :danger
+                - elsif campsite.cancellation_requested?
+                  %p.muted This site is closed to new participants.
                 - elsif signed_up_for_another_campsite
                   %p.muted.already-signed-up-note You are already signed up for another campsite on this trip.
                 - elsif user_signed_in? && @trip.member_priority_blocks?(current_user)

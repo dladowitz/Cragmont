@@ -1,0 +1,10 @@
+- lines = ["Hi #{@cancellation.holder.first_name},", "Please cancel your reservation for #{@reservation} on Recreation.gov if you haven’t already."]
+- if @cancellation.reimbursed?
+  - lines << "Cragmont reimbursed you #{format_cents(@cancellation.reimbursed_cents)}. After the typical $10 cancellation fee, we estimate a refund of #{format_cents(@cancellation.estimated_cents)}."
+  - lines << "Once the refund arrives, enter the exact amount and return it by card. You can also confirm cancellation while you wait or tell us if there’s no refund."
+  - lines << "Return the refund or confirm cancellation"
+- else
+  - lines << "The club hasn’t reimbursed you. No repayment is due."
+  - lines << "Confirm cancellation"
+- lines << @link << "Thanks for helping the club keep track of this site."
+!= lines.join("\n\n")

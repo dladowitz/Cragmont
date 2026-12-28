@@ -8,7 +8,7 @@ class TripsController < ApplicationController
   def index
     # Signed-out visitors see what's planned, not what's open.
     response.set_header("X-Robots-Tag", "noindex")
-    @trips = Trip.published_for_public.includes(:campsite_coordinator, :partner_company, :class_signups, :campsites)
+    @trips = Trip.published_for_public.includes(:campsite_coordinator, :partner_company, :class_signups, campsites: :campsite_cancellation)
   end
 
   def public_past_trips
@@ -55,7 +55,7 @@ class TripsController < ApplicationController
       @class_reminder = ContentPage.current!("class_reminder")
       render :class_show
     else
-      @campsites = @trip.campsites.includes(:campground, { parking_spots: { assigned_campsite_signup: :user } }, campsite_signups: [ :user, :campsite_signup_minors, { guest_of_signup: :user } ]).order(:arrival_date, :site_number)
+      @campsites = @trip.campsites.includes(:campground, :campsite_cancellation, { parking_spots: { assigned_campsite_signup: :user } }, campsite_signups: [ :user, :campsite_signup_minors, { guest_of_signup: :user } ]).order(:arrival_date, :site_number)
       if @campsites.any? { |campsite| campsite.campground.location == "Yosemite National Park" }
         @campsite_check_in = ContentPage.current!("campsite_check_in")
       end
@@ -81,7 +81,7 @@ class TripsController < ApplicationController
 
   def load_past_trips
     archived_trips_scope = Trip.archived_for_public
-    archived_trips_scope = archived_trips_scope.includes(:campsite_coordinator, :partner_company, :class_signups, :campsites) if user_signed_in?
+    archived_trips_scope = archived_trips_scope.includes(:campsite_coordinator, :partner_company, :class_signups, campsites: :campsite_cancellation) if user_signed_in?
 
     @archived_current_page = [ params[:archived_page].to_i, 1 ].max
     @total_archived_trips = archived_trips_scope.count

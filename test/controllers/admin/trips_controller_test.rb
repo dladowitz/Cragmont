@@ -24,11 +24,19 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "table.admin-trips-table"
     assert_select "h1.visually-hidden"
     assert_select ".admin-public-link", "Public View"
-    assert_select ".admin-nav > a", text: "Trips"
+    assert_select ".admin-nav > a", text: "Trips", count: 0
+    assert_select ".admin-nav > details:first-child" do
+      assert_select "summary", text: "Trips"
+      assert_select "a[href=?][aria-current=page]", admin_trips_path, text: "Trips"
+      assert_select "a[href=?]", admin_trip_reports_path, text: "Trip Reports"
+      assert_select "a[href=?]", admin_campsite_reviews_path, text: "Campsite Review"
+      assert_select "a[href=?]", admin_campsite_cancellations_path, text: "Cancellations"
+    end
     assert_select ".admin-nav > a[href=?]", admin_users_path, count: 0
     assert_select ".admin-nav details", text: /Club/ do
       assert_select "summary", text: "Club"
-      assert_select "a[href=?]", admin_trip_reports_path, text: "Trip Reports"
+      assert_select "a[href=?]", admin_trip_reports_path, count: 0
+      assert_select "a[href=?]", admin_campsite_reviews_path, count: 0
       assert_select "a[href=?]", admin_users_path, text: "Users"
     end
     assert_select ".admin-nav a[href='#{admin_content_path}']", text: "Page Copy"
@@ -41,7 +49,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "h2", "Trips"
     assert_select ".admin-filter-tabs", count: 0
-    assert_select "form.trip-filter-form[action='#{admin_trips_path}'][method='get']"
+    assert_select "form.admin-trips-filters[action='#{admin_trips_path}'][method='get']"
     assert_select "input[name='filters'][value='1']"
     assert_select "input#trip_status_draft[checked]"
     assert_select "input#trip_status_published[checked]"
@@ -363,9 +371,12 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".trip-admin-title-line", text: /Yosemite Valley Spring/
     assert_select ".trip-title-meta", text: /Yosemite National Park|Yosemite Valley, CA/
     assert_select ".trip-title-meta .trip-type-badge", text: "Camping Trip"
-    assert_select ".trip-heading-status .eyebrow", text: "Published"
+    assert_select ".trip-title-meta .admin-trip-status.published-status", text: "Published"
     assert_select ".trip-title-actions a.button.secondary[href='#{edit_admin_trip_path(trips(:yosemite))}']", text: "Edit trip"
-    assert_select ".trip-title-date", text: /June 12, 2026 to June 15, 2026/
+    assert_select ".camping-trip-dates span", text: /Arrival:\s*June 12, 2026/
+    assert_select ".camping-trip-dates span", text: /Checkout:\s*June 15, 2026/
+    assert_select ".trip-title-actions a", text: "Trip analytics"
+    assert_select ".trip-heading-status svg[data-trip-type=camping]"
     assert_select ".coordinator-summary a[href='#{admin_user_path(users(:alex))}']", text: "Alex Rivera"
     assert_select ".coordinator-summary a[href='mailto:alex@example.com']", count: 0
     assert_select ".coordinator-summary", text: /alex@example.com/, count: 0
@@ -1394,22 +1405,38 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".form-errors", text: /Climbing types can't be blank/, count: 0
   end
 
-  test "new trip first asks admins to choose a trip type" do
-    get new_admin_trip_url
-
-    camping_trip_path = new_admin_trip_path(trip_type: "camping")
-    day_trip_path = new_admin_trip_path(trip_type: "day_trip")
-
-    assert_response :success
-    assert_select "[data-controller='modal'][data-modal-open-value='true']"
-    assert_select "dialog.admin-trip-type-modal" do
-      assert_select "h2", "What kind of trip is this?"
-      assert_select "a", "Camping trip"
-      assert_select "a", "Day trip"
+  test "the Trips index offers all four typed forms and legacy links return to the chooser" do
+    assert_no_difference "Trip.count" do
+      [ nil, "unknown" ].each do |type|
+        get new_admin_trip_url(trip_type: type)
+        assert_redirected_to admin_trips_path(new_trip: 1)
+      end
+      follow_redirect!
+      assert_select "button[aria-controls='new-trip-chooser']", text: "New trip"
+      assert_equal Trip::TRIP_TYPES, css_select("h2 svg.trip-type-icon").map { |svg| svg["data-trip-type"] }
+      assert_select "dialog.admin-trip-type-modal" do
+        assert_select "h2", "What kind of trip is this?"
+        assert_select "button[type=button]", text: "Cancel"
+        Trip::TRIP_TYPE_LABELS.each do |type, label|
+          assert_select "a[href=?]", new_admin_trip_path(trip_type: type), text: label.capitalize do
+            assert_select "svg[aria-hidden=true][data-trip-type=?]", type
+          end
+        end
+      end
+      assert_select "form.admin-form", count: 0
+      Trip::TRIP_TYPES.each do |type|
+        get new_admin_trip_path(trip_type: type)
+        assert_response :success
+        assert_select "dialog.admin-trip-type-modal", count: 0
+        assert_select "h2.page-title-with-icon svg[data-trip-type=?]", type
+        assert_select "#trip_trip_type[value=?]", type
+      end
+      post admin_trips_path, params: { trip: { trip_type: "unknown" } }
+      assert_redirected_to admin_trips_path(new_trip: 1)
     end
-    assert_includes response.body, "href=\"#{camping_trip_path}\""
-    assert_includes response.body, "href=\"#{day_trip_path}\""
-    assert_select "form.admin-form", count: 0
+    get edit_admin_trip_path(trips(:yosemite))
+    assert_select "label[for=trip_name]", text: /Trip name/
+    assert_select "label[for=trip_name] .required-marker"
   end
 
   test "can render new camping trip form" do
@@ -1469,7 +1496,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='trip[end_date]']", count: 0
     assert_select ".day-trip-admin-fields"
     assert_select "fieldset.day-trip-admin-fields", count: 0
-    assert_select "label[for='trip_name']", text: /Climbing Area Name/
+    assert_select "label[for='trip_name']", text: /Trip name/
     assert_select "#trip_name[placeholder], #trip_location[placeholder], #trip_weather_url[placeholder], #trip_whatsapp_group[placeholder], #trip_photo_album_url[placeholder]", count: 0
     assert_select "label[for='trip_meeting_time'] .required-marker", text: "*"
     assert_select "label[for='trip_meeting_location_url']", text: /Meeting Location Map Link/

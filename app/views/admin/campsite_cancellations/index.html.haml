@@ -1,0 +1,67 @@
+- finance = policy(CampsiteReimbursement).index?
+- title = finance ? "Campsite cancellations & repayments" : "Campsite cancellations"
+= render "admin/shared/header", title: title
+= ui_panel(class: "cancellation-panel") do
+  .panel-header
+    %div
+      %h2.page-title-with-icon
+        %svg{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
+          %path{d: "M17.5 7 8 23h16L14.5 7M12.5 23l3.5-6 3.5 6M7 23h18", "stroke-width" => 1.6}
+          %circle{cx: 16, cy: 16, r: 14.5}
+          %path{d: "M5.75 5.75 26.25 26.25", "stroke-width" => 2.4}
+        %span= title
+      %p
+        Use this page to ask reservation holders to cancel a campsite and return any refund to Cragmont if the club already reimbursed them.
+        %br
+        This applies only to Recreation.gov campsites because they’re the only ones we can cancel in
+        %span.cancellation-note-end
+          advance.
+          %span.info-tooltip.cancellation-note{data: { controller: "info-tooltip", action: "pointerenter->info-tooltip#hover pointerleave->info-tooltip#leave pointerdown@window->info-tooltip#outside keydown.esc@window->info-tooltip#hide resize@window->info-tooltip#reposition" }}
+            %button{type: "button", aria: { label: "About state campgrounds", describedby: "state-campgrounds-note" }, data: { action: "focus->info-tooltip#show blur->info-tooltip#hide click->info-tooltip#toggle" }}
+              %span.info-tooltip-icon{aria: { hidden: "true" }} i
+            %span.info-tooltip-box#state-campgrounds-note{role: "tooltip", hidden: true, data: { info_tooltip_target: "tip" }} We may need to update this to include state campgrounds if we start using them in the future.
+      - if @trips.empty?
+        %p No future trips have campsites at Recreation.gov campgrounds.
+    - if finance
+      = ui_link "Campsite Reimbursements", admin_campsite_reimbursements_path, variant: :secondary
+  = form_with url: admin_campsite_cancellations_path, method: :get do
+    %fieldset.cancellation-views{aria: { label: "View" }}
+      = ui_actions do
+        = ui_button "Select a specific trip", type: :submit, name: "view", value: "trip", variant: (@trip_view ? :primary : :secondary), aria: { pressed: @trip_view.to_s }
+        %span or
+        = ui_button "Outstanding and Settled Cancellations", type: :submit, variant: (@trip_view ? :secondary : :primary), aria: { pressed: (!@trip_view).to_s }
+  - if @trip_view && @trips.any?
+    = form_with url: admin_campsite_cancellations_path, method: :get, class: "cancellation-filter", data: { turbo_frame: "cancellation-results", turbo_action: "replace" } do |form|
+      = hidden_field_tag :view, "trip"
+      .form-field
+        = form.label :trip_id, "Trip"
+        - choices = @trips.map { |trip| ["#{trip.name} · #{cancellation_trip_dates(trip)}", trip.id] }
+        = form.select :trip_id, choices, { include_blank: "Choose a trip", selected: @trip&.id }, { onchange: "this.form.requestSubmit()", aria: { controls: "cancellation-results" } }
+      %noscript= ui_submit form, "Apply filter", variant: :secondary
+= turbo_frame_tag "cancellation-results", target: "_top", aria: { live: "polite" } do
+  - if @sites.present?
+    = ui_panel(class: "cancellation-panel") do
+      = render "request", trip: @trip, sites: @sites, finance: finance
+  - elsif @trip
+    - if @sites && @trips.any?
+      %p This trip has no campsites at Recreation.gov campgrounds.
+    %p
+      = "Showing cancellation history for #{@trip.name} · #{@trip.start_date.to_fs(:long)}."
+      = link_to "All cancellation history", admin_campsite_cancellations_path
+
+  - amounts = finance ? %w[Reimbursed Estimate Returned Variance] : []
+  - lists = @trip_view && !@trip ? [] : [["Outstanding", @outstanding], ["Settled", @settled]]
+  - lists.each do |title, records|
+    = ui_panel(class: "cancellation-panel") do
+      %h2= "#{title} (#{records.size})"
+      - if records.empty?
+        %p.muted= "No #{title.downcase} cancellations."
+      - else
+        .table-wrapper
+          %table.admin-record-table.cancellation-table{role: "table", aria: { label: "#{title} campsite cancellations" }}
+            %thead
+              %tr
+                - ["Campsite", "Reservation holder", "Status", *amounts, "Actions"].each do |label|
+                  %th{scope: "col"}= label
+            %tbody{role: "rowgroup"}
+              = render partial: "record", collection: records, locals: { finance: finance }

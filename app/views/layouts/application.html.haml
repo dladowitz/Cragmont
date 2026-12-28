@@ -14,7 +14,7 @@
     = csp_meta_tag
     = yield :head
     - google_analytics_id = google_analytics_measurement_id
-    - if google_analytics_id.present?
+    - if google_analytics_id.present? && controller_path != "campsite_cancellations"
       %script{ async: true, src: "https://www.googletagmanager.com/gtag/js?id=#{u(google_analytics_id)}" }
       :javascript
         window.dataLayer = window.dataLayer || [];

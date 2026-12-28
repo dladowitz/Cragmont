@@ -16,6 +16,7 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
     ordered_campsites = campsites
       .includes(
         :campground,
+        :campsite_cancellation,
         :reimbursement_request,
         { registered_by: :payout_destination },
         { campsite_reimbursement: :attempts },
@@ -81,6 +82,8 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
     if @selected_reimbursement_filters.include?("unreimbursed")
       conditions << <<~SQL.squish
         (NOT #{reimbursed} AND NOT EXISTS (
+          SELECT 1 FROM campsite_cancellations cc WHERE cc.campsite_id = campsites.id
+        ) AND NOT EXISTS (
           SELECT 1 FROM reimbursement_requests rr WHERE rr.campsite_id = campsites.id AND rr.status = 'denied'
         ) AND (campsites.registration_fee_cents > 0 OR EXISTS (
           SELECT 1 FROM campsite_reimbursements r WHERE r.campsite_id = campsites.id

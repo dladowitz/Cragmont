@@ -4,6 +4,16 @@ class StripeWebhooksController < ApplicationController
   def create
     event = stripe_event
 
+    if event.type.in?(%w[checkout.session.completed checkout.session.expired]) &&
+        metadata_value(event.data.object, "campsite_cancellation_id").present?
+      return head :bad_request if ENV["STRIPE_WEBHOOK_SECRET"].blank?
+
+      session = event.data.object
+      record = CampsiteCancellation.find_by(stripe_session_id: session.id) if session.id.present?
+      CampsiteRepayment.new(record).verify!(session.id) if record
+      return head :ok
+    end
+
     case event.type
     when "checkout.session.completed"
       handle_checkout_completed(event.data.object)
@@ -16,6 +26,8 @@ class StripeWebhooksController < ApplicationController
     head :ok
   rescue JSON::ParserError, Stripe::SignatureVerificationError
     head :bad_request
+  rescue CampsiteRepayment::VerificationError, Stripe::StripeError
+    head :service_unavailable
   end
 
   private

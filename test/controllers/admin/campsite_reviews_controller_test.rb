@@ -28,9 +28,9 @@ class Admin::CampsiteReviewsControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select ".admin-nav a[href=?][aria-current=page]", admin_campsite_reviews_path, "Campsite Review"
       groups = css_select(".admin-nav details").to_h { |group| [ group.at_css("summary").text, group ] }
-      assert groups.fetch("Club").at_css("a[href='#{admin_campsite_reviews_path}']")
+      assert groups.fetch("Trips").at_css("a[href='#{admin_campsite_reviews_path}']")
       if role == :platform_admin
-        assert_equal %w[Club Finances Support Backend], groups.keys
+        assert_equal %w[Trips Club Finances Support Backend], groups.keys
         assert groups.fetch("Finances").at_css("a[href='#{admin_reimbursement_requests_path}']")
       else
         assert_not groups.key?("Finances")

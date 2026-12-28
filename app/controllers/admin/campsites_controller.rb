@@ -2,6 +2,7 @@ class Admin::CampsitesController < Admin::BaseController
   before_action :set_trip
   before_action :ensure_trip_not_deleted
   before_action :set_campsite, except: %i[new create]
+  before_action :prevent_reopening, only: %i[enable_direct_signups enable_waitlist_mode]
   before_action :set_campgrounds, only: %i[new create edit update]
   before_action :set_users, only: %i[new create edit update]
 
@@ -124,6 +125,12 @@ class Admin::CampsitesController < Admin::BaseController
   end
 
   private
+
+  def prevent_reopening
+    return unless @campsite.cancellation_requested?
+
+    redirect_to campsite_redirect_path, alert: "This campsite is closed for cancellation.", status: :see_other
+  end
 
   def reimbursement_payment
     CampsiteReimbursementPayment.new(@campsite, current_user)

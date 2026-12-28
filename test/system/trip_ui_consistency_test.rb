@@ -20,7 +20,7 @@ class TripUiConsistencyTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "trip lists share card styling and every trip type keeps the same badge across pages" do
+  test "public badges stay consistent and admin types and statuses match their detail headers" do
     visit new_session_path
     fill_in "Email", with: users(:alex).email
     fill_in "Password", with: "password"
@@ -53,7 +53,23 @@ class TripUiConsistencyTest < ApplicationSystemTestCase
         [ trip_path(trip), trip_report_path(report), admin_trips_path ].each do |path|
           visit path
           selector = path == admin_trips_path ? ".admin-trips-table tr:has(a[href='#{admin_trip_path(trip)}']) .trip-type-badge" : ".trip-type-badge"
-          assert_equal badge, badge_styles(find(selector)), "#{type} badge at #{path}, #{width}px"
+          expected = badge
+          if path == admin_trips_path && type == "class_trip"
+            expected = badge.merge("background-color" => "rgb(255, 241, 210)", "color" => "rgb(128, 89, 6)")
+          end
+          assert_equal expected, badge_styles(find(selector)), "#{type} badge at #{path}, #{width}px"
+          assert_fits_viewport
+          next unless path == admin_trips_path
+
+          assert_selector "#{selector} svg[data-trip-type=#{type}]", count: 1
+          row = find(".admin-trips-table tr:has(a[href='#{admin_trip_path(trip)}'])")
+          status = badge_styles(row.find(".admin-trip-status.published-status"))
+          assert_equal "500", status["font-weight"]
+          assert_equal "rgba(0, 0, 0, 0)", status["background-color"]
+          visit admin_trip_path(trip)
+          assert_selector ".trip-heading-status svg[data-trip-type=#{type}]"
+          assert_equal expected.slice("color", "background-color"), badge_styles(find(".trip-title-badges .trip-type-badge")).slice("color", "background-color")
+          assert_equal status.except("font-size", "line-height", "letter-spacing"), badge_styles(find(".trip-title-badges .admin-trip-status")).except("font-size", "line-height", "letter-spacing")
           assert_fits_viewport
         end
 

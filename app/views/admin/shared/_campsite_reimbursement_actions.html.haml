@@ -20,7 +20,9 @@
       %p.muted= failure_message
     - if attempt.status == "queued"
       = ui_button_to "Cancel queued payout", cancel_registration_payout_admin_trip_campsite_path(trip, campsite), variant: :secondary, params: { return_to: return_to, reimbursement_status: reimbursement_filters }
-- if can_reimburse && campsite.registration_fee_cents.positive? && !campsite.registration_reimbursed? && !attempt&.active?
+- if campsite.cancellation_requested?
+  = ui_badge campsite.campsite_cancellation.status_label, tone: (campsite.campsite_cancellation.settled? ? :success : :warning)
+- elsif can_reimburse && campsite.registration_fee_cents.positive? && !campsite.registration_reimbursed? && !attempt&.active?
   - submission = campsite.reimbursement_request
   - if submission && !submission.ready_for_payment?
     - if submission.denied?

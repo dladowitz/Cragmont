@@ -1419,8 +1419,31 @@ dialog.signup-modal.participant-contact-modal {
   overflow-wrap: anywhere;
 }
 
-.trip-title-date {
+.trip-admin-title-line .trip-title-meta > :is(.trip-title-location, .trip-title-date) {
   font-size: 1.25rem;
+}
+
+.trip-admin-title-line .trip-title-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.trip-admin-title-line .trip-title-badges .status {
+  font-size: 0.9rem;
+}
+
+.trip-admin-title-line .trip-title-badges .trip-type-badge {
+  font-size: 0.9375rem;
+}
+
+.trip-admin-title-line .camping-trip-dates {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }
 
 .trip-title-coordinator {

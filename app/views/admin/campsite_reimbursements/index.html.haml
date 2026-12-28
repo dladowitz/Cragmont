@@ -3,7 +3,14 @@
 = ui_panel(class: "campsite-reimbursements-panel") do
   .panel-header
     %div
-      %h2 Campsite Reimbursements
+      %h2.page-title-with-icon
+        %svg{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
+          %path{d: "M18 11H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2v-9"}
+          %path{d: "M2 16a5 5 0 0 0 5-5M2 22a5 5 0 0 1 5 5M21 27a5 5 0 0 1 5-5"}
+          %circle{cx: 14, cy: 19, r: 4}
+          %path{d: "M20 14 30 4M22 4h8v8"}
+        %span Campsite Reimbursements
+    = ui_link "Cancellations & repayments", admin_campsite_cancellations_path, variant: :secondary
 
   = form_with url: admin_campsite_reimbursements_path, method: :get, class: "campsite-reimbursement-filter-form", data: { turbo: false } do
     = hidden_field_tag :filters, "1"

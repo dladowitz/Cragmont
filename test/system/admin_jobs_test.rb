@@ -43,13 +43,16 @@ class AdminJobsTest < ApplicationSystemTestCase
     [ 1440, 981, 760, 360 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
       find(".admin-nav-toggle").click if width <= 980
-      items = all(".admin-nav > a:first-child, .admin-nav > details > summary", count: 5)
+      items = all(".admin-nav > details > summary", count: 5)
       assert_equal %w[Trips Club Finances Support Backend], items.map(&:text)
       positions = items.map { |item| width <= 980 ? item.native.rect.y : item.native.rect.x }
       assert positions.each_cons(2).all? { |before, after| before < after }
-      find(".admin-nav summary", text: "Club").send_keys(:return)
+      find(".admin-nav summary", text: "Trips").send_keys(:return)
       assert_link "Campsite Review", href: admin_campsite_reviews_path
-      assert_equal [ "Campsite Review", "Users", "Trip Reports", "Page Copy", "Campgrounds", "Partners", "Waivers" ],
+      assert_equal [ "Trips", "Trip Reports", "Campsite Review", "Cancellations" ], all(".admin-nav details[open] a").map(&:text)
+      find(".admin-nav summary", text: "Trips").send_keys(:escape)
+      find(".admin-nav summary", text: "Club").send_keys(:return)
+      assert_equal [ "Users", "Page Copy", "Campgrounds", "Partners", "Waivers" ],
         all(".admin-nav details[open] a").map(&:text)
       assert_no_link "Reimbursement Requests"
       find(".admin-nav summary", text: "Club").send_keys(:escape)

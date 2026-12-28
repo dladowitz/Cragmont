@@ -1,0 +1,30 @@
+%svg.trip-type-icon{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false", data: { trip_type: trip_type || "day_trip" }}
+  - if local_assigns[:dynamic] || trip_type == "camping"
+    %g{data: { type: "camping" }}
+      %path{d: "M2 22 12 5l6 10M8 12l4 2 3-2M2 22h6"}
+      %path{d: "M21 10 10 28h20L19 10M16 28l4-8 4 8M7 28h24"}
+  - if local_assigns[:dynamic] || trip_type == "day_trip"
+    %g{data: { type: "day_trip" }}
+      %path{d: "M2 28 13 6.4 24 28H2ZM19 18.4 23 11.2 30 28h-6M9 14.8 13 17.2 17 14.8"}
+  - if local_assigns[:dynamic] || trip_type == "gym_outing"
+    %g{data: { type: "gym_outing" }}
+      %path{d: "M3 2v28", "stroke-width" => 1.7}
+      %circle{cx: 5, cy: 9, r: 2, "stroke-width" => 1.5}
+      %g{transform: "translate(39.4 0) scale(-1 1)"}
+        %g{transform: "translate(4.2 0.5) scale(.86) rotate(-30 18 19)"}
+          %circle{cx: 25, cy: 7, r: 3, fill: "currentColor", stroke: "none"}
+          %path{d: "M22 12l-4 7", "stroke-width" => 4}
+          %path{d: "M16 7l2 5h4l4 5 4-2", "stroke-width" => 2.6}
+          %path{d: "M16 17l5 3"}
+        %path{d: "M20 29h-2.5l2-5.5 .2-6.7 4.5 6.8-1 4h2.7", "stroke-width" => 2.3}
+      %path{d: "M17 16.6Q9 19 6.5 27", "stroke-width" => 1.6}
+      %circle{cx: 5, cy: 27.5, r: 2, "stroke-width" => 1.5}
+  - if local_assigns[:dynamic] || trip_type == "class_trip"
+    %g{data: { type: "class_trip" }, "stroke-width" => 3.8, "stroke-linecap" => "butt"}
+      - rope = "M2 2L22 16C30 21.6 22 33.5 14 27.5Q7 22.25 14 17.5L18 14.5Q25 9.75 18 4.5C10 -1.5 2 10.4 10 16L30 30"
+      - crossings = "M2 2L11 8.3M21 23.7L30 30M10.5 22.375Q10.5 19.875 14 17.5L18 14.5Q21.5 12.125 21.5 9.625"
+      %path{d: rope}
+      %path{d: rope, stroke: "var(--panel)", "stroke-width" => 1.1}
+      %path{d: "M2 2L10.3 7.81M21.7 24.19L30 30M10.535 21.876Q10.85 19.638 14 17.5L18 14.5Q21.15 12.362 21.465 10.124", stroke: "var(--panel)", "stroke-width" => 5.2}
+      %path{d: crossings}
+      %path{d: crossings, stroke: "var(--panel)", "stroke-width" => 1.1}

@@ -406,7 +406,62 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
 .reimbursement-choices > div { position: relative; }
 .reimbursement-choices .button { display: flex; align-items: center; gap: 10px; min-height: 60px; }
 .reimbursement-choices .button::before { content: ""; position: absolute; inset: 0; }
-.reimbursement-choices svg {
+.page-title-with-icon { display: flex; align-items: center; gap: 10px; }
+.page-title-with-icon > svg { width: min(1.25em, 2.5rem); height: auto; color: var(--accent); }
+.page-title-with-icon > svg.trip-type-icon { width: min(1.5625em, 3.125rem); }
+.admin-trips-heading { flex-wrap: wrap; row-gap: 8px; margin-bottom: 4px; }
+.admin-trip-type-modal { max-width: 38rem; }
+.admin-trip-type-modal .trip-type-choice-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+}
+.admin-trip-type-modal .button { min-height: 44px; }
+.admin-trip-type-modal .trip-type-choice-actions .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  padding: 12px 14px;
+  gap: 12px;
+  white-space: normal;
+}
+.admin-trip-type-modal .trip-type-choice-actions .button > span { font-size: 125%; overflow-wrap: anywhere; }
+.trip-type-choice-actions .trip-type-icon { width: 2.5rem; height: auto; color: inherit; }
+.trip-type-choice-actions .trip-type-icon:is([data-trip-type="camping"], [data-trip-type="day_trip"]) { width: 3rem; }
+.admin-trips-table .admin-record-title > a { overflow-wrap: anywhere; }
+.status.admin-trip-status {
+  background: transparent;
+  border: 1px solid currentColor;
+  padding: 2px 6px;
+  font-weight: 500;
+}
+.status.admin-trip-status.published-status {
+  color: #08783b;
+  border-color: #14934d;
+}
+.admin-trips-table .trip-type-badge { gap: 5px; max-width: 100%; }
+.admin-trips-table .trip-type-badge .trip-type-icon { width: 1.25rem; height: auto; }
+.admin-trips-table .trip-type-badge .trip-type-icon:is([data-trip-type="camping"], [data-trip-type="day_trip"]) { width: 1.5rem; }
+:is(.admin-trips-table, .trip-admin-title-line .trip-title-badges) .trip-type-badge.external-class-badge {
+  --panel: #fff1d2;
+  background: var(--panel);
+  color: #805906;
+}
+.admin-trips-heading .page-title-with-icon { gap: 3px; margin-bottom: 0; }
+.admin-trips-heading .page-title-with-icon > svg.trip-type-icon { width: min(1.5625em, 3.125rem, 8vw); }
+.page-title-with-icon > svg.trip-type-icon:is([data-trip-type="camping"], [data-trip-type="day_trip"]) { width: min(1.875em, 3.75rem); }
+.admin-trips-heading .page-title-with-icon > svg.trip-type-icon:is([data-trip-type="camping"], [data-trip-type="day_trip"]) { width: min(1.875em, 3.75rem, 9.6vw); }
+.admin-trips-heading .page-title-with-icon > span { margin-left: 5px; }
+.page-title-with-icon > .trip-type-icon + span { min-width: 0; overflow-wrap: anywhere; }
+.trip-type-icon > g { display: none; }
+.trip-type-icon[data-trip-type="camping"] > [data-type="camping"],
+.trip-type-icon[data-trip-type="day_trip"] > [data-type="day_trip"],
+.trip-type-icon[data-trip-type="gym_outing"] > [data-type="gym_outing"],
+.trip-type-icon[data-trip-type="class_trip"] > [data-type="class_trip"] { display: inline; }
+.reimbursement-choices svg,
+.trip-type-icon,
+.page-title-with-icon > svg {
   position: relative;
   flex-shrink: 0;
   fill: none;
@@ -776,6 +831,12 @@ table { max-width: 100%; }
 .trip-status-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; gap: 4px 16px; }
 .trip-status-filters legend { padding: 0 0 4px; text-transform: none; color: var(--muted); }
 .trip-status-filter { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.admin-trips-filters { margin: 0 0 6px; }
+.admin-trips-filters legend { margin: 0; padding: 0; }
+.admin-trips-filters .trip-status-filters { min-width: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .admin-trips-filters .trip-status-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+}
 .campsite-reimbursement-filter-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .campsite-reimbursement-filter-form > .form-field { flex: 0 1 280px; min-width: 0; margin: 0; }
 .request-status-form > .request-filter-field {
@@ -2205,3 +2266,91 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .reimbursement-notifications fieldset p { margin: 4px 0 8px; }
 .reimbursement-notifications .checkbox-field { display: flex; min-height: 44px; overflow-wrap: anywhere; }
 .reimbursement-notifications .checkbox-field input { flex: none; }
+
+/* Campsite cancellation and refund return */
+.cancellation-panel, .campsite-return { overflow-wrap: anywhere; }
+.cancellation-note-end { white-space: nowrap; }
+.cancellation-note { vertical-align: middle; }
+.cancellation-note button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px -8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.info-tooltip.cancellation-note .info-tooltip-box {
+  top: 100%;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  font-weight: 400;
+}
+.info-tooltip.cancellation-note .info-tooltip-box.above { top: auto; bottom: 100%; }
+.cancellation-note.occupied-site { flex: none; }
+.cancellation-note.occupied-site button { position: absolute; inset: -12px; margin: 0; cursor: help; }
+.cancellation-note.occupied-site button:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; }
+.cancellation-site > label { flex: 1; min-width: 0; margin: 0; }
+.cancellation-views { border: 0; min-width: 0; padding: 0; margin: 0; }
+.cancellation-views .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; text-align: center; }
+.cancellation-views .actions > span { font-size: 3em; line-height: 1; padding-inline: 8px; }
+.cancellation-views .button { min-width: 0; text-align: center; }
+.cancellation-views .button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+.cancellation-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
+.cancellation-filter .form-field { flex: 1 1 18rem; max-width: 34rem; min-width: 0; margin: 0; }
+.cancellation-filter select { width: 100%; min-height: 44px; }
+#cancellation-results { display: block; }
+#cancellation-results[busy] > .cancellation-panel { visibility: hidden; }
+.cancellation-request fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 12px; }
+.cancellation-request legend { padding: 0; max-width: 100%; font-size: 1.25rem; font-weight: 600; }
+.cancellation-trip-prefix { font-weight: 400; }
+.cancellation-trip-dates, .cancellation-trip-location { font-size: 1rem; font-weight: 400; }
+.cancellation-trip-dates { display: inline-block; }
+.cancellation-trip-location { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.cancellation-request .cancellation-site {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cancellation-site input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.cancellation-site .cancellation-site-summary { font-weight: 400; }
+.cancellation-site .cancellation-site-summary strong { font-weight: 700; }
+.cancellation-reservation-holder { display: block; }
+.cancellation-site .muted, .cancellation-table small { display: block; font-weight: 400; color: var(--muted); }
+.cancellation-actions, .campsite-return form { display: grid; gap: 10px; }
+.cancellation-panel .button, .campsite-return .button { min-height: 44px; white-space: normal; }
+.cancellation-panel .confirmation-modal { text-align: left; }
+.cancellation-panel .confirmation-modal-content { max-height: 80dvh; overflow: auto; }
+.cancellation-review { max-width: 38rem; overflow-wrap: anywhere; }
+.cancellation-review .confirmation-modal-content { gap: 12px; grid-template-rows: auto minmax(7rem, auto) auto auto; }
+.cancellation-review :is(h2, p, ul) { margin: 0; }
+.cancellation-review ul { list-style: none; padding: 0; overflow-y: auto; }
+.cancellation-review li { padding-block: 8px; border-top: 1px solid var(--line); }
+.cancellation-review li:last-child { border-bottom: 1px solid var(--line); }
+.public-main .panel.campsite-return { max-width: 38rem; margin: 24px auto; display: grid; gap: 16px; }
+.campsite-return :is(h1, p, .form-field, .stats) { margin: 0; }
+.campsite-return h1 { font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.15; }
+.campsite-return .form-field { display: grid; gap: 6px; }
+.campsite-return input { min-width: 0; min-height: 44px; width: 100%; }
+.campsite-return .actions form { flex: 1 1 100%; }
+@media (max-width: 760px) {
+  .cancellation-panel .panel-header { flex-wrap: wrap; gap: 12px; }
+  .cancellation-panel .actions > *, .cancellation-filter > *, .cancellation-views .button { flex: 1 1 100%; }
+}
+.cancellation-panel h2 { margin: 0 0 12px; }
+.cancellation-panel .panel-header p, .cancellation-request p { margin: 4px 0 8px; }
+.cancellation-table th, .cancellation-table td[data-label="Variance"] { white-space: nowrap; }
+.cancellation-table .admin-record-title { max-width: 18rem; }
+@media (min-width: 981px) and (max-width: 1140px) {
+  .cancellation-table :is(th, td) { padding-inline: 6px; }
+}
+@media (max-width: 980px) {
+  .cancellation-table .admin-record-title { max-width: none; }
+}

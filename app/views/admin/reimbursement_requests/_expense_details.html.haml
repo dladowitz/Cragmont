@@ -43,7 +43,9 @@
     .finance-request-status
       %dt Status
       %dd
-        - if @payment_subject.reimbursement_attempt&.active?
+        - if submission.campsite&.cancellation_requested?
+          = "#{submission.status.humanize} · #{submission.campsite.campsite_cancellation.status_label}"
+        - elsif @payment_subject.reimbursement_attempt&.active?
           Payment in progress
         - elsif submission.pending? && !submission.ready_for_payment?
           Awaiting campsite review

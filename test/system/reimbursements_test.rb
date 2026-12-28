@@ -483,6 +483,8 @@ class ReimbursementsTest < ApplicationSystemTestCase
           end
         end
         assert_no_selector "dialog[open]"
+        # The browser restores focus before the close handler clears the previous frame.
+        assert_no_selector "turbo-frame#reimbursement_detail[src]", visible: :all
         assert_selector "a:focus", text: name
         assert_current_path reimbursements_path
       end
@@ -911,7 +913,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
     users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit admin_trips_path
-    find(".admin-nav summary", text: "Club").click
+    find(".admin-nav summary", text: "Trips").click
     click_link "Campsite Review"
     assert_current_path admin_campsite_reviews_path
     assert_text "0 of 7 confirmed"

@@ -5,6 +5,10 @@ class TripRevenueSummary
     end
   end
   RegistrationFeeLine = Struct.new(:campsite, :fee_cents, keyword_init: true) do
+    def recovery_cents
+      campsite.campsite_cancellation&.returned_cents.to_i
+    end
+
     def campsite_label
       "#{campsite.campground.name} site #{campsite.site_number}"
     end
@@ -85,8 +89,9 @@ class TripRevenueSummary
   end
 
   def campsite_registration_fee_lines
-    @campsite_registration_fee_lines ||= trip.campsites.includes(:campground, campsite_reimbursement: :attempts).order(:arrival_date, :site_number).map do |campsite|
-      RegistrationFeeLine.new(campsite: campsite, fee_cents: campsite.registration_fee_cents)
+    @campsite_registration_fee_lines ||= trip.campsites.includes(:campground, :campsite_cancellation, campsite_reimbursement: :attempts).order(:arrival_date, :site_number).map do |campsite|
+      cost = campsite.campsite_cancellation&.reimbursed_cents || campsite.registration_fee_cents
+      RegistrationFeeLine.new(campsite: campsite, fee_cents: cost)
     end
   end
 
@@ -116,6 +121,10 @@ class TripRevenueSummary
     campsite_registration_fee_lines.sum(&:fee_cents)
   end
 
+  def campsite_recovery_cents
+    campsite_registration_fee_lines.sum(&:recovery_cents)
+  end
+
   def stripe_processing_fee_cents
     @stripe_processing_fee_cents ||= stripe_processing_fee_lines.sum(&:fee_cents)
   end
@@ -136,7 +145,7 @@ class TripRevenueSummary
   end
 
   def total_expense_cents
-    trip_expense_refund_cents + campsite_registration_fee_cents
+    trip_expense_refund_cents + campsite_registration_fee_cents - campsite_recovery_cents
   end
 
   def final_total_cents

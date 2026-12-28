@@ -12,6 +12,10 @@ class Admin::CampgroundsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1.visually-hidden"
     assert_select "h2", "Campground directory"
     assert_select "td", text: "Upper Pines"
+    assert_select ".page-title-with-icon svg[aria-hidden=true]"
+    assert_select "th", text: "Recreation.gov"
+    assert_select "td[data-label='Recreation.gov']", text: "Yes", count: 1
+    assert_select "td[data-label='Recreation.gov']", text: "No", count: 1
     assert_select "th", text: "Campsites", count: 0
   end
 
@@ -22,7 +26,7 @@ class Admin::CampgroundsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1.visually-hidden"
     assert_select ".panel-header", text: /Upper Pines/
     assert_select ".panel-header label[for=campground_recreation_gov]", text: "Recreation.gov campground"
-    assert_select "#campground_recreation_gov[type=checkbox][disabled][checked]"
+    assert_select "label span + #campground_recreation_gov[type=checkbox][disabled][checked]"
     assert_select "td", text: "A12"
   end
 
@@ -57,7 +61,7 @@ class Admin::CampgroundsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_campground_url(campground)
     assert campground.recreation_gov?
     follow_redirect!
-    assert_select "#campground_recreation_gov[type=checkbox][disabled][checked]"
+    assert_select "label span + #campground_recreation_gov[type=checkbox][disabled][checked]"
 
     get edit_admin_campground_url(campground)
     assert_select "#campground_recreation_gov[checked]"

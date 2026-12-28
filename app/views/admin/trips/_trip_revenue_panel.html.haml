@@ -100,7 +100,7 @@
                         %dd= line.campsite.registered_by&.full_name || "None"
                       %div
                         %dt Fees Paid
-                        %dd= format_cents(line.fee_cents)
+                        %dd= format_cents(line.campsite.registration_fee_cents)
                       %div
                         %dt Reimbursed
                         %dd= line.campsite.registration_reimbursed? ? "Yes" : "No"
@@ -125,6 +125,12 @@
           %td
           %td
           %td{"data-label" => "Expense"}= "-#{format_cents(line.fee_cents)}"
+        - if line.recovery_cents.positive?
+          %tr
+            %td.admin-record-title= "#{line.campsite_label} refund returned"
+            %td
+            %td
+            %td{"data-label" => "Cost offset"}= "+#{format_cents(line.recovery_cents)}"
       %tr.trip-expense-total
         %td.admin-record-title Total expenses
         %td

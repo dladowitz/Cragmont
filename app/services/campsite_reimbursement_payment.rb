@@ -107,6 +107,8 @@ class CampsiteReimbursementPayment
 
       @subject
     else
+      raise Unavailable, "Cancellation was requested for this campsite." if @subject.cancellation_requested?
+
       ReimbursementRequest.lock.find_by(campsite_id: @subject.id)
     end
     raise Unavailable, "This reimbursement request was denied." if submission&.denied? && submission.campsite_id?

@@ -192,8 +192,9 @@ module ApplicationHelper
     "$#{value}"
   end
 
-  def trip_type_badge(trip)
-    ui_badge(public_trip_type_label(trip), class: [ "trip-type-badge", public_trip_type_badge_class(trip) ])
+  def trip_type_badge(trip, icon: nil)
+    label = public_trip_type_label(trip)
+    ui_badge(icon ? safe_join([ icon, label ]) : label, class: [ "trip-type-badge", public_trip_type_badge_class(trip) ])
   end
 
   def public_trip_type_label(trip)
