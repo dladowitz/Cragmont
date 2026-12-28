@@ -50,6 +50,11 @@ class CancellationFeeRequestsTest < ActionDispatch::IntegrationTest
     [ {}, { "Turbo-Frame" => "reimbursement_detail" } ].each do |headers|
       get reimbursement_path(claim), headers: headers
       rows = css_select("dl.reimbursement-details > div").to_h { |row| [ row.at_css("dt").text.strip, row.at_css("dd").text.strip ] }
+      assert_equal [ "Status", "Amount paid", "Expense date" ], rows.keys.first(3)
+      assert_equal [ "Reservation #", "Request submitted", "Receipts" ], rows.keys.last(3)
+      assert_equal claim.expense_date.to_fs(:long), rows["Expense date"]
+      assert_equal PacificTime.date(claim.created_at).to_fs(:long), rows["Request submitted"]
+      assert_equal "$12.50", rows["Amount paid"]
       assert_select "dl.reimbursement-details dd a[href=?]", CampsiteCancellation::RESERVATIONS_URL, text: "Recreation.gov"
       assert_equal "Campsite cancellation fee", rows["Description"]
       assert_equal @site.campground.name, rows["Campground"]
@@ -58,6 +63,98 @@ class CancellationFeeRequestsTest < ActionDispatch::IntegrationTest
       assert_equal @site.checkout_date.to_fs(:long), rows["Checkout"]
       assert_equal "R-12345", rows["Reservation #"]
     end
+  end
+
+  test "cancellation details distinguish both denials and never reveal another requester's reason" do
+    log_in_as(@holder)
+    post reimbursements_path, params: { reimbursement_request: @fields }
+    claim = @record.reload.fee_request
+    path = my_campsites_path(campsite_filter: "cancellations")
+    get path
+    assert_select ".campsite-details-dialog .denial-reason", count: 0
+    claim.update!(status: :denied, denial_reason: "The fee was waived.")
+    request = @holder.reimbursement_requests.create!(campsite: @site, campground: @site.campground,
+      registration_number: "RES-013", receipts: [ { io: File.open(Rails.root.join("public/icon.png")), filename: "reservation.png" } ],
+      campsite_number: @site.site_number, fees_paid: "51.00", arrival_date: @site.arrival_date, checkout_date: @site.checkout_date,
+      status: :denied, denial_reason: "The receipt is incomplete.")
+    get path
+    assert_select ".campsite-details-dialog" do
+      assert_select "dt", "Denial reason"
+      assert_select "dt", "Cancellation fee request denied"
+      assert_select ".denial-reason", "The receipt is incomplete."
+      assert_select ".denial-reason", "The fee was waived."
+    end
+    request.update_column(:user_id, users(:sam).id)
+    get path
+    refute_includes response.body, "The receipt is incomplete."
+    assert_select ".campsite-details-dialog .denial-reason", "The fee was waived."
+    claim.update_column(:user_id, users(:sam).id)
+    get path
+    refute_includes response.body, "The fee was waived."
+    assert_select ".campsite-details-dialog .denial-reason", count: 0
+  end
+
+  test "cancellation guidance offers one eligible request or the holder's existing pending request" do
+    log_in_as(@holder)
+    path = my_campsites_path(campsite_filter: "cancellations")
+    get path
+    assert_select ".campsite-fee-guidance a[href=?]", @path, text: "Request cancellation fee"
+    post reimbursements_path, params: { reimbursement_request: @fields }
+    claim = @record.reload.fee_request
+    %w[all cancellations].each do |filter|
+      get my_campsites_path(campsite_filter: filter)
+      assert_select "a[href=?]", @path, count: 0
+      assert_select ".campsite-fee-guidance" do
+        assert_select "p", "You’ve already requested $12.50. Payment to you is pending."
+        assert_select "a[href=?][data-turbo-frame='_top']", reimbursement_path(claim), text: "View reimbursement request"
+        assert_select "a[href=?]", edit_profile_payout_destination_path, text: "Set up a reimbursement account"
+      end
+    end
+    @holder.create_payout_destination!(wallet: "venmo", identifier: "test-climber", confirmed_at: Time.current)
+    get path
+    assert_select ".campsite-fee-guidance a", count: 1, text: "View reimbursement request"
+    assert_select ".campsite-fee-guidance a[href=?]", edit_profile_payout_destination_path, count: 0
+    claim.update_column(:user_id, users(:sam).id)
+    get path
+    assert_select ".campsite-fee-guidance", count: 0
+    refute_includes response.body, "$12.50"
+    claim.update!(status: :withdrawn)
+    get path
+    assert_select ".campsite-fee-guidance a[href=?]", @path, text: "Request cancellation fee"
+  end
+
+  test "only the holder sees a paid cancellation fee and the completed amount takes precedence" do
+    log_in_as(@holder)
+    post reimbursements_path, params: { reimbursement_request: @fields }
+    claim = @record.reload.fee_request
+    path = my_campsites_path(campsite_filter: "cancellations")
+    %w[all cancellations].each do |filter|
+      get my_campsites_path(campsite_filter: filter)
+      assert_select ".campsite-cancellation-status a[href=?]", reimbursement_path(claim), text: "Cancellation fee: Pending"
+    end
+    assert_select ".campsite-details-dialog dt", text: /Cancellation fee paid/, count: 0
+    claim.update!(status: :paid)
+    get path
+    assert_select ".campsite-cancellation-status a[href=?]", reimbursement_path(claim), text: "Cancellation fee paid: $12.50"
+    assert_select ".campsite-details-dialog dt", "Cancellation fee paid to #{@holder.full_name}"
+    assert_select ".campsite-details-dialog dd", "$12.50"
+    attempt = claim.create_campsite_reimbursement!.attempts.create!(source: "paypal", recipient: @holder, recipient_name: "Alex Climber",
+      status: "succeeded", method: "venmo", amount_cents: 1175, completed_at: Time.current,
+      expense_date: claim.expense_date, expense_description: claim.description)
+    get path
+    assert_select ".campsite-cancellation-status a", "Cancellation fee paid: $11.75"
+    assert_select ".campsite-details-dialog dt", "Cancellation fee paid to Alex Climber"
+    assert_select ".campsite-details-dialog dd", "$11.75"
+    refute_includes response.body, "$12.50"
+    attempt.update_column(:recipient_id, users(:sam).id)
+    get path
+    refute_includes response.body, "Alex Climber"
+    refute_includes response.body, "$11.75"
+    refute_includes response.body, "$12.50"
+    attempt.update!(recipient: @holder, status: "returned")
+    get path
+    refute_includes response.body, "Cancellation fee paid"
+    refute_includes response.body, "$11.75"
   end
 
   test "Finance can follow the fee back to the canceled campsite" do

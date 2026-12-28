@@ -1,0 +1,18 @@
+- deleting = article.archived?
+- label = deleting ? "Delete" : "Archive"
+- id = dom_id(article, :confirm)
+%div{data: { controller: "modal" }}
+  = ui_button label, type: "button", variant: :secondary, aria: { haspopup: "dialog", controls: id }, data: { action: "modal#open" }
+  %dialog.confirmation-modal{id: id, aria: { labelledby: "#{id}-title", describedby: "#{id}-description" }, data: { modal_target: "dialog" }}
+    .confirmation-modal-content
+      %h2{id: "#{id}-title"}= "#{label} “#{how_to_plain(article.content['title'])}”?"
+      %p{id: "#{id}-description"}
+        - if deleting
+          This permanently deletes the article, all versions and their screenshots. This cannot be undone.
+        - else
+          This removes the article from active lists and takes it offline. You can restore it as a draft.
+      = form_with url: (deleting ? admin_how_to_path(article) : archive_admin_how_to_path(article)), method: (deleting ? :delete : :post) do |form|
+        = hidden_field_tag :version, article.lock_version, id: nil
+        = ui_actions(kind: :form) do
+          = ui_button "Cancel", type: "button", autofocus: true, variant: :secondary, data: { action: "modal#close" }
+          = ui_submit form, (deleting ? "Delete permanently" : "Archive article"), variant: :danger

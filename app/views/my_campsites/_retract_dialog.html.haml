@@ -1,0 +1,19 @@
+- heading_id = dom_id(site, :retract_title)
+- details_id = dom_id(site, :retract_details)
+.campsite-receipt{data: { controller: "campsite-receipt" }}
+  = ui_button "Mark as not reimbursed", type: "button", variant: :secondary, id: dom_id(site, :retract),
+    aria: { haspopup: "dialog", label: "Mark as not reimbursed — #{title}, #{dates}" }, data: { action: "campsite-receipt#open" }
+  %dialog.confirmation-modal.campsite-receipt-dialog.campsite-retract-dialog{aria: { labelledby: heading_id, describedby: details_id },
+    data: { campsite_receipt_target: "dialog", action: "click->campsite-receipt#closeOnBackdrop cancel->campsite-receipt#guardClose" }}
+    .confirmation-modal-content
+      %div
+        %h3{id: heading_id} Mark as not reimbursed?
+        %div{id: details_id}
+          %strong= title
+          %p= dates
+      = form_with url: retract_report_my_campsite_path(site, **query), method: :patch,
+        data: { action: "submit->campsite-receipt#submit turbo:submit-end->campsite-receipt#finish" } do
+        = hidden_field_tag :version, version, id: nil
+        = ui_actions(kind: :form) do
+          = ui_button "Cancel", type: "button", variant: :secondary, data: { action: "campsite-receipt#close", campsite_receipt_target: "cancel" }
+          = ui_button "Mark as not reimbursed", type: "submit", name: "confirm_retraction", value: "1", variant: :danger, data: { turbo_submits_with: "Updating…" }

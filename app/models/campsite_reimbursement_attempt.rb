@@ -1,9 +1,9 @@
 class CampsiteReimbursementAttempt < ApplicationRecord
   ACTIVE_STATUSES = %w[queued processing unclaimed held blocked].freeze
-  CLOSED_STATUSES = %w[succeeded failed returned canceled].freeze
+  CLOSED_STATUSES = %w[succeeded failed returned canceled superseded retracted].freeze
   NOTIFIABLE_STATUSES = %w[succeeded unclaimed returned blocked failed].freeze
-  MANUAL_METHODS = PayoutDestination::WALLETS.merge("check" => "Check", "other" => "Other").freeze
-  METHODS = MANUAL_METHODS.merge("stripe" => "Stripe").freeze
+  MANUAL_METHODS = PayoutDestination::WALLETS.merge("other" => "Other").freeze
+  METHODS = MANUAL_METHODS.merge("check" => "Check", "stripe" => "Stripe").freeze
 
   belongs_to :campsite_reimbursement, inverse_of: :attempts
   belongs_to :recipient, class_name: "User", optional: true
@@ -16,7 +16,7 @@ class CampsiteReimbursementAttempt < ApplicationRecord
   scope :automated, -> { where(source: "paypal") }
   scope :active, -> { where(status: ACTIVE_STATUSES) }
   validates :status, inclusion: { in: ACTIVE_STATUSES + CLOSED_STATUSES }
-  validates :source, inclusion: { in: %w[manual paypal] }
+  validates :source, inclusion: { in: %w[manual paypal member_reported] }
   validates :method, inclusion: { in: METHODS.keys }
   validates :amount_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :completed_at, presence: true, if: :succeeded?
@@ -25,6 +25,14 @@ class CampsiteReimbursementAttempt < ApplicationRecord
   validates :manual_reference, length: { maximum: 255 }
 
   after_save :sync_request_status, if: :saved_change_to_status?
+
+  def member_reported?
+    source == "member_reported"
+  end
+
+  def retracted?
+    member_reported? && status == "retracted"
+  end
 
   def automated?
     source == "paypal"
@@ -68,6 +76,9 @@ class CampsiteReimbursementAttempt < ApplicationRecord
   end
 
   def status_label
+    return "Member report withdrawn" if retracted?
+    return "Member report corrected" if member_reported? && status == "superseded"
+    return "Reimbursed · Member-reported" if member_reported? && succeeded?
     return "Reimbursed" if succeeded?
     return "Needs reconciliation" if failure_code.in?(%w[SUBMISSION_UNCONFIRMED SUBMISSION_MISMATCH])
 
@@ -97,7 +108,8 @@ class CampsiteReimbursementAttempt < ApplicationRecord
   private
 
   def sync_request_status
-    return unless succeeded? || saved_change_to_status?(from: "succeeded", to: "returned")
+    reopening = saved_change_to_status?(from: "succeeded") && (status == "returned" || retracted?)
+    return unless succeeded? || reopening
 
     request = campsite_reimbursement.payment_request
     return unless request

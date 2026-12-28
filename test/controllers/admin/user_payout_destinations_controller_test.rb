@@ -42,7 +42,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       attempt = payment.queue!(token)
       assert_enqueued_emails 1 do
         patch admin_user_payout_destination_url(@member), params: { payout_destination: {
-          wallet: "paypal", paypal_recipient_type: "PAYPAL_ME", identifier: " Climber42 ", confirmed_at: Time.current, user_id: @finance.id
+          wallet: "paypal", paypal_recipient_type: "PAYPAL_ME", identifier: " @Climber42 ", confirmed_at: Time.current, user_id: @finance.id
         } }
       end
       assert_redirected_to admin_user_url(@member)
@@ -64,9 +64,9 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       assert_equal [ @member.email ], notification.to
       assert_equal "Your Cragmont payout information was updated", notification.subject
       text = notification.text_part.body.decoded
-      assert_includes text, "PayPal: Climber42"
+      assert_includes text, "PayPal: @Climber42"
       assert_includes text, "Before: PayPal: old-wallet@example.test (Email address)"
-      assert_includes text, "After: PayPal: Climber42 (PayPal.Me handle)"
+      assert_includes text, "After: PayPal: @Climber42 (PayPal.Me handle)"
       assert_includes text, edit_profile_payout_destination_path
       refute_includes text, "later-wallet@example.test"
       html = Nokogiri::HTML(notification.html_part.body.decoded)
@@ -104,12 +104,31 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       assert_equal confirmed_at, destination.reload.confirmed_at
 
       patch admin_user_payout_destination_url(@member), params: {
-        payout_destination: { wallet: "venmo", venmo_recipient_type: "USER_HANDLE", identifier: "@new-wallet" }
+        payout_destination: { wallet: "venmo", venmo_recipient_type: "USER_HANDLE", identifier: "@new-wallet!" }
       }
       assert_response :unprocessable_entity
-      assert_select "#payout-identifier-error", text: "Enter your Venmo handle without the @ symbol, like ahonnold."
+      assert_select "#payout-identifier-error", text: /Enter your Venmo handle—for example, @ahonnold/
       assert_equal [ "EMAIL", "new-wallet@example.test", confirmed_at ],
         [ destination.reload.venmo_recipient_type, destination.identifier, destination.confirmed_at ]
+    end
+  end
+
+  test "finance can paste or type a handle for either provider" do
+    log_in_as(@finance)
+    %w[venmo paypal].each do |wallet|
+      fields = { wallet: wallet }
+      previous = @member.reload.payout_destination&.notification_settings
+      %w[bad.input wallet@example.com].each do |identifier|
+        patch admin_user_payout_destination_path(@member), params: { payout_destination: fields.merge(identifier: identifier) }
+        assert_response :unprocessable_entity
+        assert_select "#payout-identifier-error", text: /handle—for example, @ahonnold/
+        assert_select "#payout_destination_identifier[value=?]", identifier
+        assert_equal [ previous ], [ @member.reload.payout_destination&.notification_settings ]
+      end
+      patch admin_user_payout_destination_path(@member), params: { payout_destination: fields.merge(identifier: wallet == "paypal" ? "Climber42" : "@Climber42") }
+      assert_redirected_to admin_user_path(@member)
+      destination = @member.reload.payout_destination
+      assert_equal [ wallet, "Climber42" ], [ destination.wallet, destination.identifier ]
     end
   end
 

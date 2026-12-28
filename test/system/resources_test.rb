@@ -169,7 +169,7 @@ class ResourcesTest < ApplicationSystemTestCase
       assert_no_horizontal_overflow
       nav = find("nav.public-nav")
       summaries = all("nav.public-nav > details > summary").map(&:text)
-      assert_equal [ "Trips", "Resources", "Club", "Alex Rivera" ], summaries
+      assert_equal [ "Trips", "Community", "Resources", "Club", "Help", "My trips", "My Finances", "Alex Rivera" ], summaries
       all("nav.public-nav > details > summary").each do |summary|
         assert_in_delta summaries_top(nav), summary.native.rect.y, 2, "#{summary.text} wrapped at #{width}"
         assert_operator summary.native.rect.x + summary.native.rect.width, :<=, width

@@ -73,7 +73,7 @@ class PaypalPayoutStatus
     case type
     when "PHONE"
       PayoutDestination.normalize_phone(receiver, wallet: @attempt.method) == destination || receiver == destination.delete_prefix("+")
-    when "USER_HANDLE" then receiver.delete_prefix("@").casecmp?(destination.delete_prefix("@"))
+    when "USER_HANDLE" then PayoutDestination.bare_handle(receiver).casecmp?(PayoutDestination.bare_handle(destination))
     else receiver.casecmp?(destination)
     end
   end

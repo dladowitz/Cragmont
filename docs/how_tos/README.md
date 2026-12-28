@@ -1,6 +1,8 @@
 # Public How-To
 
-Visitors can read published articles at **Resources → How-To Articles** without signing in. In **Admin → How-To → View public articles**, choose **New public article**. Select **Member**, **Non-member** or both to describe who can do the task. Anyone can read the published steps and screenshots. Check for private information before publishing. As with internal articles, saving changes to a published article immediately updates the reader.
+Visitors can read published articles at **Help → How-To Articles** without signing in. In **Admin → Support → How-Tos → Public Articles**, choose **New public article**. Select **Member**, **Non-member** or both to describe who can do the task. Anyone can read the published steps and screenshots. Check for private information before publishing. As with internal articles, saving changes to a published article immediately updates the reader.
+Use Desktop and Mobile to edit separate steps and screenshots under one title and publication status. Switching preserves unsaved changes. Readers can switch versions and download the selected version as a PDF.
+
 
 ## Password reset article
 
@@ -18,7 +20,7 @@ Anyone with existing admin access, including an assigned coordinator, can search
 
 Use device dictation in Codex. For example, “Draft a how-to article about adding a participant. Verify who can do it, capture the two payment choices using test accounts and leave it for review.” For a revision, say “Update the participant article’s coordinator warning and replace the fourth screenshot. Keep the current status.” For publication, separately say “Publish the participant article version I reviewed.”
 
-1. Use the signed-in admin session in Admin → How-To (`/admin/how-to`). Search first. Open Edit or New admin article. Confirm the task against the current app and include verified permissions, consequences and any unresolved gaps. Never send messages or initiate real payments for a capture.
+1. Use the signed-in admin session in Admin → Support → How-Tos → Admin Articles (`/admin/how-to`). Search first. Open Edit or New admin article. Confirm the task against the current app and include verified permissions, consequences and any unresolved gaps. Never send messages or initiate real payments for a capture.
 2. Use synthetic test fixtures and a local browser. For the participant workflow, run `CAPTURE_HOW_TO=1 rbenv exec ruby bin/rails test test/system/how_to_capture_test.rb`. The capture helper outlines each control before saving the real browser region. Check each image for cropping, secrets, private details and obsolete labels. Captures go into the ignored docs/how_tos/participant directory. Keep all article sources and screenshots out of Git.
 3. Enter the title and select all roles that can perform the task. The six choices are **Super Admin**, **Site Admin**, **Finance admin**, **Trip admin**, **Technical admin** and **Campsite coordinator**. Any one selected role qualifies. These labels describe the task and never grant access. Put assignment limits and exceptions in the steps. At least one saved role is required to publish or save a published article.
 4. Write one action per step. Paste or upload screenshots and reorder as needed. Select **Save article** to review the saved result. New articles start in Draft. Saving keeps the current status. On a Published article, every save updates the reader immediately. There is no separate unpublished revision.

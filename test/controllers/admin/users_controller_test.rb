@@ -15,6 +15,9 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1.visually-hidden"
     assert_select "h2", "User directory"
+    assert_select "head meta[name='format-detection'][content='telephone=no']", count: 1
+    assert_select ".admin-user-phone", users(:sam).phone
+    assert_select ".admin-user-phone a", count: 0
     assert_select ".admin-nav details a[aria-current=page][href=?]", admin_users_path, text: "Users"
     assert_select "th", text: "Default Password"
     assert_select "a", text: "Alex Rivera"

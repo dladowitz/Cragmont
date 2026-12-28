@@ -28,19 +28,21 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".details-list dd", text: "555-0100"
     assert_select ".details-list dt", text: "Club member", count: 0
     assert_select ".profile-name h1 + .success-status", text: "Member"
-    assert_select ".details-list dt", text: "Latest waiver"
+    assert_select ".details-list dt", text: "Latest signed waiver"
+    assert_select ".details-list .profile-reimbursement-account dt", "Reimbursement account"
+    assert_select ".profile-reimbursement-account .payout-destination-value", count: 0
+    assert_select ".profile-finance-links a[href=?]", edit_profile_payout_destination_path, text: "Add reimbursement account", count: 1
     assert_select "a[href='#{new_profile_waiver_path}']", text: "Sign waiver", count: 1
     assert_select "a[href='#{edit_profile_path}']", text: "Edit profile"
     assert_select "button", text: "Delete account", count: 0
-    assert_select "h2", text: "Trips and Transactions"
-    assert_select ".user-trip-history-table", count: 0
-    assert_select "p.muted", text: "No trip signups yet."
+    assert_select "main .user-trip-history-table, main a[href=?]", admin_trip_path(trips(:yosemite)), count: 0
+    assert_select "main h2", text: /Trips and Transactions|Coordinated trips/, count: 0
     assert_select "h2", text: "Inbox"
     assert_select "a[href='#{help_requests_path}']", text: "All Help Requests"
     assert_select "p.muted", text: "No help requests yet."
     assert_select "dialog.confirmation-modal", count: 0
-    assert_select "a", text: "Yosemite Valley Spring"
-    assert_select "a[href='#{admin_trip_path(trips(:yosemite))}']", text: "Manage trip"
+    assert_select ".my-trips-nav summary", "My trips"
+    assert_equal [ "Trips and transactions", "Coordinated trips" ], css_select(".my-trips-nav a").map(&:text)
   end
 
   test "profile shows latest waiver modal and download action" do
@@ -54,8 +56,8 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     inline_path = "#{rails_blob_path(waiver.document, disposition: "inline")}#view=FitH"
     download_path = rails_blob_path(waiver.document, disposition: "attachment")
-    assert_select ".details-list dt", text: "Latest waiver"
-    assert_select "button[aria-controls='profile-latest-waiver']", text: "Signed Jun 1, 2026"
+    assert_select ".details-list dt", text: "Latest signed waiver"
+    assert_select "button[aria-controls='profile-latest-waiver']", text: "Jun 1, 2026"
     assert_select ".profile-name h1 + .warning-status", text: "Non-member"
     assert_select "dialog#profile-latest-waiver" do
       assert_select "h2", "Signed waiver"
@@ -63,6 +65,20 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
       assert_select "iframe.waiver-document-iframe[src='#{inline_path}']"
       assert_select "a[href='#{download_path}']", text: "Download Waiver"
     end
+  end
+
+  test "a signed waiver without a PDF shows the plain Pacific date only" do
+    user = users(:sam)
+    signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: user)
+    travel_to Time.utc(2026, 6, 2, 1, 15) do
+      attach_test_waiver_to(signup).waiver.document.detach
+    end
+    log_in_as user
+    get profile_path
+    assert_select ".profile-details dd", text: "Jun 1, 2026" do
+      assert_select "a, button, dialog", count: 0
+    end
+    assert_select "a[href=?]", new_profile_waiver_path, count: 0
   end
 
   test "the latest signature stays visible across years and resets without changing trip eligibility" do
@@ -78,7 +94,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     log_in_as signer
     get profile_url
     assert_select "a[href=?]", new_profile_waiver_path, count: 0
-    assert_select "button[aria-controls='profile-latest-waiver']", text: "Signed Dec 22, 2026"
+    assert_select "button[aria-controls='profile-latest-waiver']", text: "Dec 22, 2026"
     assert_select "#profile-latest-waiver a[href=?]", rails_blob_path(future.document, disposition: "attachment")
 
     WaiverReset.issue!(users(:alex), WaiverReset.current_id)
@@ -143,96 +159,6 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{help_requests_path}']", text: "All Help Requests"
   end
 
-  test "profile hides coordinated trips section when user coordinates no trips" do
-    log_in_as(users(:sam))
-
-    get profile_url
-
-    assert_response :success
-    assert_select "h2", text: "Coordinated trips", count: 0
-    assert_select "p.muted", text: "This user is not assigned as a campsite coordinator yet.", count: 0
-  end
-
-  test "profile trips and transactions show confirmed and waitlisted signups for signed in user" do
-    user = users(:sam)
-    user_signup = create_campsite_signup!(campsite: campsites(:yosemite_a), user: user)
-    user_signup.payments.create!(
-      source: "stripe",
-      status: "paid",
-      amount_cents: 4000,
-      paid_at: Time.utc(2026, 6, 1, 1, 0),
-      stripe_payment_intent_id: "pi_profile_sam"
-    )
-    user_signup.payments.create!(
-      source: "stripe",
-      status: "pending",
-      amount_cents: 9000
-    )
-    other_user = User.create!(
-      first_name: "Other",
-      last_name: "Participant",
-      email: "other-profile-transactions@example.com",
-      password: "password"
-    )
-    other_signup = create_campsite_signup!(campsite: campsites(:jtree_a), user: other_user)
-    other_signup.payments.create!(
-      source: "stripe",
-      status: "paid",
-      amount_cents: 7000,
-      paid_at: Time.zone.local(2026, 6, 1, 10, 0)
-    )
-    day_trip = create_day_trip!(name: "Vent 5 Profile", start_date: Date.new(2026, 9, 12))
-    DayTripSignup.create!(
-      trip: day_trip,
-      user: user,
-      status: "waitlisted",
-      climbing_abilities: [ "top_rope" ]
-    )
-    log_in_as(user)
-
-    with_env("STRIPE_ACCOUNT_ID" => "acct_profile_123") do
-      get profile_url
-    end
-
-    assert_response :success
-    assert_select "h2", text: "Trips and Transactions"
-    assert_select "table.user-trip-history-table" do
-      trip_rows = css_select("tbody").first.children.select { |child| child.element? && child.name == "tr" }
-
-      assert_equal [
-        "Trip",
-        "Signup",
-        "Dates",
-        "Transactions"
-      ], css_select("thead").first.css("th").map { |header| header.text.strip }
-      assert_equal 2, trip_rows.size
-      assert_select "a[href='#{trip_path(trips(:yosemite))}']", text: "Yosemite Valley Spring"
-      assert_select "a[href='#{trip_path(day_trip)}']", text: "Vent 5 Profile"
-      assert_select ".status", text: "Confirmed"
-      assert_select ".status", text: "Waitlisted"
-      assert_select "td", text: "$40.00"
-      assert_select ".transaction-status", text: "Paid"
-      assert_select ".user-trip-transaction-summary .muted", text: "5/31/26"
-      assert_select "button", text: "View"
-      assert_select "td", text: /No transactions yet/
-      assert_select "td", text: "$90.00", count: 0
-      assert_select "td", text: "$70.00", count: 0
-      assert_select "td", text: "Other Participant", count: 0
-    end
-    assert_select "dialog.transaction-details-modal", text: /Payment details/
-    assert_select "dialog.transaction-details-modal" do
-      assert_select "dt", text: "Trip", count: 0
-      assert_select "dt", text: "Participant"
-      assert_select "dt", text: "Status"
-      assert_select "dt", text: "Amount"
-      assert_select "dt", text: "Amount Refunded"
-      assert_select "dt", text: "Source", count: 0
-      assert_select "dt", text: "Remaining refundable", count: 0
-      assert_select "dt", text: "Waived reason", count: 0
-      assert_select "a[href='https://dashboard.stripe.com/acct_profile_123/test/payments/pi_profile_sam']", count: 0
-    end
-  end
-
   test "profile edit excludes club member control" do
     log_in_as(users(:alex))
 
@@ -250,7 +176,10 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type='password'][data-password-visibility-target='input']", count: 2
     assert_select "input[type='radio'][name='user[member]']", count: 0
     assert_select "fieldset.radio-field", count: 0
-    assert_select "h2", text: "Account"
+    assert_select "h2", text: "Account", count: 0
+    assert_select ".profile-delete p.muted", "Delete your account if you want to be off belay."
+    assert_select ".profile-editor > .panel-header a[href=?]", edit_profile_payout_destination_path, text: "Add reimbursement account"
+    assert_select ".profile-editor form a[href=?]", edit_profile_payout_destination_path, count: 0
     assert_select "button", text: "Delete account"
     assert_select "dialog.confirmation-modal", text: /Are you sure you want to delete your account\?/
     assert_select "dialog.confirmation-modal", text: /Your trip history and reservations will stay on file/
@@ -258,6 +187,31 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "label[for='confirmation_text'] .required-marker", text: "*"
     assert_select "input[name='confirmation_text'][required]"
     assert_select "input[type='submit'][disabled]", value: "Delete account"
+  end
+
+  test "contact phone formatting leaves stored numbers untouched on unrelated edits" do
+    user = users(:sam)
+    log_in_as user
+    [ "4155550123", "1-415-555-0123", "+1 (415) 555-0123", "415.555.0123", "415 555 0123" ].each do |raw|
+      user.update!(phone: raw)
+      get profile_path
+      assert_select "head meta[name='format-detection'][content='telephone=no']", count: 1
+      assert_select ".profile-details a[href^='tel:']", count: 0
+      assert_select ".profile-details dd", "(415) 555-0123"
+      get edit_profile_path
+      assert_select "input[type=tel][name='user[phone]'][value=?]", "(415) 555-0123"
+      patch profile_path, params: { user: { first_name: "Sam", phone: "(415) 555-0123" } }
+      assert_redirected_to profile_path
+      assert_equal raw, user.reload.phone
+    end
+    [ "+44 20 7946 0123", "020 7946 0123", "555-0199", "4155550123 ext 42" ].each do |raw|
+      patch profile_path, params: { user: { phone: raw } }
+      assert_equal raw, user.reload.phone
+      get profile_path
+      assert_select ".profile-details dd", raw
+    end
+    patch profile_path, params: { user: { phone: "" } }
+    assert user.reload.phone.blank?
   end
 
   test "logged in user can update profile without changing member status" do
@@ -325,35 +279,5 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
 
   def log_in_as(user)
     post session_url, params: { email: user.email, password: "password" }
-  end
-
-  def with_env(values)
-    originals = values.keys.index_with { |key| ENV[key] }
-    values.each do |key, value|
-      value.nil? ? ENV.delete(key) : ENV[key] = value
-    end
-
-    yield
-  ensure
-    originals.each do |key, value|
-      value.nil? ? ENV.delete(key) : ENV[key] = value
-    end
-  end
-
-  def create_day_trip!(name:, start_date:)
-    Trip.create!(
-      trip_type: "day_trip",
-      name: name,
-      location: "Marin Coast",
-      start_date: start_date,
-      description: "Single day cragging.",
-      status: "published",
-      meeting_time: "08:30",
-      meeting_location: "Vent 5 Parking Trailhead",
-      meeting_location_url: "https://maps.google.com/?q=Vent+5",
-      late_arrival_instructions: "If you are running late, hike toward the main wall.",
-      participant_capacity: 8,
-      climbing_types: [ "sport" ]
-    )
   end
 end

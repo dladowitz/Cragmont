@@ -19,7 +19,9 @@
       - unless destination.confirmed_at
         = ui_badge "Unconfirmed", tone: :warning
       %span.reimbursement-copy-value
-        %span.payout-destination-value{data: { reimbursement_copy_target: "recipient" }}= destination.identifier_for_payout
+        %span.payout-destination-value
+          = "@" if destination.handle?
+          %span{data: { reimbursement_copy_target: "recipient" }}>= destination.identifier_for_payout
         - if @copy_amount
           = render "admin/reimbursement_requests/copy_icon", field: "recipient"
       - if !destination.confirmed_at || !type

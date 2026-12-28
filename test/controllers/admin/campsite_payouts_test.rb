@@ -168,7 +168,7 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
         post send_payout_admin_reimbursement_request_path(record), params: { payout_review_token: token }
         assert_redirected_to admin_reimbursement_requests_path
         assert_raises(CampsiteReimbursementPayment::Unavailable) do
-          payment.record_manual!(sender_id: @finance.id, method: "check", date: Date.current.iso8601, notes: nil, reference: nil)
+          payment.record_manual!(sender_id: @finance.id, method: "other", date: Date.current.iso8601, notes: nil, reference: nil)
         end
       end
       assert_equal 6537, record.reload.registration_fee_cents
@@ -711,7 +711,8 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
     get admin_reimbursement_requests_path(status: "pending")
     assert_select "#reimbursement_request_#{request.id}", count: 0
     get admin_reimbursement_requests_path(status: "paid")
-    assert_select "#reimbursement_request_#{request.id} td[data-label='Status']", text: "Paid"
+    assert_select "#reimbursement_request_#{request.id} td[data-label='Status'] .status", text: "Paid"
+    assert_select "#reimbursement_request_#{request.id} .campsite-recorder", "Recorded by #{@finance.full_name}"
 
     log_in_as(@recipient)
     get reimbursements_path
@@ -725,10 +726,10 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
       assert_no_enqueued_jobs { patch manual_path, params: manual_params }
       assert @site.reload.registration_reimbursed?
       attempt = @site.reimbursement_attempt
-      assert_equal [ "check", "CHECK-123", "Club account", @finance.id, @recipient.id ],
+      assert_equal [ "other", "CHECK-123", "Club account", @finance.id, @recipient.id ],
         [ attempt.method, attempt.manual_reference, attempt.manual_notes, attempt.manual_sender_id, attempt.recipient_id ]
       get_payout_details
-      assert_select "dd", text: "Check - Manually Sent"
+      assert_select "dd", text: "Other - Manually Sent"
       assert_select "dd", text: "CHECK-123"
     end
   end
@@ -778,6 +779,6 @@ class Admin::CampsitePayoutsTest < ActionDispatch::IntegrationTest
 
   def manual_params
     { manual_version: @site.reload.manual_reimbursement_version, campsite: { registration_reimbursed_by_id: @finance.id, registration_reimbursed_at: Date.current.iso8601,
-      registration_reimbursement_method: "check", registration_reimbursement_notes: "Club account", manual_reference: "CHECK-123" } }
+      registration_reimbursement_method: "other", registration_reimbursement_notes: "Club account", manual_reference: "CHECK-123" } }
   end
 end

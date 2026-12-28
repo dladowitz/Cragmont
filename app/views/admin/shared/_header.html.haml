@@ -1,7 +1,7 @@
 %header.admin-header
   .admin-brand
     = ui_brand
-    %span.admin-mode-label Admin
+    %span.admin-mode-label Admin dashboard
   %h1.visually-hidden= title
   .admin-nav-shell{data: {controller: "navigation", action: "click@window->navigation#closeOutside keydown.esc@window->navigation#closeOnEscape"}}
     %input#admin-nav-toggle.admin-nav-checkbox{type: "checkbox", aria: {label: "Toggle admin navigation menu"}, data: {navigation_target: "toggle"}}
@@ -12,6 +12,12 @@
           %summary= group
           .public-nav-dropdown
             - links.each do |label, path|
-              = admin_navigation_link label, path
-      = link_to "Public View", root_path, class: "admin-public-link"
+              - if path.is_a?(Hash)
+                %details.admin-submenu
+                  %summary= label
+                  - path.each do |child_label, child_path|
+                    = admin_navigation_link child_label, child_path
+              - else
+                = admin_navigation_link label, path
+      = link_to "Home", root_path, class: "admin-public-link", data: {navigation_target: "adminHome"}
       = ui_button_to "Log out", session_path, method: :delete, variant: :secondary

@@ -7,6 +7,8 @@ class PayoutDestination < ApplicationRecord
   PAYPAL_EMAIL_SUFFIX = /\.(?:[a-z]{2,63}|xn--[a-z0-9-]{1,58}[a-z0-9])\z/i
   PAYPAL_ME_HANDLE = /\A(?![0-9]{7,15}\z)[A-Za-z0-9]{1,20}\z/
   VENMO_HANDLE = /\A[A-Za-z0-9_-]{1,63}\z/
+  HANDLE_EXAMPLE = "ahonnold".freeze
+  HANDLE_TYPES = %w[USER_HANDLE PAYPAL_ME].freeze
   US_PHONE = /\A(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?[2-9]\d{2}[ .-]?\d{4}\z/
   INTERNATIONAL_PHONE = /\A\+[1-9]\d{1,14}\z/
   PAYOUT_DETAILS = %w[wallet identifier venmo_recipient_type paypal_recipient_type].freeze
@@ -25,6 +27,25 @@ class PayoutDestination < ApplicationRecord
   validates :paypal_recipient_type, inclusion: { in: RECIPIENT_TYPES.fetch("paypal").keys, message: "Choose how to send to PayPal." }, allow_nil: true
   validate :identifier_matches_recipient_type
 
+  def self.handle_instruction(wallet)
+    "Enter your #{WALLETS.fetch(wallet)} handle—for example, @#{HANDLE_EXAMPLE}."
+  end
+
+  def self.handle_error(wallet)
+    format = wallet == "paypal" ? "up to 20 letters and numbers" : "up to 63 letters, numbers, underscores or hyphens"
+    "#{handle_instruction(wallet)} Use #{format}."
+  end
+
+  def self.bare_handle(identifier)
+    identifier&.sub(/\A@+/, "")
+  end
+
+  def self.display_identifier(identifier, type)
+    return identifier unless HANDLE_TYPES.include?(type) && identifier.present?
+
+    "@#{bare_handle(identifier)}"
+  end
+
   def self.recipient_type(wallet, venmo_recipient_type:, paypal_recipient_type:)
     wallet == "venmo" ? (venmo_recipient_type || "USER_HANDLE") : (paypal_recipient_type || "EMAIL")
   end
@@ -42,7 +63,7 @@ class PayoutDestination < ApplicationRecord
 
     case type
     when "USER_HANDLE", "PAYPAL_ME"
-      handle = identifier.delete_prefix("@")
+      handle = bare_handle(identifier)
       "@•••#{handle.last([ handle.length - 1, 3 ].min)}"
     when "PHONE"
       "•••-•••-#{identifier.last(4)}"
@@ -75,22 +96,24 @@ class PayoutDestination < ApplicationRecord
 
   # Member forms can opt into PayPal contacts. Older forms default to a handle.
   def assign_account(attributes, paypal_contacts: false)
-    assign_attributes(attributes.slice(:wallet, :venmo_recipient_type))
+    self.wallet = attributes[:wallet]
     self.identifier = attributes[:identifier]
-    return unless wallet == "paypal"
+    self.venmo_recipient_type = attributes[:venmo_recipient_type] if wallet == "venmo"
+    assign_paypal_type(attributes, paypal_contacts) if wallet == "paypal"
+    # Compare the normalized handle before deciding whether the account changed.
+    self.identifier = identifier_for_payout if handle?
+  end
 
-    type = attributes[:paypal_recipient_type].presence || "PAYPAL_ME"
-    if type == "PAYPAL_ME" || (paypal_contacts && RECIPIENT_TYPES.fetch("paypal").key?(type))
-      self.paypal_recipient_type = type
-    else
-      self.paypal_recipient_type = "PAYPAL_ME"
-      self.identifier = nil
-      errors.add(:identifier, "Enter a PayPal handle to save a PayPal account.")
-    end
+  def handle?
+    HANDLE_TYPES.include?(recipient_type)
+  end
+
+  def display_identifier
+    self.class.display_identifier(identifier, recipient_type)
   end
 
   def identifier_for_payout
-    recipient_type == "USER_HANDLE" ? identifier.delete_prefix("@") : identifier
+    handle? ? self.class.bare_handle(identifier) : identifier
   end
 
   def payout_details_changed?
@@ -108,9 +131,21 @@ class PayoutDestination < ApplicationRecord
 
   private
 
+  def assign_paypal_type(attributes, paypal_contacts)
+    type = attributes[:paypal_recipient_type].presence || "PAYPAL_ME"
+    if type == "PAYPAL_ME" || (paypal_contacts && RECIPIENT_TYPES.fetch("paypal").key?(type))
+      self.paypal_recipient_type = type
+    else
+      self.paypal_recipient_type = "PAYPAL_ME"
+      self.identifier = nil
+      errors.add(:identifier, self.class.handle_instruction("paypal"))
+    end
+  end
+
   def normalize_destination
     self.venmo_recipient_type = nil unless wallet == "venmo"
     self.paypal_recipient_type = nil unless wallet == "paypal"
+    self.identifier = identifier_for_payout if handle?
     self.identifier = self.class.normalize_phone(identifier, wallet:) || identifier if recipient_type == "PHONE"
   end
 
@@ -118,12 +153,9 @@ class PayoutDestination < ApplicationRecord
     return unless WALLETS.key?(wallet)
 
     case recipient_type
-    when "PAYPAL_ME"
-      pattern = PAYPAL_ME_HANDLE
-      message = "Enter your PayPal handle using up to 20 letters and numbers. Omit the link, email address or phone number."
-    when "USER_HANDLE"
-      pattern = VENMO_HANDLE
-      message = "Enter your Venmo handle without the @ symbol, like ahonnold."
+    when "PAYPAL_ME", "USER_HANDLE"
+      pattern = paypal_me? ? PAYPAL_ME_HANDLE : VENMO_HANDLE
+      message = self.class.handle_error(wallet)
     when "EMAIL"
       if wallet == "paypal" && !PAYPAL_EMAIL_SUFFIX.match?(identifier.to_s)
         errors.add(:identifier, "Enter a complete PayPal email address, like name@example.com.")

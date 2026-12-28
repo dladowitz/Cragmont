@@ -12,8 +12,9 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
     2.times do
       get how_tos_path
       assert_response :success
-      assert_select "h1", "Public How-To Articles"
-      assert_select ".panel-header p.muted", "Step-by-step articles for members and non-members using the Cragmont website."
+      assert_select "h1", "How-To Articles"
+      assert_select "title", "How-To Articles | Cragmont Climbing Club"
+      assert_select ".panel-header p.muted", "Step-by-step guides for Cragmont users."
       assert_select "article", count: 2
       assert_select "article p", count: 0
       assert_select "main a", text: "Manage public articles", count: 0
@@ -28,7 +29,7 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "h1", article.content["title"]
         assert_select "main form, main a[href^='/admin']", count: 0
-        assert_select "main a[href=?]", how_tos_path, text: "Back to all articles", count: 2
+        assert_select "main a[href=?]", how_tos_path, text: "All articles", count: 2
         assert_select "#how-to-audience", text: "Applies to"
         assert_select ".how-to-role-options input[disabled]", count: 2
         assert_select ".how-to-role-options label:has(input[checked])", text: article.content["permissions"].first, count: 1
@@ -37,7 +38,7 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
         get path
         assert_response :success
         assert_equal "image/png", response.media_type
-        assert_equal article.images.first.png, response.body.b
+        assert_equal article.images.first.image_bytes, response.body.b
       end
       log_in_as users(:sam)
     end
@@ -46,7 +47,7 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
   test "attachments remain behind article routes and an unavailable file fails closed" do
     image = @guest.images.first
     path = image_how_to_path(@guest, image)
-    png = image.png
+    png = image.image_bytes
     StoreHowToImageJob.perform_now(image.id)
     assert_nil image.reload.png
     get path
@@ -71,7 +72,7 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
       get image_how_to_path(@guest, article.images.first)
       assert_response :not_found
     end
-    get image_how_to_path(@guest, @guest.images.create!(png: @guest.images.first.png))
+    get image_how_to_path(@guest, @guest.attach_screenshot(@guest.images.first.image_bytes))
     assert_response :not_found
   end
 
@@ -122,7 +123,7 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
 
   test "public PDF downloads only include published public articles and their screenshots" do
     get how_to_path(@member)
-    assert_select "a[href=?][data-turbo=false]", download_how_to_path(@member), text: "Save as PDF", count: 2
+    assert_select "a[href=?][data-turbo=false]", download_how_to_path(@member), text: "Download PDF", count: 2
     get download_how_to_path(@member)
     assert_download "member-task.pdf"
     assert_includes response.body, "/Subtype /Image"
@@ -148,7 +149,7 @@ class HowTosControllerTest < ActionDispatch::IntegrationTest
     log_in_as users(:alex)
     [ [ @internal, "internal-task.pdf" ], [ @draft, "draft-task-draft.pdf" ], [ @member, "member-task.pdf" ] ].each do |article, filename|
       get article.published? ? admin_how_to_path(article) : preview_admin_how_to_path(article)
-      assert_select ".actions a[href=?]", download_admin_how_to_path(article), text: "Save as PDF"
+      assert_select ".actions a[href=?]", download_admin_how_to_path(article), text: "Download PDF"
       get download_admin_how_to_path(article)
       assert_download filename
     end

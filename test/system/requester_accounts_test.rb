@@ -23,9 +23,11 @@ class RequesterAccountsTest < ApplicationSystemTestCase
           arrival_date: site.arrival_date, checkout_date: site.checkout_date, fees_paid: "84.25",
           field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @admin.id })
       end
+      bare_recipient = wallet.identifier
+      wallet.update_column(:identifier, "@#{bare_recipient}")
       visit admin_campsite_reimbursements_path
       intercept_venmo
-      assert_no_text :all, wallet.identifier
+      assert_no_text :all, bare_recipient
       assert_selector "#campsite-reimbursement-#{site.id} td[data-label=Status] .status.danger-status", text: /Not reimbursed/i
       within "#campsite-reimbursement-#{site.id} td[data-label=Actions] .finance-payment" do
         assert_no_selector ".requester-account, .requester-amount, .requester-note, .reimbursement-copy-icon"
@@ -62,7 +64,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
         if provider == "Venmo"
           assert_no_selector "button[aria-busy=true]"
           assert_no_text "If Venmo didn’t open"
-          assert_venmo_open(wallet.identifier, "84.25", note)
+          assert_venmo_open(bare_recipient, "84.25", note)
         else
           assert_text "If PayPal didn’t open"
           assert_equal [ [ "https://www.paypal.com/paypalme/TestWallet/84.25USD", "_blank", "noopener,noreferrer" ] ],
@@ -382,7 +384,8 @@ class RequesterAccountsTest < ApplicationSystemTestCase
   end
 
   test "PayPal.Me opens a verified USD amount only on click and the note is copied separately" do
-    @member.create_payout_destination!(wallet: "paypal", paypal_recipient_type: "PAYPAL_ME", identifier: "SampleClimber42", confirmed_at: Time.current)
+    destination = @member.create_payout_destination!(wallet: "paypal", paypal_recipient_type: "PAYPAL_ME", identifier: "SampleClimber42", confirmed_at: Time.current)
+    destination.update_column(:identifier, "@SampleClimber42")
     campsite = @member.reimbursement_requests.create!(campground: campgrounds(:hidden_valley), campsite_number: "72",
       arrival_date: "2026-07-01", checkout_date: "2026-07-03", fees_paid: "7.05",
       field_confirmations: ReimbursementRequest::REVIEW_FIELDS.index_with { @admin.id })

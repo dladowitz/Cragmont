@@ -5,34 +5,42 @@
     .panel-header.profile-panel-header.user-detail-header
       %div
         .profile-name
-          %h1= @user.full_name
+          %h1.page-title-with-icon
+            = render "shared/profile_icon"
+            %span= @user.full_name
           = membership_badge(@user)
-        %dl.details-list
+        %dl.details-list.profile-details
           %div
             %dt Email
             %dd= @user.email.presence || "None"
           %div
             %dt Phone
-            %dd= @user.phone.presence || "None"
+            %dd= @user.formatted_phone.presence || "None"
           %div
-            %dt Latest waiver
+            %dt Latest signed waiver
             %dd
               - if @latest_waiver
-                - signed = PacificTime.date(@latest_waiver.waiver_signed_at).strftime("Signed %b %-d, %Y")
+                - signed = PacificTime.date(@latest_waiver.waiver_signed_at).strftime("%b %-d, %Y")
                 - if @latest_waiver.document.attached?
                   = render "shared/waiver_modal", waiver: @latest_waiver, button_label: signed, modal_id: "profile-latest-waiver"
                 - else
-                  = "#{signed} · PDF unavailable"
+                  = signed
               - else
                 = link_to "Sign waiver", new_profile_waiver_path
+          .profile-reimbursement-account
+            %dt Reimbursement account
+            %dd
+              - if @destination
+                %span.payout-destination-value= member_reimbursement_account(@destination)
+              - else
+                Not set up
       = ui_actions do
         = ui_link "Edit profile", edit_profile_path, variant: :secondary
-  = ui_panel do
-    %h2 Trips and Transactions
-    = render "shared/user_trip_history",
-      rows: @trip_history_rows,
-      empty_message: "No trip signups yet.",
-      public_table: true
+    %nav.profile-finance-links#campsite-payments{aria: { label: "My Finances" }}
+      %strong My Finances
+      = link_to "Campsite reservations", my_campsites_path
+      = link_to "Reimbursements", reimbursements_path
+      = link_to (@destination ? "Edit reimbursement account" : "Add reimbursement account"), edit_profile_payout_destination_path
   = ui_panel do
     .panel-header.profile-panel-header
       %div
@@ -59,37 +67,4 @@
               %td{"data-label" => "View"}= ui_link "View", help_request_path(help_request), variant: :secondary, class: "admin-table-action-button"
     - else
       %p.muted No help requests yet.
-  - if @coordinated_trips.any?
-    = ui_panel do
-      %h2 Coordinated trips
-      %table.public-card-table
-        %thead
-          %tr
-            %th Trip
-            %th Status
-            %th Dates
-            %th Campsites
-            %th Participant Capacity
-            %th Signed Up
-            %th Manage
-        %tbody
-          - @coordinated_trips.each do |trip|
-            %tr
-              %td{"data-label" => "Trip"}
-                = link_to trip.name, trip_path(trip)
-                %span= trip.location
-              %td{"data-label" => "Status"}
-                = ui_badge(trip.status.titleize, class: "#{trip.status}-status")
-              %td{"data-label" => "Dates"}
-                %dl.date-pair
-                  %div
-                    %dt Arrival
-                    %dd= trip.start_date.strftime("%b %d, %Y")
-                  %div
-                    %dt Checkout
-                    %dd= trip.end_date.strftime("%b %d, %Y")
-              %td{"data-label" => "Campsites"}= trip.campsite_count
-              %td{"data-label" => "Participant Capacity"}= trip.total_participant_capacity
-              %td{"data-label" => "Signed Up"}= trip.confirmed_signup_count
-              %td{"data-label" => "Manage"}= ui_link "Manage trip", admin_trip_path(trip), variant: :secondary, class: "admin-table-action-button"
 %p.background-image-caption Castle Valley, UT. Castleton Tower.

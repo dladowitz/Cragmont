@@ -1,0 +1,20 @@
+- record = site.campsite_cancellation
+- attempt = site.reimbursement_attempt
+.campsite-task{id: dom_id(site, :task)}
+  = ui_badge campsite_task_status(site), tone: :warning
+  %div
+    %h3= [site.campground.name, reimbursement_campsite_label(site.site_number)].compact.join(" · ")
+    %p= profile_campsite_dates(site)
+    - if record
+      = render "my_campsites/cancellation_instructions", record: record
+    - elsif attempt.status == "unclaimed"
+      %p= "Check your #{attempt.method_label} account for an unclaimed reimbursement. Contact the club if it’s missing."
+    - else
+      %p= "Your #{attempt.method_label} payout was #{attempt.status}. Review your reimbursement account and contact the club before a replacement payment."
+  .campsite-task-actions
+    - if record
+      = ui_link cancellation_action_label(record), my_campsite_cancellation_path(site), data: { turbo_frame: "_top", turbo_prefetch: false }
+    - else
+      - unless attempt.status == "unclaimed"
+        = ui_link "Review account", reimbursements_path(anchor: "reimbursement-account-heading"), data: { turbo_frame: "_top" }
+      = ui_link "Contact Help", new_help_request_path, variant: :secondary, data: { turbo_frame: "_top" }

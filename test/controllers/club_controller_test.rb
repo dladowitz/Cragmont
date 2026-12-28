@@ -7,24 +7,26 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "About the Club"
     assert_select "nav.public-nav details[open]", count: 0
-    assert_select "nav.public-nav details", count: 3
-    assert_select "nav.public-nav details:first-child summary", "Trips"
-    assert_select "nav.public-nav details:first-child a[href='#{trips_path}']", "Trips"
-    assert_select "nav.public-nav details:first-child a[href='#{past_trips_path}']", "Past Trips"
-    assert_select "nav.public-nav details:first-child a[href='#{trip_reports_path}']", "Trip Reports"
-    assert_select "nav.public-nav details:first-child a[href='#{join_the_list_path}']", count: 0
-    assert_select "nav.public-nav details:nth-child(2) summary", "Resources"
-    assert_select "nav.public-nav details:nth-child(2) a" do |links|
-      assert_equal [ "Training", "Vendors", "News", "Upcoming Events", "How-To Articles" ], links.map(&:text)
+    assert_select "nav.public-nav details", count: 5
+    assert_select "nav.public-nav details:first-of-type summary", "Trips"
+    assert_select "nav.public-nav details:first-of-type a[href='#{trips_path}']", "Upcoming trips"
+    assert_select "nav.public-nav details:first-of-type a[href='#{past_trips_path}']", "Past Trips"
+    assert_select "nav.public-nav details:first-of-type a[href='#{trip_reports_path}']", "Trip Reports"
+    assert_select "nav.public-nav > details:nth-of-type(2) a:first-child[href='#{join_the_list_path}']", "Join the email group"
+    assert_select "nav.public-nav details:nth-of-type(3) summary", "Resources"
+    assert_select "nav.public-nav details:nth-of-type(3) a" do |links|
+      assert_equal [ "Training", "Vendors", "News", "Upcoming Events" ], links.map(&:text)
     end
-    assert_select "nav.public-nav details:nth-child(3) summary", "Club"
-    assert_select "nav.public-nav details:nth-child(3) a[href='#{membership_path}']", "Membership"
-    assert_select "nav.public-nav details:nth-child(3) a[href='#{history_path}']", "History"
-    assert_select "nav.public-nav details:nth-child(3) a[href='#{new_help_request_path}']", "Get Help"
-    assert_select "nav.public-nav details:nth-child(3) a[href='#{about_path}']", "About"
-    assert_select "nav.public-nav details:nth-child(3) a" do |links|
-      assert_equal [ "Membership", "History", "About", "Join the List", "Get Help" ], links.map(&:text)
+    assert_select "nav.public-nav details:nth-of-type(4) summary", "Club"
+    assert_select "nav.public-nav details:nth-of-type(4) a[href='#{membership_path}']", "Membership"
+    assert_select "nav.public-nav details:nth-of-type(4) a[href='#{history_path}']", "History"
+    assert_select "nav.public-nav details:nth-of-type(5) a[href='#{new_help_request_path}']", "Get Help"
+    assert_select "nav.public-nav details:nth-of-type(4) a[href='#{about_path}']", "About"
+    assert_select "nav.public-nav details:nth-of-type(4) a" do |links|
+      assert_equal [ "Membership", "History", "About" ], links.map(&:text)
     end
+    assert_select "nav.public-nav details:nth-of-type(5) summary", "Help"
+    assert_select "nav.public-nav details:nth-of-type(5) a[href=?]", how_tos_path, text: "How-To Articles"
     assert_select "nav.public-nav a.nav-auth-login[href='#{new_session_path}']", "Log in"
     assert_select "nav.public-nav a.nav-auth-signup[href='#{new_registration_path}']", "Signup"
     assert_select "nav.club-subnav", count: 0
@@ -193,6 +195,11 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
 
   test "join page embeds the existing Google Form with an accessible fallback" do
     get join_the_list_url
+    assert_select "h1 span", "Join the email group"
+    assert_select "title", "Join the email group | Cragmont Climbing Club"
+    assert_select ".club-copy > p", count: 2
+    assert_select ".club-copy .club-lead", /Stay in the loop/
+    assert_select "h1.page-title-with-icon svg[aria-hidden=true]"
     assert_response :success
     form_url = "https://docs.google.com/forms/d/e/1FAIpQLSdGYS2L_RzoxMxIVP9vM51bdzqy9ivHLbizCE6aS_6FigywXQ/viewform"
     assert_select "iframe.club-form[src='#{form_url}?embedded=true'][title='Join the Cragmont Climbing Club email list']"

@@ -66,7 +66,9 @@ class AdminJobsTest < ApplicationSystemTestCase
       find(".admin-nav summary", text: "Finances").send_keys(:escape)
       find(".admin-nav summary", text: "Support").send_keys(:return)
       assert_link "Help", href: admin_help_requests_path
-      assert_link "How-To", href: admin_how_tos_path
+      find(".admin-submenu summary", exact_text: "How-Tos").send_keys(:enter)
+      assert_link "Public Articles", href: admin_how_tos_path(section: "public")
+      assert_link "Admin Articles", href: admin_how_tos_path
       find(".admin-nav summary", text: "Support").send_keys(:escape)
       find(".admin-nav summary", text: "Backend").click
       assert_link "Analytics"

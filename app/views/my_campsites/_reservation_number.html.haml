@@ -1,0 +1,5 @@
+.campsite-number
+  %span{"aria-hidden" => "true"} Reservation #
+  %span.visually-hidden Reservation number
+  = link_to_if site.campground.recreation_gov?, number, CampsiteCancellation::RESERVATIONS_URL,
+    target: "_blank", rel: "noopener noreferrer", aria: { label: "#{number} — My Reservations on Recreation.gov (opens in a new tab)" }

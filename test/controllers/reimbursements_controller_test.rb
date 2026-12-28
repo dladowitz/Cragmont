@@ -21,16 +21,18 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "main > .panel:nth-child(3) select#status"
   end
 
-  test "only the signed-in user's account appears and only on Reimbursements" do
+  test "Profile and Reimbursements show only the signed-in user's own account" do
     users(:alex).create_payout_destination!(wallet: "paypal", identifier: "wallet@example.com", confirmed_at: Time.current)
     users(:sam).create_payout_destination!(wallet: "venmo", identifier: "Sam-private", confirmed_at: Time.current)
     log_in_as(users(:alex))
 
-    get profile_url
+    get profile_url, params: { user_id: users(:sam).id }
     assert_response :success
-    assert_select "h2", text: "Reimbursement Account", count: 0
-    assert_select "a[href='#{edit_profile_payout_destination_path}']", count: 0
-    refute_includes response.body, "wallet@example.com"
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_select ".details-list .profile-reimbursement-account dt", "Reimbursement account"
+    assert_select ".profile-reimbursement-account .payout-destination-value", "PayPal: wallet@example.com"
+    assert_select ".profile-finance-links a[href=?]", edit_profile_payout_destination_path, text: "Edit reimbursement account", count: 1
+    refute_includes response.body, "Sam-private"
 
     get reimbursements_url, params: { user_id: users(:sam).id }
     assert_response :success
@@ -41,19 +43,45 @@ class ReimbursementsControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Sam-private"
   end
 
+  test "Profile and Reimbursements display a single leading at sign on Venmo and PayPal handles" do
+    member = users(:sam)
+    log_in_as member
+    destination = member.create_payout_destination!(wallet: "venmo", identifier: "Crag42", confirmed_at: Time.current)
+    [ "venmo", "paypal" ].each do |wallet|
+      provider = PayoutDestination::WALLETS.fetch(wallet)
+      destination.update!(wallet: wallet, identifier: "Crag42", paypal_recipient_type: ("PAYPAL_ME" if wallet == "paypal"))
+      [ "Crag42", "@Crag42", "@@Crag42" ].each do |raw|
+        # Older stored handles can include prefixes.
+        destination.update_column(:identifier, raw)
+        get profile_path
+        assert_select ".profile-reimbursement-account .payout-destination-value", "#{provider}: @Crag42"
+        get reimbursements_path
+        assert_select ".reimbursement-account .payout-destination-value", "#{provider}: @Crag42"
+        assert_equal raw, destination.reload.identifier
+      end
+      destination.update!(identifier: "climber@example.test", "#{wallet}_recipient_type": "EMAIL")
+      get profile_path
+      assert_select ".profile-reimbursement-account .payout-destination-value", "#{provider}: climber@example.test"
+    end
+  end
+
   test "only US phone recipients get national formatting in the member account panel" do
     member = users(:sam)
     log_in_as(member)
     destination = member.create_payout_destination!(wallet: "venmo", identifier: "4155550123", confirmed_at: Time.current)
     get reimbursements_path
-    assert_select ".reimbursement-account .payout-destination-value", text: "Venmo: 4155550123"
+    assert_select ".reimbursement-account .payout-destination-value", text: "Venmo: @4155550123"
     [ "venmo", "paypal" ].each do |wallet|
       destination.update!(wallet: wallet, identifier: "+14155550123", "#{wallet}_recipient_type": "PHONE")
       get reimbursements_path
       assert_select ".reimbursement-account .payout-destination-value", text: "#{PayoutDestination::WALLETS.fetch(wallet)}: (415) 555-0123"
+      get profile_path
+      assert_select ".profile-reimbursement-account .payout-destination-value", text: "#{PayoutDestination::WALLETS.fetch(wallet)}: (415) 555-0123"
       assert_equal "+14155550123", destination.reload.identifier_for_payout
     end
     destination.update!(identifier: "+442079460123")
+    get profile_path
+    assert_select ".profile-reimbursement-account .payout-destination-value", "PayPal: +442079460123"
     get reimbursements_path
     assert_select ".reimbursement-account .payout-destination-value", text: "PayPal: +442079460123"
     get edit_profile_payout_destination_path

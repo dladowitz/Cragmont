@@ -1,0 +1,48 @@
+- invalid = @invalid_site == site
+- fields = invalid ? @fields : {}
+- action_label = "Mark as reimbursed"
+- today = PacificTime.date(Time.current)
+- heading_id = dom_id(site, :receipt_title)
+- details_id = dom_id(site, :receipt_details)
+- errors_id = dom_id(site, :receipt_errors)
+.campsite-receipt{data: { controller: "campsite-receipt", campsite_receipt_open_value: invalid }}
+  = ui_button action_label, type: "button", variant: :secondary, id: dom_id(site, :receipt), autofocus: autofocus,
+    aria: { haspopup: "dialog", label: "#{action_label} — #{title}, #{dates}" }, data: { action: "campsite-receipt#open" }
+  %dialog.confirmation-modal.campsite-receipt-dialog{aria: { labelledby: heading_id, describedby: details_id },
+    data: { campsite_receipt_target: "dialog", action: "click->campsite-receipt#closeOnBackdrop cancel->campsite-receipt#guardClose" }}
+    .confirmation-modal-content
+      %div
+        %h3{id: heading_id}= "#{action_label}: #{format_cents(site.registration_fee_cents)}"
+        %div{id: details_id}
+          %strong= title
+          %p= dates
+          - if number
+            = render "my_campsites/reservation_number", site: site, number: number
+          %p.receipt-effect
+            Confirm reimbursement.
+            Use the
+            = link_to "Help", new_help_request_path, target: "_blank", rel: "noopener noreferrer", data: { turbo: false }, aria: { label: "Help (opens in a new tab)" }
+            link for corrections.
+      = form_with scope: :receipt, namespace: dom_id(site, :receipt), url: my_campsite_path(site, **query), method: :put, class: "admin-form",
+        data: { action: "submit->campsite-receipt#submit turbo:submit-end->campsite-receipt#finish" } do |form|
+        = form.hidden_field :version, value: version
+        %div.campsite-receipt-errors{id: errors_id, data: { campsite_receipt_target: "errors" }}
+          - if invalid
+            = render "my_campsites/errors", message: @error
+        .form-field
+          = required_label form, :payer_id, "Who paid you?"
+          = form.collection_select :payer_id, reimbursement_senders, :id, :full_name, { prompt: "Select an admin", selected: fields[:payer_id] }, required: true, aria: { describedby: errors_id }
+        .form-field
+          = required_label form, :payment_method, "Payment method"
+          = form.select :payment_method, CampsiteReimbursementAttempt::MANUAL_METHODS.invert, { prompt: "Select a method", selected: fields[:payment_method] }, required: true, aria: { describedby: errors_id }
+        .form-field
+          = required_label form, :paid_on, "Date of reimbursement"
+          = form.date_field :paid_on, required: true, max: today, value: fields.fetch(:paid_on, today), aria: { describedby: errors_id }
+        .form-field
+          - notes_hint = "optional, visible to admins"
+          = form.label :notes, "Notes"
+          %span{id: dom_id(site, :notes_hint), hidden: true}= notes_hint
+          = form.text_area :notes, rows: 2, value: fields[:notes], placeholder: notes_hint, aria: { describedby: dom_id(site, :notes_hint) }
+        = ui_actions(kind: :form) do
+          = ui_button "Cancel", type: "button", variant: :secondary, data: { action: "campsite-receipt#close", campsite_receipt_target: "cancel" }
+          = ui_submit form, action_label, data: { turbo_submits_with: "Saving…" }

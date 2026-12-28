@@ -3,8 +3,7 @@ class ProfilesController < ApplicationController
 
   def show
     @user = current_user
-    @coordinated_trips = @user.coordinated_trips.order(start_date: :asc, name: :asc)
-    @trip_history_rows = UserTripHistory.for_user(@user)
+    @destination = @user.payout_destination
     @recent_help_requests = @user.help_requests.recent_first.limit(5)
     @latest_waiver = @user.waivers.signed.current_first.with_attached_document.first
   end
@@ -44,6 +43,8 @@ class ProfilesController < ApplicationController
 
   def profile_params_for_update
     profile_params.tap do |permitted_params|
+      # Editing a name or password must not rewrite a stored contact number.
+      permitted_params.delete(:phone) if permitted_params[:phone] == current_user.formatted_phone
       if permitted_params[:password].blank? && permitted_params[:password_confirmation].blank?
         permitted_params.delete(:password)
         permitted_params.delete(:password_confirmation)

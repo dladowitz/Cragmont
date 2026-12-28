@@ -13,7 +13,7 @@
       = form.hidden_field :version, value: @how_to.lock_version, data: { how_to_target: "version" }
       .field
         = required_label form, :title, "Article title"
-        = form.text_area :title, rows: 1, value: @how_to.content["title"], required: true
+        = form.text_area :title, rows: 1, value: @how_to.content["title"], required: true, data: { how_to_target: "title", action: "input->how-to#updateHeading" }
       .how-to-note
         %fieldset.how-to-roles
           %legend
@@ -33,12 +33,23 @@
         %strong Screenshots help with clarity
         %p.muted Paste a screenshot into a step or choose a PNG or JPEG up to 8 MB. Remove personal information.
       = render "admin/shared/markdown_quick_reference", introduction: "You can use Markdown for rich formatting in text fields."
-      %template{data: { how_to_target: "template" }}
-        = render "step", step: {}, index: "INDEX"
-      %div{data: { how_to_target: "list" }}
-        - @how_to.content["steps"].each_with_index do |step, index|
-          = render "step", step: step, index: index
-      = ui_button "Add step", variant: :secondary, type: "button", data: { action: "how-to#add" }
+      = hidden_field_tag "how_to[versioned]", "1"
+      .guide-versions{role: "group", aria: { label: "Version to edit", describedby: "guide-version-note" }}
+        - %w[Desktop Mobile].each do |device|
+          %button.button.secondary{type: "button", aria: { pressed: (device == "Desktop").to_s, controls: "edit-#{device.downcase}" }, data: { how_to_target: "switch", action: "how-to#switchVersion" }}= device
+      = ui_warning heading: "Desktop and Mobile have separate step instructions and screenshots.", id: "guide-version-note" do
+        If a change applies to both, update each version before saving. The title, audience and publication status are shared.
+      - %w[steps mobile_steps].each do |group|
+        - mobile = group == "mobile_steps"
+        %div{id: mobile ? "edit-mobile" : "edit-desktop", hidden: mobile, data: { how_to_target: "panel" }}
+          %template{data: { how_to_target: "template" }}
+            = render "step", step: {}, index: "INDEX", group: group
+          %div{data: { how_to_target: "list" }}
+            - Array(@how_to.content[group]).each_with_index do |step, index|
+              = render "step", step: step, index: index, group: group
+          - if mobile
+            %p.muted.mobile-guide-empty Add a step to create a mobile version. Until then, everyone sees the desktop steps.
+          = ui_button "Add step", class: "how-to-add-step", variant: :secondary, type: "button", data: { action: "how-to#add" }
       = render "form_actions", form: form
     %dialog#how-to-remove-step.confirmation-modal{aria: { labelledby: "remove-step-title", describedby: "remove-step-details" }, data: { how_to_target: "removal", action: "close->how-to#finishRemoval" }}
       .confirmation-modal-content

@@ -3,10 +3,10 @@
 = render "shared/public_header"
 %main.public-main.club-main.how-tos
   = ui_panel(tag: :article, class: "club-panel how-to-article") do
-    - can_edit = current_user&.general_admin_access?
-    = render "actions", can_edit: can_edit
-    %p.eyebrow Resources · How-To Articles
-    %h1.report-page-title= how_to_inline(@content["title"])
+    = render "actions"
+    %p.eyebrow Help · How-To Articles
+    %h1.report-page-title{data: { controller: "guide-title" }}
+      %span= how_to_inline(@content["title"])
     = render "audience"
     = render "steps", public_view: true
-    = render "actions", can_edit: can_edit
+    = render "actions"

@@ -1,6 +1,9 @@
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
+  # Dotenv loads worktree overrides after Rails builds its default development hosts.
+  config.hosts |= ENV["RAILS_DEVELOPMENT_HOSTS"].to_s.split(",").map(&:strip).compact_blank
+
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Make code changes take effect immediately without server restart.

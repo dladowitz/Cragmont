@@ -1,11 +1,13 @@
 - content_for :body_class, "session-new-page"
 = render "shared/public_header"
 .public-mobile-hero.public-mobile-hero-session
-  %h1.public-mobile-hero-title Log in to Cragmont
+  %h1.public-mobile-hero-title.page-title-with-icon
+    = render "sessions/title"
   %span.public-mobile-hero-caption Super Crack, Indian Creek
 %main.public-main
   = ui_panel(class: "auth-panel") do
-    %h1 Log in to Cragmont
+    %h1.page-title-with-icon
+      = render "sessions/title"
     = form_with url: session_path, class: "admin-form" do |form|
       = form.hidden_field :return_to, value: params[:return_to]
       .field
@@ -16,6 +18,5 @@
         = form.password_field :password, required: true, autocomplete: "current-password"
       = ui_actions(kind: :form) do
         = form.submit "Log in", class: "auth-primary-action"
-        = ui_link "Create account", new_registration_path, variant: :secondary
         = ui_link "Forgot password?", new_password_reset_path, variant: :secondary
 %p.background-image-caption Super Crack, Indian Creek

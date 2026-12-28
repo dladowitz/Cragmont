@@ -1,10 +1,20 @@
 module ReimbursementsHelper
   def member_reimbursement_account(destination)
-    identifier = destination.identifier
+    identifier = destination.display_identifier
     if destination.recipient_type == "PHONE" && PayoutDestination::US_PHONE.match?(identifier)
       identifier = number_to_phone(identifier.delete("^0-9").last(10), area_code: true)
     end
     safe_join([ tag.strong("#{PayoutDestination::WALLETS.fetch(destination.wallet)}:"), identifier ], " ")
+  end
+
+  def reimbursement_recorder(subject, attempt: subject.reimbursement_attempt)
+    if attempt
+      name = attempt.initiator_name.presence || attempt.initiated_by&.full_name
+      return [ "PayPal (automatic)", ("initiated by #{name}" if name) ].compact.join(" · ") if attempt.automated?
+    elsif subject.is_a?(Campsite)
+      name = subject.registration_reimbursement_recorded_by&.full_name
+    end
+    name.presence || "Unknown"
   end
 
   def reimbursement_senders

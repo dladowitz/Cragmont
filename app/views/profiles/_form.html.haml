@@ -1,4 +1,4 @@
-= form_with model: user, url: profile_path, class: "admin-form" do |form|
+= form_with model: user, url: profile_path, class: "admin-form", data: { profile_editor_target: "form", action: "input->profile-editor#update change->profile-editor#update" } do |form|
   = render "admin/shared/errors", record: user
   .form-grid
     .field
@@ -12,7 +12,7 @@
       = form.email_field :email
     .field
       = form.label :phone
-      = form.telephone_field :phone
+      = render "shared/profile_phone", form: form
     .field
       = form.label :password
       .password-visibility-field{"aria-label" => "Show password", "data-controller" => "password-visibility"}

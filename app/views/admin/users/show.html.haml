@@ -76,7 +76,7 @@
       %div
         %h2 Reimbursement Account
         - if (destination = @user.payout_destination)
-          %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.identifier}"
+          %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.display_identifier}"
         - else
           %p.muted No reimbursement account set up.
       = ui_link "Manage reimbursement account", edit_admin_user_payout_destination_path(@user), variant: :secondary

@@ -27,7 +27,7 @@
   %p.payout-destination-value
     %strong Reimbursement account:
     - if destination&.confirmed_at
-      = "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.identifier}"
+      = "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.display_identifier}"
     - else
       No account set up.
 .campsite-reimbursement-line

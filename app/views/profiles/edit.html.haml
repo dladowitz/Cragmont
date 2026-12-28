@@ -1,28 +1,28 @@
 - content_for :body_class, "profile-edit-page"
 = render "shared/public_header"
 %main.public-main
-  = ui_panel do
+  = ui_panel(class: "profile-editor", data: { controller: "profile-editor", profile_editor_invalid_value: @user.errors.any? }) do
     .panel-header
-      %div
-        %h1 Edit profile
+      %h1.page-title-with-icon
+        = render "shared/profile_icon"
+        %span Edit profile
+      - account_label = @user.payout_destination ? "Edit reimbursement account" : "Add reimbursement account"
+      = ui_link account_label, edit_profile_payout_destination_path, variant: :secondary, rel: "noopener", data: { profile_editor_target: "account" }
     = render "form", user: @user
-  = ui_panel do
-    .panel-header
-      %div
-        %h2 Account
-        %p.muted Delete your account if you want to be off belay
+    .profile-delete
+      %p.muted Delete your account if you want to be off belay.
       %div{"data-controller" => "modal"}
-        = ui_button("Delete account", variant: :danger_secondary, "data-action" => "modal#open", type: "button")
-        %dialog.confirmation-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
+        = ui_button("Delete account", variant: :danger_secondary, "data-action" => "modal#open", type: "button", aria: { haspopup: "dialog" })
+        %dialog.confirmation-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog", aria: { labelledby: "delete-account-title" }}
           .confirmation-modal-content
             %div
-              %h2 Are you sure you want to delete your account?
+              %h2#delete-account-title Are you sure you want to delete your account?
               %p Your trip history and reservations will stay on file. Cancel upcoming trips separately. Sign up again with the same email to recover your account. Admin access and partner requests will be removed. Signed waivers and signer details are kept indefinitely.
             = form_with url: profile_path, method: :delete, data: { controller: "confirmation-text", confirmation_text_phrase_value: "Delete Me" } do
               .field
                 = required_label_tag :confirmation_text, "Type Delete Me to Confirm"
                 = text_field_tag :confirmation_text, "", required: true, data: { confirmation_text_target: "input", action: "input->confirmation-text#update" }, autocomplete: "off"
               = ui_actions(kind: :form, class: "delete-account-actions") do
-                = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
+                = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button", autofocus: true)
                 = ui_submit_tag "Delete account", variant: :danger, disabled: true, data: { confirmation_text_target: "submit" }
 %p.background-image-caption Castle Valley, UT. Castleton Tower.

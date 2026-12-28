@@ -1,6 +1,14 @@
-- @content["steps"].each_with_index do |step, i|
-  %section.how-to-step
-    = content_tag (public_view ? :h2 : :h3), "Step #{i + 1}"
-    .how-to-copy.content-page-markdown= how_to_prose(step["text"], step_level: public_view ? 2 : 3)
-    - if step["image_id"]
-      = render "how_tos/screenshot", public_view: public_view, step: step, number: i + 1
+- paired = @how_to.mobile_version?
+- if paired
+  .guide-versions{role: "group", aria: { label: "Article version" }, data: { controller: "guide-version" }}
+    - %w[Desktop Mobile].each do |device|
+      %button.button.secondary{type: "button", aria: { pressed: (device == "Desktop").to_s, controls: "guide-#{device.downcase}" }, data: { action: "guide-version#choose" }}= device
+- (paired ? %w[desktop mobile] : %w[desktop]).each do |device|
+  - mobile_guide = device == "mobile"
+  %div{id: "guide-#{device}", hidden: mobile_guide}
+    - @content.fetch(mobile_guide ? "mobile_steps" : "steps").each_with_index do |step, i|
+      %section.how-to-step{class: ("how-to-mobile-step" if mobile_guide)}
+        = content_tag (public_view ? :h2 : :h3), "Step #{i + 1}"
+        .how-to-copy.content-page-markdown= how_to_prose(step["text"], step_level: public_view ? 2 : 3)
+        - if step["image_id"]
+          = render "how_tos/screenshot", public_view: public_view, step: step, number: i + 1

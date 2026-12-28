@@ -8,6 +8,17 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
     @image = image_admin_how_to_path(@how_to, @how_to.images.first)
   end
 
+  test "combined originals stay out of search and redirect to the shared draft" do
+    log_in_as users(:alex)
+    original = @how_to.duplicate_as_draft!
+    original.update!(content: original.content.merge("combined_into" => @how_to.id))
+    assert_not_includes HowTo.search("Old"), original
+    get edit_admin_how_to_path(original)
+    assert_redirected_to edit_admin_how_to_path(@how_to)
+    get preview_admin_how_to_path(original)
+    assert_redirected_to preview_admin_how_to_path(@how_to)
+  end
+
   test "How-To uses one hyphenated path for the index, articles and screenshots" do
     assert_equal "/admin/how-to", admin_how_tos_path
     assert_equal "/admin/how-to/#{@how_to.id}/preview", preview_admin_how_to_path(@how_to)
@@ -21,7 +32,7 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
     assert_select "article a[href=?]", edit_admin_how_to_path(@how_to), text: "Edit"
     assert_select "article a", text: "Preview draft", count: 0
     assert_select ".panel-header p.muted", text: "How-To articles on using the Admin functions on this website"
-    assert_select "a[aria-current=page]", text: "How-To"
+    assert_select "a[aria-current=page]", text: "Admin Articles"
   end
 
   test "new and existing articles explain role selections and screenshot privacy" do
@@ -38,7 +49,7 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
 
   test "admin-only attachments stay private and keep their original image path" do
     image = @how_to.images.first
-    png = image.png
+    png = image.image_bytes
     StoreHowToImageJob.perform_now(image.id)
     get @image
     assert_redirected_to new_session_path
@@ -85,7 +96,7 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
         get admin_how_to_path(@how_to)
         assert_select "h2", text: title
         assert_select "img[src=?]", @image
-        assert_select "button", text: "Set to draft"
+        assert_select "button", text: "Set to draft", count: 0
         get admin_how_tos_path(q: "FEES")
         assert_select "article h3 a[href=?]", admin_how_to_path(@how_to), text: title
         assert_select "article .status", text: "Published"
@@ -236,7 +247,7 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
     2.times do |index|
       @how_to.publish!(version: @how_to.lock_version) if index == 1
       before = @how_to.reload.attributes.deep_dup
-      originals = @how_to.images.order(:id).pluck(:id, :png)
+      originals = @how_to.images.order(:id).map { |image| [ image.id, image.image_bytes ] }
       assert_difference({ "HowTo.count" => 1, "HowToImage.count" => 2 }) do
         post duplicate_admin_how_to_path(@how_to)
       end
@@ -249,11 +260,11 @@ class Admin::HowTosControllerTest < ActionDispatch::IntegrationTest
       ids = copy.content["steps"].pluck("image_id")
       assert_nil ids.second
       assert_empty ids.compact & originals.map(&:first)
-      assert_equal originals.map(&:last), ids.compact.map { |id| copy.images.find(id).png }
+      assert_equal originals.map(&:last), ids.compact.map { |id| copy.images.find(id).image_bytes }
       copy.save_content!(title: "Changed", permissions: [], steps: [ { text: "Different" } ], version: copy.lock_version)
       assert_empty copy.images.reload
       assert_equal before, @how_to.reload.attributes
-      assert_equal originals, @how_to.images.order(:id).pluck(:id, :png)
+      assert_equal originals, @how_to.images.order(:id).map { |image| [ image.id, image.image_bytes ] }
     end
   end
 

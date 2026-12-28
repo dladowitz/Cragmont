@@ -7,7 +7,7 @@ class HowToTransfer
   STEP_COUNTS = [ 5, 4 ].freeze
 
   def self.snapshot(article)
-    raise Conflict if article.public_guide? || !article.published? || !article.valid?
+    raise Conflict if article.mobile_version? || article.public_guide? || !article.published? || !article.valid?
 
     steps = article.content.fetch("steps")
     raise Conflict unless steps.map { |s| s.fetch("image_id") }.uniq.size == steps.size && article.images.count == steps.size

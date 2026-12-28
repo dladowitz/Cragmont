@@ -46,6 +46,8 @@
       %dd
         - if submission.campsite&.cancellation_requested?
           = "#{submission.status.humanize} · #{submission.campsite.campsite_cancellation.status_label}"
+        - elsif submission.paid? && @payment_subject.reimbursement_attempt&.member_reported?
+          Paid · Member-reported
         - elsif @payment_subject.reimbursement_attempt&.active?
           Payment in progress
         - elsif submission.pending? && !submission.ready_for_payment?
@@ -62,6 +64,10 @@
         - trip_link = link_to("Trip", admin_trip_path(site.trip, anchor: "admin-campsite-#{site.id}")) if site && !site.trip.deleted? && policy(site.trip).show?
         %dt= safe_join(["Added to", trip_link || "Trip", "by"], " ")
         %dd= submission.campsite_id? ? submission.campsite_created_by&.full_name || "Not recorded" : "Not yet added"
+      - if submission.paid?
+        .campsite-recorder
+          %dt Recorded by
+          %dd= reimbursement_recorder(@payment_subject)
     - if submission.denied?
       %div
         %dt Denial reason

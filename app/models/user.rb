@@ -18,6 +18,7 @@ class User < ApplicationRecord
 
   has_one :payout_destination, dependent: :destroy
   has_many :reimbursement_requests, dependent: :destroy
+  has_many :campsite_acknowledgments
 
   has_many :coordinated_trips,
     class_name: "Trip",
@@ -106,6 +107,12 @@ class User < ApplicationRecord
 
   def full_name
     "#{first_name} #{last_name}"
+  end
+
+  # Display only. Short numbers, extensions and international contacts stay as entered.
+  def formatted_phone
+    parts = phone.to_s.strip.match(/\A(?:\+?1[[:space:].-]*)?\(?([2-9]\d{2})\)?[[:space:].-]*(\d{3})[[:space:].-]*(\d{4})\z/)
+    parts ? "(#{parts[1]}) #{parts[2]}-#{parts[3]}" : phone
   end
 
   def public_name

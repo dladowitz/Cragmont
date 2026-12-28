@@ -275,7 +275,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
       end
     end
     find(".public-nav-checkbox", visible: :all).send_keys(:space)
-    summary = find(".public-nav-group summary", text: "Trips")
+    summary = find(".public-nav-group summary", exact_text: "Trips")
     assert_equal "rgba(32, 51, 48, 1)", summary.native.css_value("color")
     summary.send_keys(:enter)
     link = find(".public-nav-dropdown a", text: "Past Trips", exact_text: true)
@@ -296,10 +296,16 @@ class EditorialVisualTest < ApplicationSystemTestCase
 
     [ 1440, 1280, 1176, 1024, 981, 980, 840, 768, 717, 390, 344 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
-      brand = find(".admin-brand .site-name").native.rect
+      brand = find(".admin-brand").native.rect
+      logo = find(".admin-brand .site-name").native.rect
       assert_logo_lines_separated
-      admin = find(".admin-mode-label").native.rect
-      assert_in_delta brand.y + brand.height / 2.0, admin.y + admin.height / 2.0, 1, "Brand alignment at #{width}px"
+      admin = find(".admin-mode-label", exact_text: "Admin dashboard").native.rect
+      if width <= 480
+        assert_operator logo.y + logo.height, :<, admin.y
+        assert_in_delta logo.x, admin.x, 1
+      else
+        assert_in_delta logo.y + logo.height / 2.0, admin.y + admin.height / 2.0, 1, "Brand alignment at #{width}px"
+      end
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
       if width > 980
         nav = all(".admin-nav a, .admin-nav button, .admin-nav summary")
@@ -350,7 +356,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "Admin and Public View are clear navigation links across screen sizes" do
+  test "Admin and Home are clear navigation links across screen sizes" do
     assign_role(users(:sam), :trip_admin)
     visit new_session_path
     fill_in "Email", with: users(:sam).email
@@ -364,7 +370,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: width <= 760)
         admin_page = path == admin_trip_reports_path
         find(".admin-nav-toggle").click if admin_page && width <= 980 && !has_selector?(".admin-nav", wait: 0)
-        admin = find_link(admin_page ? "Public View" : "Admin", exact: true)
+        admin = find_link(admin_page ? "Home" : "Admin", exact: true)
         assert_equal(admin_page ? root_path : admin_root_path, URI.parse(admin[:href]).path)
         assert_equal "rgba(0, 0, 0, 0)", admin.native.css_value("background-color")
         assert_operator admin.native.rect.height, :>=, 44
@@ -372,7 +378,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
       end
     end
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
-    find_link("Public View", exact: true).send_keys(:return)
+    find_link("Home", exact: true).send_keys(:return)
     assert_current_path root_path
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
@@ -395,13 +401,12 @@ class EditorialVisualTest < ApplicationSystemTestCase
         end
         next unless path == new_session_path
 
-        actions = all(".auth-panel .form-actions > *")
+        assert_no_link "Create account"
+        assert_link "Forgot password?", href: new_password_reset_path
+        assert_selector "h1.page-title-with-icon svg[aria-hidden=true]", count: 1
+        actions = all(".auth-panel .form-actions > *", count: 2)
         assert_equal actions[0].native.rect.y, actions[1].native.rect.y
-        if width > 600
-          assert_equal actions[0].native.rect.y, actions[2].native.rect.y
-        else
-          assert_operator actions[2].native.rect.y, :>, actions[0].native.rect.y
-        end
+        actions.each { |action| assert action.evaluate_script("this.scrollWidth <= this.clientWidth") }
         actions.each { |action| assert_operator action.native.rect.height, :>=, 44 }
         if width > 900
           assert_operator find(".auth-panel").native.rect.height, :<, 400
@@ -562,12 +567,12 @@ class EditorialVisualTest < ApplicationSystemTestCase
 
   test "navigation dismisses on outside clicks and Escape without breaking links" do
     visit trip_reports_path
-    find(".public-nav-group summary", text: "Trips").click
+    find(".public-nav-group summary", exact_text: "Trips").click
     assert_selector ".public-nav-group[open]"
     find("h1").click
     assert_no_selector ".public-nav-group[open]"
 
-    find(".public-nav-group summary", text: "Trips").click
+    find(".public-nav-group summary", exact_text: "Trips").click
     find(".public-nav-dropdown a", text: "Past Trips", exact_text: true).send_keys(:escape)
     assert_no_selector ".public-nav-group[open]"
     assert_equal "Trips", page.evaluate_script("document.activeElement.textContent")
@@ -609,7 +614,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
 
     browser.manage.window.resize_to(390, 844)
     find(".public-nav-toggle").click
-    find(".public-nav-group summary", text: "Trips").click
+    find(".public-nav-group summary", exact_text: "Trips").click
     assert_equal accent, page.evaluate_script("getComputedStyle(document.querySelector('.public-nav-group[open] > summary')).backgroundColor")
   ensure
     browser&.manage&.window&.resize_to(1400, 1000)
@@ -667,9 +672,11 @@ class EditorialVisualTest < ApplicationSystemTestCase
     assert_not_includes colors, "rgba(0, 0, 0, 0)"
 
     page.driver.browser.manage.window.resize_to(390, 844)
-    actions = all(".auth-panel .form-actions > *")
+    actions = all(".auth-panel .form-actions > *", count: 2)
     assert_equal actions[0].native.rect.y, actions[1].native.rect.y
-    assert_operator actions[2].native.rect.y, :>, actions[0].native.rect.y
+    find(".public-nav-toggle").click
+    assert_link "Signup", href: new_registration_path
+    find(".public-nav-toggle").click
 
     page.driver.browser.manage.window.resize_to(1400, 1000)
     page.execute_script("arguments[0].value = arguments[1]", find_field("Email"), "alex@example.com")
@@ -687,7 +694,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
     [ 760, 360 ].each do |width|
       page.driver.browser.manage.window.resize_to(width, 844)
       assert_operator find(".flash-messages").native.rect.y, :>=, find(".public-header").native.rect.height
-      assert_menu_link_unobstructed find(".public-nav-group summary", text: "Trips")
+      assert_menu_link_unobstructed find(".public-nav-group summary", exact_text: "Trips")
     end
     find(".account-nav summary").click
     assert_selector ".account-nav[open] a[href='#{profile_path}']", text: "Profile"
@@ -695,7 +702,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
 
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit admin_root_path
-    assert_selector ".admin-mode-label", text: "Admin"
+    assert_selector ".admin-mode-label", exact_text: "Admin dashboard"
     logout = find_button("Log out")
     assert_equal "rgba(0, 0, 0, 0)", logout.native.css_value("border-bottom-color")
 

@@ -646,8 +646,9 @@ body.home-page .nav-button {
 }
 
 .home-hero .button {
-  min-height: 50px;
-  padding-inline: 20px;
+  min-height: 62.5px;
+  padding: 12.5px 25px;
+  font-size: 1.25rem;
   border-color: #fff;
   background: #fff;
   color: var(--accent-dark);
@@ -2837,7 +2838,7 @@ body.password-reset-edit-page .auth-panel {
 
 body.password-reset-edit-page .public-main {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
 }
 
 body.password-reset-edit-page .auth-panel {
@@ -6896,7 +6897,7 @@ textarea {
   }
 
   .home-hero .button {
-    min-height: 46px;
+    min-height: 57.5px;
   }
 
   body:not(.admin-body) input:not([type="submit"]),

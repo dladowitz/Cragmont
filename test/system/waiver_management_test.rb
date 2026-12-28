@@ -110,9 +110,12 @@ class WaiverManagementTest < ApplicationSystemTestCase
     end
     visit profile_path
     assert_no_link "Sign waiver"
-    assert_selector ".details-list dt", text: /waiver/i, count: 1
-    check_widths("profile-latest")
+    assert_selector ".details-list dt", exact_text: "Latest signed waiver", count: 1
+    check_widths("profile-latest") do
+      assert_equal "400", find("button[aria-controls='profile-latest-waiver']").native.css_value("font-weight")
+    end
     button = find("button[aria-controls='profile-latest-waiver']")
+    assert_equal PacificTime.date(copies.last.waiver_signed_at).strftime("%b %-d, %Y"), button.text
     button.send_keys(:enter)
     within "dialog[open]" do
       assert_selector "h2", text: "Signed waiver"

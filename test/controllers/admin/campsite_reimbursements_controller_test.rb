@@ -253,7 +253,7 @@ class Admin::CampsiteReimbursementsControllerTest < ActionDispatch::IntegrationT
     path = record_registration_reimbursement_admin_trip_campsite_path(site.trip, site)
     payer = assign_role(users(:sam), :trip_admin)
     fields = { manual_version: site.manual_reimbursement_version, campsite: { registration_reimbursed_by_id: payer.id,
-      registration_reimbursed_at: Date.current.iso8601, registration_reimbursement_method: "check" } }
+      registration_reimbursed_at: Date.current.iso8601, registration_reimbursement_method: "other" } }
     assert_no_difference "CampsiteReimbursementAttempt.count" do
       payer.roles.clear
       patch path, params: fields

@@ -4,7 +4,7 @@
   = ui_panel(class: "payout-destination-panel") do
     .panel-header
       %h1.page-title-with-icon
-        %svg{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
+        %svg.account-banknote{viewBox: "5 9 22 14", width: 22, height: 14, "aria-hidden" => "true", focusable: "false"}
           = render "admin/shared/banknote", x: 6, y: 10
         %span Reimbursement Account
     = form_with model: @destination, url: profile_payout_destination_path, method: :patch, class: "admin-form",

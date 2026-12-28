@@ -27,7 +27,7 @@ class Admin::CampsiteReviewsControllerTest < ActionDispatch::IntegrationTest
       get admin_campsite_reviews_path
       assert_response :success
       assert_select ".admin-nav a[href=?][aria-current=page]", admin_campsite_reviews_path, "Campsite Review"
-      groups = css_select(".admin-nav details").to_h { |group| [ group.at_css("summary").text, group ] }
+      groups = css_select(".admin-nav > details").to_h { |group| [ group.at_css("summary").text, group ] }
       assert groups.fetch("Trips").at_css("a[href='#{admin_campsite_reviews_path}']")
       if role == :platform_admin
         assert_equal %w[Trips Club Finances Support Backend], groups.keys
@@ -125,7 +125,7 @@ class Admin::CampsiteReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_work("needs_review", 1)
     assert_finance(1)
     patch record_manual_reimbursement_admin_reimbursement_request_path(@reservation), params: { manual_version: manual_version,
-      manual_reimbursement: { registration_reimbursed_by_id: @staff.id, registration_reimbursement_method: "check", registration_reimbursed_at: Date.current.iso8601 } }
+      manual_reimbursement: { registration_reimbursed_by_id: @staff.id, registration_reimbursement_method: "other", registration_reimbursed_at: Date.current.iso8601 } }
     assert_nil @reservation.reload.campsite_reimbursement
     assert @reservation.pending?
   end
@@ -348,7 +348,7 @@ class Admin::CampsiteReviewsControllerTest < ActionDispatch::IntegrationTest
   def pay(record)
     patch record_manual_reimbursement_admin_reimbursement_request_path(record), params: {
       manual_version: record.manual_reimbursement_version, manual_reimbursement: { registration_reimbursed_by_id: @staff.id,
-        registration_reimbursement_method: "check", registration_reimbursed_at: Date.current.iso8601 }
+        registration_reimbursement_method: "other", registration_reimbursed_at: Date.current.iso8601 }
     }
     assert record.reload.paid?
   end

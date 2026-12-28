@@ -1,0 +1,15 @@
+- if !record.confirmed_at?
+  %p
+    Cancel on
+    = link_to "Recreation.gov", CampsiteCancellation::RESERVATIONS_URL, target: "_blank", rel: "noopener noreferrer"
+    - if record.cancel_by_date >= PacificTime.date(Time.current)
+      = "by #{record.cancel_by_date.to_fs(:long)} (48 hours before arrival), then confirm here."
+    - else
+      as soon as possible, then confirm here.
+  %p= record.reimbursed? ? "Confirm even if you’re waiting for a refund. Return the exact refund when it arrives, or report that none is due." : "Cragmont hasn’t reimbursed you. No repayment is due."
+- elsif record.stripe_session_id?
+  %p Card checkout started. Check your payment status before continuing.
+- else
+  %p Cancellation confirmed. When Recreation.gov refunds you, return the exact amount to Cragmont by card. If no refund is due, report that here.
+- if record.reimbursed?
+  %p.muted= "Cragmont reimbursed #{format_cents(record.reimbursed_cents)}. Estimated refund #{format_cents(record.estimated_cents)} after a typical $10 fee."

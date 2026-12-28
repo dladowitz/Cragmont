@@ -45,9 +45,9 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     within "dialog[open]" do
       select "Casey Climber (Trip Admin)", from: "Reimbursed by"
       assert_selector ".reimbursement-sender-label", text: "Casey Climber (Trip Admin)"
-      select "Check", from: "Reimbursement method"
+      select "Other", from: "Reimbursement method"
       fill_in "Confirmation number", with: "ABC-123"
-      fill_in "Notes", with: "Club check"
+      fill_in "Notes", with: "Club transfer"
       fill_in "Date of reimbursement", with: 2.days.from_now.to_date
       find_field("Date of reimbursement").send_keys(:escape, :tab)
       click_button "Record Reimbursement"
@@ -55,8 +55,8 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     assert_selector "dialog[open] [role=alert]", text: "Enter a date on or before today."
     within "dialog[open]" do
       assert_select "Reimbursed by", selected: "Casey Climber (Trip Admin)"
-      assert_select "Reimbursement method", selected: "Check"
-      assert_field "Notes", with: "Club check"
+      assert_select "Reimbursement method", selected: "Other"
+      assert_field "Notes", with: "Club transfer"
       assert_field "Confirmation number", with: "ABC-123"
       fill_in "Date of reimbursement", with: Date.yesterday
       find_field("Date of reimbursement").send_keys(:escape, :tab)
@@ -66,7 +66,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     assert_current_path path
     assert request.reload.paid?
     attempt = site.reload.reimbursement_attempt
-    assert_equal [ @member, payer, @admin, "check", 8425 ], [ attempt.recipient, attempt.manual_sender, attempt.initiated_by, attempt.method, attempt.amount_cents ]
+    assert_equal [ @member, payer, @admin, "other", 8425 ], [ attempt.recipient, attempt.manual_sender, attempt.initiated_by, attempt.method, attempt.amount_cents ]
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
@@ -112,7 +112,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     click_button "Record manual reimbursement"
     within "dialog[open]" do
       select @admin_label, from: "Reimbursed by"
-      select "Check", from: "Reimbursement method"
+      select "Other", from: "Reimbursement method"
       fill_in "Date of reimbursement", with: 2.days.from_now.to_date
       find_field("Date of reimbursement").send_keys(:escape, :tab)
       fill_in "Confirmation number", with: "CHECK-103"
@@ -123,7 +123,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     assert request.reload.pending?
     within "dialog[open]" do
       assert_select "Reimbursed by", selected: @admin_label
-      assert_select "Reimbursement method", selected: "Check"
+      assert_select "Reimbursement method", selected: "Other"
       assert_field "Confirmation number", with: "CHECK-103"
       assert_field "Notes", with: "From the club account"
       fill_in "Date of reimbursement", with: Date.new(2026, 7, 4)
@@ -139,7 +139,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     within "dialog[open]" do
       assert_text "CHECK-103"
       assert_text "From the club account"
-      assert_text "Check - Manually Sent"
+      assert_text "Other - Manually Sent"
       click_button "Close"
     end
     assert_no_button "Record manual reimbursement", disabled: :all
@@ -270,7 +270,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     within "dialog[open]" do
       assert_text "$75.10"
       select @admin_label, from: "Reimbursed by"
-      select "Check", from: "Reimbursement method"
+      select "Other", from: "Reimbursement method"
       click_button "Record Reimbursement"
     end
     assert_text "Manual reimbursement recorded. No money was sent."
@@ -283,7 +283,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
       assert_text "$35.40"
       expense.update!(fees_paid: "22")
       select @admin_label, from: "Reimbursed by"
-      select "Check", from: "Reimbursement method"
+      select "Other", from: "Reimbursement method"
       click_button "Record Reimbursement"
     end
     assert_text "The request or its payment history changed."
@@ -294,7 +294,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     expense.withdrawn!
     within "dialog[open]" do
       select @admin_label, from: "Reimbursed by"
-      select "Check", from: "Reimbursement method"
+      select "Other", from: "Reimbursement method"
       click_button "Record Reimbursement"
     end
     assert_text "Withdrawn"

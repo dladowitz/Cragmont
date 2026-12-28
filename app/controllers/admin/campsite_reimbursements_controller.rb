@@ -14,12 +14,12 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
     campsites = filter_campsites(campsites)
 
     ordered_campsites = campsites
-      .includes(
+      .preload(
         :campground,
         :campsite_cancellation,
         :reimbursement_request,
         { registered_by: :payout_destination },
-        { campsite_reimbursement: :attempts },
+        { campsite_reimbursement: { attempts: :initiated_by } },
         :registration_reimbursed_by,
         :registration_reimbursement_recorded_by,
         trip: :campsite_coordinator
@@ -126,7 +126,7 @@ class Admin::CampsiteReimbursementsController < Admin::BaseController
           campsite.registration_reimbursed? ? "Yes" : "No",
           campsite.reimbursement_date&.iso8601,
           campsite.reimbursement_attempt&.status_label,
-          campsite.registration_reimbursement_method_label,
+          (campsite.registration_reimbursement_method_label unless campsite.reimbursement_attempt&.retracted?),
           campsite.reimbursement_attempt&.provider_fee_cents&.then { |fee| format("%.2f", fee / 100.0) }
         ]
       end

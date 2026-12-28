@@ -1,0 +1,57 @@
+- dialog_id = dom_id(site, :reimbursement_details)
+.campsite-details{data: { controller: "modal" }}
+  %button.info-link-button.campsite-details-trigger{type: "button", aria: { controls: dialog_id, haspopup: "dialog", label: "Show details — #{title}, #{dates}" }, data: { action: "modal#open" }} Show details
+  %dialog.confirmation-modal.campsite-details-dialog{id: dialog_id, aria: { labelledby: "#{dialog_id}_title" },
+    data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+    .confirmation-modal-content
+      %h3{id: "#{dialog_id}_title"}= cancellation ? "Cancellation details" : "Reimbursement details"
+      %div
+        %strong= title
+        %p= dates
+        - if number
+          = render "my_campsites/reservation_number", site: site, number: number
+      %dl
+        %dt Reservation fee
+        %dd= fee
+        - if cancellation
+          - claim = cancellation.fee_request
+          - if paid_fee
+            %dt= "Cancellation fee paid to #{paid_fee[:recipient]}"
+            %dd= paid_fee[:amount]
+          - elsif claim&.pending? && claim.user_id == current_user.id && !claim.reimbursement_attempt&.succeeded?
+            %dt Cancellation fee: Pending
+            %dd.campsite-fee-guidance
+              %p= "You’ve already requested #{format_cents(claim.registration_fee_cents)}. Payment to you is pending."
+              = link_to "View reimbursement request", reimbursement_path(claim), data: { turbo_frame: "_top" }
+              - unless claim.reimbursement_attempt&.active? || current_user.payout_destination
+                %p Cragmont needs your reimbursement account to pay you.
+                = link_to "Set up a reimbursement account", edit_profile_payout_destination_path, data: { turbo_frame: "_top" }
+          - elsif (request_link = cancellation_fee_request_link(cancellation))
+            %dt Cancellation fee
+            %dd.campsite-fee-guidance
+              %p If Recreation.gov kept a fee, enter the expense date and amount on the form, then select Submit request.
+              = request_link
+          - if cancellation.paid_at? && !cancellation.payout_reversed?
+            %dt Repaid to Cragmont
+            %dd= "#{format_cents(cancellation.returned_cents)} · #{PacificTime.date(cancellation.paid_at).strftime("%b %-d, %Y")}"
+          - else
+            %dt Cancellation status
+            %dd= cancellation.status_label
+          - { "Denial reason" => site.reimbursement_request, "Cancellation fee request denied" => claim }.each do |label, request|
+            - if request&.denied? && request.user_id == current_user.id
+              %dt= label
+              %dd.denial-reason= request.denial_reason.presence || "No reason was recorded for this request."
+        - if recorder
+          %dt Paid
+          %dd= paid_on
+          - if site.reimbursement_attempt || site.registration_reimbursement_method.present?
+            %dt Payment method
+            %dd= site.registration_reimbursement_method_label
+          %dt Recorded by
+          %dd= recorder
+          %dt Paid by
+          %dd= campsite_reimbursement_payer(site)
+        - if personal_report&.manual_notes.present?
+          %dt Notes
+          %dd= personal_report.manual_notes
+      = ui_button "Close", type: "button", data: { action: "modal#close" }

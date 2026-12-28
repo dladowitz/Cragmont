@@ -2,13 +2,23 @@
   = render "admin/shared/campsite_reimbursement_summary", campsite: @campsite, attempt: @attempts.first, can_reimburse: true
   - @attempts.each_with_index do |attempt, index|
     - previous_attempt = index.positive?
-    - destination = attempt.destination_identifier.presence
+    - destination = PayoutDestination.display_identifier(attempt.destination_identifier, attempt.recipient_type).presence
     %section.campsite-reimbursement-attempt
       %h3= previous_attempt ? "Previous attempt · #{attempt.status_label} · #{format_cents(attempt.amount_cents)}" : "Payout details"
       %dl.details-list.transaction-details-list
         %div
-          %dt Created
+          %dt= attempt.member_reported? ? "Reported at" : "Created"
           %dd= PacificTime.timestamp(attempt.created_at)
+        - if attempt.retracted? || attempt.status == "superseded"
+          %div
+            %dt= attempt.retracted? ? "Withdrawn by" : "Corrected by"
+            %dd= reimbursement_recorder(@campsite, attempt: attempt)
+          %div
+            %dt= attempt.retracted? ? "Withdrawn at" : "Corrected at"
+            %dd= PacificTime.timestamp(attempt.updated_at)
+          %div
+            %dt Original reported date
+            %dd= attempt.completed_on.to_fs(:long)
         %div
           %dt Recipient
           %dd= attempt.recipient_name.presence || "—"
@@ -29,8 +39,8 @@
             %dd= reimbursement_payment_method_label(@campsite, attempt: attempt)
           %div
             %dt Recorded by
-            %dd= attempt.initiator_name.presence || "—"
-          - if attempt.completed_at
+            %dd= reimbursement_recorder(@campsite, attempt: attempt)
+          - if attempt.completed_at && !attempt.member_reported?
             %div
               %dt Paid at
               %dd= attempt.automated? ? PacificTime.timestamp(attempt.completed_at) : attempt.completed_on.to_fs(:long)
@@ -46,7 +56,7 @@
         - else
           - if previous_attempt
             %div
-              %dt Paid by
+              %dt= attempt.member_reported? ? "Reported payer" : "Paid by"
               %dd= attempt.manual_sender_name.presence || "—"
             - if attempt.manual_notes
               %div

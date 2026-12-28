@@ -1,0 +1,15 @@
+- content_for :title, "Campsite reservations"
+- content_for :body_class, "profile-show-page"
+= render "shared/public_header"
+%main.public-main
+  = ui_panel(id: "campsite-payments") do
+    %h1.page-title-with-icon
+      = render "admin/trips/type_icon", trip_type: "camping"
+      %span Campsite reservations
+    %p.muted These are campsites you reserved and paid for on behalf of Cragmont. You should be reimbursed for them.
+    %p.campsite-help
+      Having trouble with a campsite or reimbursement?
+      = succeed "." do
+        = link_to "Contact Help", new_help_request_path
+    = render "history", history: @history, focus_filter: turbo_frame_request?
+%p.background-image-caption Castle Valley, UT. Castleton Tower.

@@ -75,26 +75,70 @@ class CampsiteReimbursementPayment
       end
       raise Unavailable, "Enter a positive reimbursement amount first." unless @subject.registration_fee_cents.positive?
 
-      sender = User.with_admin_role.find_by(id: sender_id)
-      raise Unavailable, "Select a current admin who sent the reimbursement." unless sender
-      unless CampsiteReimbursementAttempt::MANUAL_METHODS.key?(method)
-        raise Unavailable, "Select who sent the reimbursement and how it was paid."
+      record_completed!(source: "manual", sender_id:, method:, date:, notes:, reference:)
+    end
+  end
+
+  # This entry point can only record an already received payment. Sending and
+  # recording on behalf of another person always require Finance authorization.
+  def report_received!(sender_id:, method:, date:, version:, notes: nil)
+    with_holder_lock do
+      ensure_payment_open!
+      if version.blank? || version != @subject.member_reimbursement_version
+        raise Unavailable, "This reservation changed. Review the current details before confirming."
       end
 
-      completed_on = Date.iso8601(date.to_s)
-      raise Unavailable, "Enter a date on or before today." if completed_on > Date.current
-
-      ledger.attempts.create!(snapshot.merge(
-        source: "manual", status: "succeeded", method: method,
-        manual_sender: sender, manual_sender_name: sender.full_name, completed_at: completed_on.in_time_zone,
-        manual_notes: notes.presence, manual_reference: reference.presence
-      ))
+      record_completed!(source: "member_reported", sender_id:, method:, date:, notes:)
     end
-  rescue Date::Error
-    raise Unavailable, "Enter the date the reimbursement was paid."
+  end
+
+  def retract_report!(version:)
+    with_holder_lock do
+      ReimbursementRequest.lock.find_by(campsite_id: @subject.id)
+      if version.blank? || version != @subject.member_correction_version
+        raise Unavailable, "This reimbursement changed. Review the latest details."
+      end
+
+      @subject.reimbursement_attempt.update!(status: "retracted")
+    end
   end
 
   private
+
+  def with_holder_lock
+    raise ActiveRecord::RecordNotFound unless @subject.is_a?(Campsite) && @actor
+
+    @subject.with_lock do
+      unless @subject.registered_by_id == @actor.id && !@subject.registered_by.deleted_at?
+        raise ActiveRecord::RecordNotFound
+      end
+
+      # Provider updates lock the attempt before syncing the linked request.
+      @subject.campsite_reimbursement&.attempts&.lock&.first
+      yield
+    end
+  end
+
+  def record_completed!(source:, sender_id:, method:, date:, notes: nil, reference: nil)
+    sender = User.with_admin_role.find_by(id: sender_id) if sender_id.to_s.match?(/\A[1-9]\d{0,18}\z/)
+    raise Unavailable, "Select a current admin who sent the reimbursement." unless sender
+    unless CampsiteReimbursementAttempt::MANUAL_METHODS.key?(method)
+      raise Unavailable, "Select who sent the reimbursement and how it was paid."
+    end
+
+    completed_on = Date.iso8601(date.to_s)
+    today = source == "member_reported" ? PacificTime.date(Time.current) : Date.current
+    raise Unavailable, "Enter a date on or before today." if completed_on > today
+    raise Date::Error unless completed_on.year.positive? && completed_on.iso8601 == date.to_s
+
+    ledger.attempts.create!(snapshot.merge(
+      source: source, status: "succeeded", method: method,
+      manual_sender: sender, manual_sender_name: sender.full_name, completed_at: completed_on.in_time_zone,
+      manual_notes: notes.presence, manual_reference: reference.presence
+    ))
+  rescue Date::Error
+    raise Unavailable, "Enter the date the reimbursement was paid."
+  end
 
   def stale_recording?(record, version)
     version.blank? || version != record.manual_reimbursement_version
@@ -102,6 +146,10 @@ class CampsiteReimbursementPayment
 
   def ensure_available!
     ensure_finance_access!
+    ensure_payment_open!
+  end
+
+  def ensure_payment_open!
     submission = if @subject.is_a?(ReimbursementRequest)
       raise Unavailable, "This request is now linked to a trip. Review the campsite instead." if @subject.campsite_id
 
@@ -166,6 +214,7 @@ class CampsiteReimbursementPayment
     [
       @actor.id, @subject.to_global_id.to_s, @subject.registered_by.id, @subject.registration_fee_cents,
       @subject.updated_at.iso8601(6), destination.id, destination.updated_at.iso8601(6),
+      @subject.reimbursement_attempt&.cache_key_with_version,
       PaypalPayoutsClient.environment, (@subject.review_version if @subject.is_a?(ReimbursementRequest))
     ]
   end

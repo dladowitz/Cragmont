@@ -2,6 +2,7 @@ module Admin::CampsitesHelper
   def reimbursement_payment_method_label(campsite, attempt: campsite.reimbursement_attempt)
     if attempt
       label = attempt.method_label
+      return "#{label} - Member-reported" if attempt.member_reported?
       return "#{label} - Via Site" if attempt.automated? && attempt.succeeded?
 
       manually_sent = !attempt.automated?

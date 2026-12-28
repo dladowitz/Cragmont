@@ -1,0 +1,20 @@
+.campsite-cancellation-status{class: ("campsite-repaid" if record.paid_at? && !record.payout_reversed?)}
+  - if record.payout_reversed?
+    %span Finance needs to review the original payout. Don’t send another payment.
+    = link_to "Contact Help", new_help_request_path, data: { turbo_frame: "_top" }
+  - elsif record.paid_at?
+    %span= "Repaid #{format_cents(record.returned_cents)} to Cragmont."
+  - elsif record.reviewed_at?
+    %span No refund due. Review complete.
+  - elsif record.no_refund_reported_at?
+    %span No refund reported. Waiting for Finance review.
+    = link_to "View cancellation", my_campsite_cancellation_path(site), data: { turbo_frame: "_top" }
+  - elsif record.settled?
+    %span.campsite-no-repayment No repayment due.
+    - if (claim = record.fee_request)
+      - if claim.user_id == current_user.id
+        - label = paid_fee ? "Cancellation fee paid: #{paid_fee[:amount]}" : "Cancellation fee: #{claim.status.humanize}"
+        = link_to label, reimbursement_path(claim), data: { turbo_frame: "_top" }
+    - elsif (request_link = cancellation_fee_request_link(record))
+      %span If Recreation.gov kept a fee, you can request reimbursement.
+      = request_link

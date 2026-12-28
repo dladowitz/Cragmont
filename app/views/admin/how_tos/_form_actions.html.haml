@@ -1,3 +1,4 @@
 = ui_actions(kind: :form) do
-  = ui_submit form, "Save article"
+  = ui_button "Save article", type: "submit", variant: :primary
+  = ui_button "Set to draft", type: "button", variant: :secondary, hidden: !@how_to.published?, data: { action: "how-to#saveAsDraft", how_to_target: "draftButton" }
   = ui_link "Cancel", admin_how_tos_path(section: ("public" if @how_to.public_guide?)), variant: :secondary
