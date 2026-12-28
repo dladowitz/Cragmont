@@ -3,7 +3,11 @@
 = ui_panel do
   .panel-header
     .reimbursement-request-heading
-      %h2 Reimbursement Requests
+      %h2.page-title-with-icon
+        %svg{viewBox: "0 0 32 32", width: 32, height: 32, "aria-hidden" => "true", focusable: "false"}
+          %path{d: "M6 3h20a4 4 0 0 1 4 4v13a4 4 0 0 1-4 4H14l-7 5v-5H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z"}
+          = render "admin/shared/banknote", x: 6, y: 7.5
+        %span Reimbursement Requests
       %p Members and trip participants have submitted these requests to be reimbursed for campsite fees or other club expenses.
     = ui_link "Notify admins", admin_finance_reimbursement_notifications_path, variant: :secondary
 

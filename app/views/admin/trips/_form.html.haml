@@ -115,10 +115,7 @@
     - trip_basics = capture do
       .form-grid{class: ("admin-day-trip-top-grid" if trip.uses_day_trip_signups?)}
         .field.admin-trip-name-field
-          - if new_camping_trip
-            = required_label form, :name, "Trip name"
-          - else
-            = required_label form, :name, (trip.gym_outing? ? "Gym outing name" : "Climbing Area Name")
+          = required_label form, :name, (trip.gym_outing? ? "Gym outing name" : "Trip name")
           = form.text_field :name, required: true, placeholder: ("Upper Pines" if new_camping_trip)
         - if trip.uses_day_trip_signups?
           .field.admin-trip-participant-capacity-field

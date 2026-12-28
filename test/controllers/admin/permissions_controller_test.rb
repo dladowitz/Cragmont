@@ -53,7 +53,10 @@ class Admin::PermissionsControllerTest < ActionDispatch::IntegrationTest
       assert_equal CampsiteReimbursementPolicy.new(actor, CampsiteReimbursement).index?, tasks["Campsite reimbursements"][index].present?
       assert_equal ReimbursementRequestPolicy.new(actor, ReimbursementRequest).campsite_review?, tasks["Campsite Review"][index].present?
       assert_equal ReimbursementRequestPolicy.new(actor, ReimbursementRequest).index?, tasks["Reimbursement requests"][index] == "View, deny and pay"
-      assert_equal TripPolicy.new(actor, trips(:jtree)).reimburse_campsites?, tasks["Campsite reimbursements"][index] == "View and pay"
+      trip = TripPolicy.new(actor, trips(:jtree))
+      assert_equal trip.view_campsite_cancellations?, tasks["Campsite cancellations"][index].present?
+      assert_equal trip.reimburse_campsites?, tasks["Campsite cancellations"][index] == "Request and review"
+      assert_equal trip.reimburse_campsites?, tasks["Campsite reimbursements"][index] == "View and pay"
     end
   end
 end

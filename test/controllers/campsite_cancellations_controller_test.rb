@@ -1,0 +1,620 @@
+require "test_helper"
+
+class CampsiteCancellationsControllerTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+
+  class Sessions
+    attr_reader :created, :expired, :session, :options
+    attr_accessor :methods_offered, :url, :expiration_fails
+
+    def initialize
+      @created = []
+      @expired = []
+      @methods_offered = [ "card" ]
+      @url = "https://checkout.stripe.com/c/pay/example"
+    end
+
+    def create(params, options)
+      @options = options
+      @created << params
+      @session = Stripe::Checkout::Session.construct_from(
+        id: "cs_#{created.size}", mode: "payment", status: "open", payment_status: "unpaid", url: url,
+        metadata: params.fetch(:metadata), allowed_payment_method_types: methods_offered, currency: "usd",
+        amount_total: params.fetch(:line_items).first.fetch(:price_data).fetch(:unit_amount)
+      )
+    end
+
+    def retrieve(id)
+      raise "Wrong session" if id != session.id
+      session
+    end
+
+    def expire(id)
+      raise Stripe::APIConnectionError, "timeout" if expiration_fails
+
+      @expired << id
+      session.status = "expired"
+      session
+    end
+
+    def complete
+      session.status = "complete"
+      session.payment_status = "paid"
+      session[:payment_intent] = "pi_returned"
+    end
+  end
+
+  setup do
+    travel_to Time.utc(2026, 6, 10, 19)
+    @trip = trips(:yosemite)
+    @site = campsites(:yosemite_a)
+    @other = campsites(:yosemite_b)
+    @admin = assign_role(users(:sam), :finance_admin)
+    @other.update!(registered_by: users(:alex), registration_fee_cents: 5100)
+    @site.update!(registration_fee_cents: 8500)
+    @attempt = @site.create_campsite_reimbursement!.attempts.create!(
+      source: "manual", method: "check", manual_sender: @admin, recipient: users(:alex),
+      trip_name: @trip.name, site_label: @site.site_number, amount_cents: 8425, completed_at: 2.months.ago, status: "succeeded")
+    @original_sessions = Rails.application.config.x.campsite_checkout_sessions
+    Rails.application.config.x.campsite_checkout_sessions = @sessions = Sessions.new
+    @original_secret = ENV["STRIPE_WEBHOOK_SECRET"]
+    ENV["STRIPE_WEBHOOK_SECRET"] = "whsec_fixture"
+  end
+
+  teardown do
+    Rails.application.config.x.campsite_checkout_sessions = @original_sessions
+    ENV["STRIPE_WEBHOOK_SECRET"] = @original_secret
+  end
+
+  test "Pacific midnight closes new requests including stale submissions but leaves follow-up and repayment open" do
+    log_in_as(@admin)
+    campgrounds(:hidden_valley).update!(recreation_gov: true)
+    travel_to Time.utc(2026, 6, 12, 6, 59, 59)
+    path = admin_campsite_cancellations_path(trip_id: @trip.id)
+    get path
+    assert_select "#trip_id option[value=?]", @trip.id.to_s
+    version = css_select("input[name='versions[#{@other.id}]']").sole["value"]
+    prepare_record
+    pay("72.48")
+    travel_to Time.utc(2026, 6, 12, 7)
+    get admin_campsite_cancellations_path(view: "trip")
+    assert_select "#trip_id option[value=?]", @trip.id.to_s, count: 0
+    assert_select "#trip_id option[value=?]", trips(:jtree).id.to_s
+    get admin_campsite_cancellations_path
+    assert_select "h2", text: "Outstanding (1)"
+    get path
+    assert_select ".cancellation-request", count: 0
+    assert_select "button", text: "Resend link"
+    get admin_trip_path(@trip)
+    assert_select "a[href=?]", path, count: 0
+    assert_no_enqueued_emails do
+      post admin_campsite_cancellations_path, params: { trip_id: @trip.id, campsite_ids: [ @other.id ], versions: { @other.id => version } }
+      assert_redirected_to path
+      assert_match(/starting after today/, flash[:alert])
+      travel_to Time.utc(2026, 6, 20, 12)
+      request_sites(@other)
+      assert_not @other.reload.cancellation_requested?
+    end
+    assert_enqueued_emails 1 do
+      post resend_admin_campsite_cancellation_path(@record, trip_id: @trip.id)
+    end
+    @sessions.complete
+    get @path
+    assert_response :success
+    assert_equal 7248, @record.reload.returned_cents
+    get path
+    assert_select "h2", text: "Settled (1)"
+    assert_select ".cancellation-request", count: 0
+  end
+
+  test "winter cutoff uses PST and finance can close a prior report with no future trips" do
+    winter = campsites(:jtree_a)
+    winter.campground.update!(recreation_gov: true)
+    winter.update!(registered_by: users(:alex), registration_fee_cents: 5000, registration_reimbursed_at: 1.day.ago,
+      registration_reimbursed_by: @admin, registration_reimbursement_method: "check", registration_reimbursement_recorded_by: @admin)
+    travel_to Time.utc(2026, 12, 4, 7, 59, 59)
+    log_in_as(@admin)
+    get admin_campsite_cancellations_path(view: "trip")
+    assert_select "#trip_id option[value=?]", winter.trip_id.to_s
+    assert_select "#trip_id option[value=?]", @trip.id.to_s, count: 0
+    record = CampsiteCancellation.request!(winter.trip, [ winter.id.to_s ], @admin,
+      versions: { winter.id.to_s => winter.cancellation_version }).sole
+    travel_to Time.utc(2026, 12, 4, 8)
+    assert_not TripPolicy.new(@admin, winter.trip).request_campsite_cancellations?
+    patch campsite_cancellation_path(token: record.generate_token_for(:holder)), params: { intent: "no_refund" }
+    get admin_campsite_cancellations_path
+    assert_select ".cancellation-filter, .cancellation-request", count: 0
+    assert_select "button", text: "Accept no refund"
+    patch review_admin_campsite_cancellation_path(record, trip_id: winter.trip_id)
+    assert record.reload.reviewed_at?
+  end
+
+  test "site admins can request one site and resend without access to financial decisions or accounts" do
+    @admin.roles = [ roles(:super_admin) ]
+    users(:alex).create_payout_destination!(wallet: "venmo", identifier: "private-test-wallet", confirmed_at: Time.current)
+    log_in_as(@admin)
+    get admin_trip_path(@trip)
+    path = admin_campsite_cancellations_path(trip_id: @trip.id)
+    assert_select "a[href=?]", path, text: "Campsite cancellations"
+    get path
+    assert_response :success
+    assert_select "input[name='campsite_ids[]']:not([disabled])", count: 2
+    assert_select ".cancellation-request legend", text: /Trip:\s*Yosemite Valley Spring/ do
+      assert_select "a[href=?]", admin_trip_path(@trip), text: @trip.name
+      assert_select ".cancellation-trip-dates", text: "06/12/26 – 06/15/26"
+      assert_select ".cancellation-trip-location", text: @trip.location
+    end
+    assert_select ".cancellation-site-summary", text: /Campsite #{@site.site_number}\s*Reservation holder:/m do
+      assert_select ".cancellation-reservation-holder", text: "Reservation holder: Alex Rivera"
+      assert_select "strong", count: 1, text: @site.campground.name
+    end
+    assert_select "template#review-site-#{@site.id} strong", text: "#{@site.campground.name} Campsite #{@site.site_number}"
+    assert_select "a[href=?]", admin_campsite_reimbursements_path, count: 0
+    assert_not_includes response.body, "private-test-wallet"
+    assert_not_includes response.body, "$84.25"
+    assert_emails 1 do
+      request_sites(@site)
+      assert_redirected_to path
+    end
+    assert_includes ActionMailer::Base.deliveries.last.text_part.decoded, "$74.25"
+    assert_not @other.reload.cancellation_requested?
+    record = @site.reload.campsite_cancellation
+    assert_equal @admin, record.requested_by
+    assert_enqueued_emails 1 do
+      post resend_admin_campsite_cancellation_path(record, trip_id: @trip.id)
+    end
+    CampsiteRepayment.new(record).confirm!(no_refund: true)
+    get path
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(record)}", text: /No refund · needs review/
+    assert_select "a", text: "#{@site.campground.name} Campsite #{@site.site_number}"
+    assert_select "button", text: "Accept no refund", count: 0
+    assert_select "td[data-label='Returned']", count: 0
+    assert_not_includes response.body, "private-test-wallet"
+    assert_not_includes response.body, "$74.25"
+    patch review_admin_campsite_cancellation_path(record, trip_id: @trip.id), as: :json
+    assert_response :forbidden
+    assert_raises(Pundit::NotAuthorizedError) { record.review!(@admin) }
+    assert_not record.reload.settled?
+    get admin_campsite_reimbursements_path, as: :json
+    assert_response :forbidden
+    assert_not TripPolicy.new(@admin, @trip).reimburse_campsites?
+    @admin.roles = [ roles(:platform_admin) ]
+    get path
+    assert_select "button", text: "Accept no refund"
+    assert_select ".admin-nav [aria-current]", count: 1, text: "Cancellations"
+    patch review_admin_campsite_cancellation_path(record, trip_id: @trip.id)
+    assert record.reload.settled?
+  end
+
+  test "Trips menu has one entry per authorized destination in order" do
+    log_in_as(@admin)
+    {
+      super_admin: [ "Trips", "Trip Reports", "Campsite Review", "Cancellations" ],
+      platform_admin: [ "Trips", "Trip Reports", "Campsite Review", "Cancellations" ],
+      finance_admin: [ "Trips", "Cancellations" ],
+      trip_admin: [ "Trips", "Trip Reports", "Campsite Review" ]
+    }.each do |slug, labels|
+      @admin.roles = [ roles(slug) ]
+      get admin_trips_path
+      assert_response :success
+      assert_equal labels, css_select(".admin-nav > details:first-child a").map(&:text)
+      labels.each { |label| assert_select ".admin-nav a", text: label, count: 1 }
+      get admin_campsite_cancellations_path
+      if slug == :trip_admin
+        assert_redirected_to root_path
+      else
+        assert_select ".admin-nav [aria-current]", count: 1, text: "Cancellations"
+      end
+    end
+    @admin.roles = [ roles(:technical_admin) ]
+    get admin_jobs_path
+    assert_select ".admin-nav summary", text: "Trips", count: 0
+    @admin.roles = []
+    @trip.update!(campsite_coordinator: @admin)
+    get admin_trips_path
+    assert_equal [ "Trips", "Trip Reports" ], css_select(".admin-nav > details:first-child a").map(&:text)
+    @admin.roles = [ roles(:finance_admin) ]
+    get admin_trips_path
+    assert_equal [ "Trips", "Trip Reports", "Campsite Review", "Cancellations" ], css_select(".admin-nav > details:first-child a").map(&:text)
+  end
+
+  test "coordinators, members, technical and trip admins cannot access cancellation endpoints directly" do
+    prepare_record
+    log_in_as(@admin)
+    [ nil, :technical_admin, :trip_admin, :coordinator ].each do |role|
+      @admin.roles = role && role != :coordinator ? [ roles(role) ] : []
+      @trip.update!(campsite_coordinator: @admin) if role == :coordinator
+      get admin_campsite_cancellations_path, as: :json
+      assert_response :forbidden
+      assert_no_enqueued_emails do
+        request_sites(@other)
+        assert_redirected_to root_path
+        post resend_admin_campsite_cancellation_path(@record, trip_id: @trip.id), as: :json
+        assert_response :forbidden
+      end
+      assert_raises(Pundit::NotAuthorizedError) do
+        CampsiteCancellation.request!(@trip, [ @other.id.to_s ], @admin, versions: { @other.id.to_s => @other.cancellation_version })
+      end
+      assert_not @other.reload.cancellation_requested?
+    end
+  end
+
+  test "only marked campgrounds are offered and reclassification blocks a stale batch but preserves follow-up" do
+    log_in_as(@admin)
+    @other.update!(campground: campgrounds(:hidden_valley))
+    get admin_campsite_cancellations_path(view: "trip")
+    assert_select "#trip_id option[value=?]", @trip.id.to_s
+    assert_select "#trip_id option[value=?]", trips(:jtree).id.to_s, count: 0
+    get admin_campsite_cancellations_path(trip_id: @trip.id)
+    assert_select "#cancel-site-#{@site.id}"
+    assert_select "#cancel-site-#{@other.id}", count: 0
+    assert_no_enqueued_emails do
+      assert_no_difference "CampsiteCancellation.count" do
+        request_sites(@site, @other)
+        assert_match(/Recreation.gov/, flash[:alert])
+        request_sites(@other)
+      end
+    end
+    prepare_record
+    @site.campground.update!(recreation_gov: false)
+    get admin_trip_path(@trip)
+    assert_select "a[href=?]", admin_campsite_cancellations_path(trip_id: @trip.id), count: 0
+    get admin_campsite_cancellations_path(trip_id: @trip.id)
+    assert_select ".cancellation-request", count: 0
+    assert_select "button", text: "Resend link"
+    get @path
+    assert_response :success
+    assert_select "input[name=amount]"
+  end
+
+  test "an occupied site rejects the entire stale selection including guests and minors" do
+    log_in_as(@admin)
+    versions = [ @site, @other ].to_h { |site| [ site.id.to_s, site.cancellation_version ] }
+    signup = create_campsite_signup!(campsite: @site, user: @admin, status: "pending_payment")
+    guest = create_campsite_signup!(campsite: @site, user: users(:alex), guest_of_signup: signup, guest_position: 1)
+    [ 5, 15 ].each do |age|
+      signup.campsite_signup_minors.create!(first_name: "Kid", last_name: "Climber", relationship: "child", age: age)
+    end
+    assert_equal 4, @site.reload.active_participant_count
+    get admin_campsite_cancellations_path(trip_id: @trip.id)
+    assert_select "#cancel-site-#{@site.id}[disabled][aria-describedby]"
+    assert_select ".cancellation-site", text: /\$84.25.*4 participants/m
+    assert_select "#cancel-site-#{@other.id}:not([disabled])"
+    assert_no_enqueued_emails do
+      assert_no_difference "CampsiteCancellation.count" do
+        post admin_campsite_cancellations_path, params: { trip_id: @trip.id, campsite_ids: versions.keys, versions: versions }
+        assert_match(/4 participants/, flash[:alert])
+        signup.update!(status: "canceled")
+        assert_equal 1, @site.reload.active_participant_count
+        request_sites(@site)
+        assert_match(/1 participant/, flash[:alert])
+      end
+    end
+    assert guest.reload.confirmed?
+    assert @attempt.reload.succeeded?
+    assert_equal 0, CampsiteSignupPaymentRefund.count
+  end
+
+  test "a stale booking cannot use a campsite closed by another request" do
+    stale_site = Campsite.find(@site.id)
+    assert_not stale_site.cancellation_requested?
+    prepare_record
+    signup = stale_site.campsite_signups.build(user: @admin, arrival_date: stale_site.arrival_date, checkout_date: stale_site.checkout_date)
+    assert_not signup.save
+    assert_includes signup.errors[:campsite], "is closed for cancellation"
+  end
+
+  test "finance requests both sites atomically, sends one private email each, preserves payouts and participants" do
+    log_in_as(@admin)
+    signup = create_campsite_signup!(campsite: @site, user: @admin, status: "canceled")
+    get admin_campsite_cancellations_path(trip_id: @trip.id)
+    assert_response :success
+    assert_select "input[name='campsite_ids[]']", count: 2
+    assert_emails 2 do
+      request_sites(@site, @other)
+    end
+    assert_equal 2, CampsiteCancellation.count
+    assert_no_enqueued_emails { request_sites(@site) }
+    assert signup.reload.canceled?
+    assert_equal @site, signup.campsite
+    assert_equal 0, CampsiteSignupPaymentRefund.count
+    assert_equal 0, @site.reload.available_participant_capacity
+    assert_equal 0, @trip.reload.available_participant_capacity
+    assert @site.registration_reimbursed?
+    assert @attempt.reload.succeeded?
+    assert_equal @attempt, @site.campsite_cancellation.reimbursement_attempt
+    assert_not @site.destroy
+    assert_not @site.update(registered_by: @admin)
+    assert @trip.reload.published?
+    emails = ActionMailer::Base.deliveries.last(2)
+    paid = emails.detect { |mail| mail.subject.include?(@site.site_number) }
+    assert_equal [ users(:alex).email ], paid.to
+    [ paid.text_part, paid.html_part ].each do |part|
+      body = part.decoded
+      assert_includes body, "Recreation.gov"
+      assert_includes body, "$84.25"
+      assert_includes body, "$74.25"
+      assert_equal 1, body.scan("/campsite_cancellation?token=").size
+      assert_not_includes body, @other.site_number
+    end
+    unpaid = (emails - [ paid ]).first
+    assert_includes unpaid.text_part.decoded, "No repayment is due"
+    get URI(paid.text_part.decoded[%r{https?://\S+/campsite_cancellation\?token=\S+}]).request_uri
+    assert_select "input[name='amount'][value='74.25'][required]"
+    assert_nil @site.campsite_cancellation.reload.confirmed_at
+    get admin_campsite_cancellations_path
+    assert_select "h2", text: "Outstanding (2)"
+    get admin_trip_path(@trip)
+    assert_response :success
+    assert_select "#admin-campsite-#{@site.id}", text: /Cancellation requested/
+  end
+
+  test "unprivileged coordinator, wrong trip, missing holder and in-flight payout cannot initiate" do
+    request_sites(@site)
+    assert_redirected_to new_session_path
+    users(:alex).roles = [ roles(:trip_admin) ]
+    log_in_as(users(:alex))
+    request_sites(@site)
+    assert_redirected_to root_path
+    log_in_as(@admin)
+    assert_no_enqueued_emails do
+      request_sites(@site, campsites(:jtree_a))
+      @other.update!(registered_by: nil)
+      request_sites(@site, @other)
+      @other.update!(registered_by: users(:alex))
+      @attempt.update!(status: "processing")
+      request_sites(@other, @site)
+    end
+    assert_empty CampsiteCancellation.all
+    @attempt.update!(status: "succeeded", recipient: @admin)
+    request_sites(@site)
+    assert_empty CampsiteCancellation.all
+  end
+
+  test "unreimbursed reservation accepts confirmation only, rejects payments, bookings and stale reimbursement" do
+    version = @other.manual_reimbursement_version
+    prepare_record(@other)
+    get @path
+    assert_select "input[name='amount']", count: 0
+    pay("41.00")
+    assert_empty @sessions.created
+    patch @path, params: { intent: "confirm" }
+    assert @record.reload.settled?
+    assert_not @other.reload.reimbursable_registration?
+    assert_nil @other.manual_reimbursement_version
+    assert_raises(CampsiteReimbursementPayment::Unavailable) do
+      CampsiteReimbursementPayment.new(@other, @admin).record_manual!(sender_id: @admin.id, method: "check",
+        date: Date.current.iso8601, notes: nil, reference: nil, version: version)
+    end
+    log_in_as(@admin)
+    post trip_campsite_campsite_signup_path(@trip, @other), params: waiver_signature_params
+    assert_redirected_to trip_path(@trip)
+    post admin_trip_campsite_signups_path(@trip), params: { campsite_signup: { campsite_id: @other.id, user_id: users(:alex).id } }
+    assert_empty @trip.campsite_signups
+    get admin_campsite_reimbursements_path
+    assert_select "#campsite-reimbursement-#{@other.id}", count: 0
+    assert_equal 6, @trip.reload.available_participant_capacity
+  end
+
+  test "a stale selection cannot email a different holder and a linked request cannot pay after cancellation" do
+    log_in_as(@admin)
+    version = @other.cancellation_version
+    @other.update!(registered_by: @admin)
+    assert_no_enqueued_emails do
+      post admin_campsite_cancellations_path, params: { trip_id: @trip.id, campsite_ids: [ @other.id ],
+        versions: { @other.id.to_s => version } }
+    end
+    assert_empty CampsiteCancellation.all
+    @other.update!(registered_by: users(:alex))
+    submission = users(:alex).reimbursement_requests.create!(campsite: @other, campground: @other.campground,
+      registration_number: "RES-013", receipts: [ { io: File.open(Rails.root.join("public/icon.png")), filename: "reservation.png" } ],
+      campsite_number: @other.site_number, fees_paid: "51.00", arrival_date: @other.arrival_date, checkout_date: @other.checkout_date)
+    submission.update!(field_confirmations: submission.review_fields.index_with { @admin.id })
+    assert submission.manual_reimbursement_available?
+    request_sites(@other)
+    assert_not submission.reload.manual_reimbursement_available?
+    get edit_admin_reimbursement_request_path(submission)
+    assert_response :success
+    assert_select ".request-manual-reimbursement", count: 0
+    assert_includes response.body, "Cancellation requested"
+    assert_enqueued_emails 1 do
+      post resend_admin_campsite_cancellation_path(@other.reload.campsite_cancellation, trip_id: @trip.id)
+    end
+    assert_equal 1, CampsiteCancellation.count
+  end
+
+  test "a public participant and an assigned coordinator cannot book, reopen or fill from the waitlist" do
+    prepare_record
+    user = users(:alex)
+    log_in_as(user)
+    signup = create_waitlisted_signup!(trip: @trip, user: user, waitlist_eligible_at: Time.current)
+    assert_not_includes @trip.reload.waitlist_confirmation_campsites_for(signup), @site
+    post trip_campsite_campsite_signup_path(@trip, @site), params: waiver_signature_params
+    assert signup.reload.waitlisted?
+    patch move_to_campsite_admin_trip_campsite_signup_path(@trip, signup),
+      params: { campsite_signup: { campsite_id: @site.id } }
+    assert signup.reload.waitlisted?
+    patch enable_direct_signups_admin_trip_campsite_path(@trip, @site)
+    assert_not @site.reload.direct_signup_available?
+    get trip_path(@trip)
+    assert_response :success
+    assert_select "#campsite-#{@site.id} form", count: 0
+    assert_select "#campsite-#{@site.id}", text: /Cancellation requested/
+  end
+
+  test "tokens are purpose-bound, expire and do not expose details to crawlers or analytics" do
+    prepare_record
+    get @path
+    assert_response :success
+    assert_equal "strict-origin", response.headers["Referrer-Policy"]
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_includes response.headers["X-Robots-Tag"], "noindex"
+    get campsite_cancellation_path(token: @record.signed_id(purpose: :trip_payment_request))
+    assert_response :not_found
+    travel 91.days do
+      get @path
+      assert_response :not_found
+      assert_not_includes response.body, @site.site_number
+    end
+  end
+
+  test "legacy paid fee floors estimate at zero and no refund stays open until finance reviews" do
+    @other.update!(registration_fee_cents: 825, registration_reimbursed_at: 1.month.ago, registration_reimbursed_by: @admin,
+      registration_reimbursement_method: "check", registration_reimbursement_recorded_by: @admin)
+    prepare_record(@other)
+    assert_equal 0, @record.estimated_cents
+    patch @path, params: { intent: "no_refund" }
+    assert @record.reload.no_refund_reported_at?
+    assert_not @record.settled?
+    assert_nil @record.paid_at
+    review = review_admin_campsite_cancellation_path(@record, trip_id: @trip.id)
+    patch review
+    assert_not @record.reload.settled?
+    log_in_as(@admin)
+    get admin_campsite_cancellations_path
+    assert_select "button", text: "Accept no refund"
+    patch review
+    assert @record.reload.settled?
+    assert_equal @admin, @record.reviewed_by
+    pay("8.00")
+    assert_empty @sessions.created
+  end
+
+  test "only exact positive card amounts up to reimbursement and a card-only session are accepted" do
+    prepare_record
+    [ "", "0", "-10", ".499", "0.49", "1.001", "1e1", "84.26", "NaN", "7425" ].each do |value|
+      pay(value)
+      assert_response :unprocessable_entity
+    end
+    assert_empty @sessions.created
+    @sessions.methods_offered = %w[card link]
+    pay("74.25")
+    assert_response :service_unavailable
+    @sessions.methods_offered = [ "card" ]
+    @sessions.url = "https://checkout.stripe.com.bad.example/pay"
+    pay("74.25")
+    assert_response :service_unavailable
+    assert_nil @record.reload.stripe_session_id
+  end
+
+  test "abandoned sessions resume, must expire before editing and can be replaced after expiration" do
+    prepare_record
+    patch @path, params: { intent: "confirm" }
+    assert @record.reload.confirmed_at?
+    assert_not @record.settled?
+    2.times { pay("73.19") }
+    assert_redirected_to @sessions.url
+    assert_equal 1, @sessions.created.size
+    assert_equal [ "card" ], @sessions.created.first[:allowed_payment_method_types]
+    assert_not_includes @sessions.created.first[:success_url], "token"
+    assert @sessions.options[:idempotency_key].present?
+    assert_equal 7319, @record.reload.checkout_cents
+    @sessions.expiration_fails = true
+    pay("76.10")
+    assert_response :service_unavailable
+    assert_equal 1, @sessions.created.size
+    @sessions.expiration_fails = false
+    pay("76.10")
+    assert_equal [ "cs_1" ], @sessions.expired
+    assert_equal 7610, @record.reload.checkout_cents
+    @sessions.session.status = "expired"
+    pay("76.10")
+    assert_equal "cs_3", @record.reload.stripe_session_id
+    patch @path, params: { intent: "no_refund" }
+    assert_equal [ "cs_1", "cs_3" ], @sessions.expired
+    assert @record.reload.no_refund_reported_at?
+  end
+
+  test "late webhook and stale no-refund form never replace a paid checkout" do
+    prepare_record
+    pay("65.18")
+    first_session_id = @record.reload.stripe_session_id
+    pay("70.10")
+    @sessions.complete
+    CampsiteRepayment.new(@record).verify!(first_session_id)
+    assert_nil @record.reload.paid_at
+    patch @path, params: { intent: "no_refund" }
+    assert_nil @record.reload.no_refund_reported_at
+    assert_equal 7010, @record.returned_cents
+    assert_equal 2, @sessions.created.size
+  end
+
+  test "success return and signed webhook settle verified cents only once as a cost offset" do
+    prepare_record
+    pay("73.19")
+    get @path, params: { stripe_checkout: "success" }
+    assert_nil @record.reload.paid_at
+    @sessions.complete
+    webhook(signed: false)
+    assert_response :bad_request
+    assert_nil @record.reload.paid_at
+    webhook
+    assert_response :success
+    paid = @record.reload.paid_at
+    assert paid
+    assert_equal 7319, @record.returned_cents
+    assert_equal(-106, @record.variance_cents)
+    assert_equal "pi_returned", @record.stripe_payment_intent_id
+    webhook
+    get @path
+    assert_includes response.body, "$73.19"
+    pay("74.25")
+    assert_equal 1, @sessions.created.size
+    assert_equal paid, @record.reload.paid_at
+    summary = TripRevenueSummary.call(@trip)
+    assert_equal 0, summary.total_revenue_cents
+    assert_equal 0, summary.one_time_payment_requests_cents
+    assert_equal 7319, summary.campsite_recovery_cents
+    assert_equal 5100 + 8425 - 7319, summary.total_expense_cents
+    log_in_as(@admin)
+    get admin_campsite_cancellations_path
+    assert_select "h2", text: "Settled (1)"
+    assert_includes response.body, "-$1.06"
+    get admin_trip_path(@trip)
+    assert_includes response.body, "+$73.19"
+  end
+
+  test "server rejects mismatches even with signed events and recovers via return without webhook" do
+    prepare_record
+    pay("80.05")
+    @sessions.complete
+    { amount_total: 7425, mode: "setup", status: "open", currency: "eur", payment_status: "unpaid",
+      payment_intent: nil, metadata: { "campsite_cancellation_id" => "99999" }, allowed_payment_method_types: [ "paypal" ] }.each do |key, wrong|
+      original = @sessions.session[key]
+      @sessions.session[key] = wrong
+      webhook
+      assert_response :service_unavailable
+      assert_nil @record.reload.paid_at
+      @sessions.session[key] = original
+    end
+    get @sessions.created.first[:success_url]
+    assert_equal 8005, @record.reload.returned_cents
+    assert_equal 580, @record.variance_cents
+  end
+
+  private
+
+  def request_sites(*sites)
+    post admin_campsite_cancellations_path, params: { trip_id: @trip.id, campsite_ids: sites.map(&:id),
+      versions: sites.to_h { |site| [ site.id.to_s, site.reload.cancellation_version ] } }
+  end
+
+  def prepare_record(site = @site)
+    @record = CampsiteCancellation.request!(@trip, [ site.id.to_s ], @admin, versions: { site.id.to_s => site.reload.cancellation_version }).first
+    @path = campsite_cancellation_path(token: @record.generate_token_for(:holder))
+  end
+
+  def pay(amount)
+    patch @path, params: { intent: "pay", amount: amount }
+  end
+
+  def webhook(signed: true)
+    payload = { id: "evt_return", object: "event", type: "checkout.session.completed",
+      data: { object: { id: @record.reload.stripe_session_id, object: "checkout.session",
+        metadata: { campsite_cancellation_id: @record.id.to_s } } } }.to_json
+    timestamp = Time.current.to_i
+    signature = OpenSSL::HMAC.hexdigest("SHA256", "whsec_fixture", "#{timestamp}.#{payload}")
+    post stripe_webhooks_path, params: payload, headers: { "CONTENT_TYPE" => "application/json",
+      "Stripe-Signature" => signed ? "t=#{timestamp},v1=#{signature}" : "invalid" }
+  end
+end

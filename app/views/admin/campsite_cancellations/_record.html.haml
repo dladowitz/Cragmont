@@ -1,0 +1,46 @@
+- trip = record.campsite.trip
+- can_follow_up = policy(trip).follow_up_campsite_cancellations?
+%tr{role: "row", id: dom_id(record)}
+  %td.admin-record-title{role: "cell"}
+    = link_to cancellation_site_name(record.campsite), admin_trip_path(trip, anchor: "admin-campsite-#{record.campsite_id}")
+    %div= "#{trip.name} · #{record.campsite.arrival_date.to_fs(:long)}"
+  %td{role: "cell", data: { label: "Reservation holder" }}= record.holder&.full_name || "Unavailable"
+  %td{role: "cell", data: { label: "Status" }}
+    %div
+      = ui_badge record.status_label, tone: (record.settled? ? :success : :warning)
+      %small= "Requested #{PacificTime.timestamp(record.created_at, :short)} by #{record.requested_by&.full_name || 'former admin'}"
+      - if record.confirmed_at?
+        %small= "Confirmed #{PacificTime.timestamp(record.confirmed_at, :short)}"
+      - if record.paid_at?
+        %small= "Paid #{PacificTime.timestamp(record.paid_at, :short)}"
+      - if record.reviewed_at?
+        %small= "Reviewed #{PacificTime.timestamp(record.reviewed_at, :short)} by #{record.reviewed_by&.full_name || 'former admin'}"
+  - if finance
+    %td{role: "cell", data: { label: "Reimbursed" }}= format_cents(record.reimbursed_cents)
+    %td{role: "cell", data: { label: "Estimate" }}= record.reimbursed? ? format_cents(record.estimated_cents) : "—"
+    %td{role: "cell", data: { label: "Returned" }}= record.variance_cents ? format_cents(record.returned_cents.to_i) : "—"
+    %td{role: "cell", data: { label: "Variance" }}
+      - if record.variance_cents && !record.variance_cents.zero?
+        %strong= "#{record.variance_cents.positive? ? '+' : ''}#{format_cents(record.variance_cents)}"
+      - else
+        = record.variance_cents ? format_cents(0) : "—"
+  %td{role: "cell", data: { label: "Actions" }}
+    - if can_follow_up && !record.settled? && !record.payout_reversed?
+      .cancellation-actions
+        - if record.holder_available?
+          = ui_button_to "Resend link", resend_admin_campsite_cancellation_path(record, trip_id: trip.id), variant: :secondary
+        - else
+          Reservation holder unavailable
+        - if record.no_refund_reported_at? && policy(trip).reimburse_campsites?
+          %div{data: { controller: "modal" }}
+            = ui_button "Review", type: :button, data: { action: "modal#open" }
+            %dialog.confirmation-modal{aria: { labelledby: dom_id(record, :review) }, data: { modal_target: "dialog" }}
+              .confirmation-modal-content
+                %div
+                  %h2{id: dom_id(record, :review)} Close #{cancellation_site_name(record.campsite)} with no refund?
+                  %p The reservation holder reported no refund for #{trip.name}. Closing this record stops collection and leaves the full reimbursement as a trip expense.
+                = ui_actions(kind: :form) do
+                  = ui_button "Cancel", type: :button, variant: :secondary, autofocus: true, data: { action: "modal#close" }
+                  = ui_button_to "Accept no refund", review_admin_campsite_cancellation_path(record, trip_id: trip.id), method: :patch
+    - else
+      = "—"

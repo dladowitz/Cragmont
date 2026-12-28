@@ -4,6 +4,7 @@ class Campsite < ApplicationRecord
   belongs_to :registered_by, -> { with_deleted }, class_name: "User", optional: true, inverse_of: :registered_campsites
   belongs_to :registration_reimbursed_by, -> { with_deleted }, class_name: "User", optional: true
   belongs_to :registration_reimbursement_recorded_by, -> { with_deleted }, class_name: "User", optional: true
+  has_one :campsite_cancellation
   has_one :reimbursement_request
   has_one :campsite_reimbursement
   has_one :group_campfire_trip,
@@ -21,6 +22,8 @@ class Campsite < ApplicationRecord
   NEW_FORM_CAPACITIES = { participant_capacity: 6, car_capacity: 2 }.freeze
   REIMBURSEMENT_METHODS = CampsiteReimbursementAttempt::METHODS
 
+  scope :at_recreation_gov_campgrounds, -> { joins(:campground).where(campgrounds: { recreation_gov: true }) }
+
   normalizes :campsite_url, with: ->(value) { value.strip.presence }
 
   before_destroy :preserve_reimbursement_history
@@ -37,6 +40,7 @@ class Campsite < ApplicationRecord
   validates :registration_reimbursement_method, inclusion: { in: REIMBURSEMENT_METHODS.keys }, allow_blank: true
   validate :campsite_url_is_http, if: -> { campsite_url.present? }
   validate :reimbursement_details_complete
+  validate :preserve_canceled_reservation, on: :update
   validate :car_capacity_can_cover_assigned_parking_spots
   validate :checkout_date_after_arrival_date
   validate :reservation_dates_within_trip_dates
@@ -53,11 +57,39 @@ class Campsite < ApplicationRecord
     self.registration_fee_cents = normalized_amount.present? ? (BigDecimal(normalized_amount) * 100).round : 0
   end
 
+  def cancellation_requested?
+    campsite_cancellation.present?
+  end
+
+  def cancellation_version
+    Digest::SHA256.hexdigest([ cache_key_with_version, registered_by&.cache_key_with_version,
+      reimbursement_attempt&.cache_key_with_version ].to_json)
+  end
+
+  def cancellation_blocker
+    return "Cancellation already requested." if cancellation_requested?
+    count = active_participant_count
+    if count.positive?
+      return "#{count} #{'participant'.pluralize(count)}. Move all participants to another campsite before requesting cancellation."
+    end
+    return "Resolve the in-flight payout first." if reimbursement_attempt&.active?
+    return "Set an active reservation holder with an email first." unless registered_by && !registered_by.deleted_at? && registered_by.email.present?
+    if reimbursement_attempt&.succeeded? && reimbursement_attempt.recipient_id != registered_by_id
+      return "The payout recipient and reservation holder differ. Reconcile the reimbursement first."
+    end
+    if reimbursement_request&.paid? && !registration_reimbursed?
+      "Reconcile the paid request with the campsite first."
+    end
+  end
+
   def reimbursable_registration?
+    return false if cancellation_requested? && !registration_reimbursed?
+
     registration_fee_cents.positive? && !reimbursement_request&.denied?
   end
 
   def manual_reimbursement_version
+    return if cancellation_requested?
     return unless registration_fee_cents.positive? && !registration_reimbursed? && !reimbursement_attempt&.active?
     return if reimbursement_request && !reimbursement_request.ready_for_payment?
 
@@ -114,6 +146,16 @@ class Campsite < ApplicationRecord
     confirmed_capacity_count
   end
 
+  # Each guest has a separate signup. Even minors exempt from capacity are campers.
+  def active_participant_count
+    signups = if campsite_signups.loaded?
+      campsite_signups.reject(&:canceled?)
+    else
+      campsite_signups.active.includes(:campsite_signup_minors)
+    end
+    signups.sum { |signup| 1 + signup.campsite_signup_minors.size }
+  end
+
   def confirmed_capacity_count
     confirmed_signups_with_minors.sum(&:capacity_count)
   end
@@ -123,6 +165,8 @@ class Campsite < ApplicationRecord
   end
 
   def available_participant_capacity
+    return 0 if cancellation_requested?
+
     [ participant_capacity - held_capacity_count, 0 ].max
   end
 
@@ -218,6 +262,8 @@ class Campsite < ApplicationRecord
   end
 
   def deletion_blocked_message
+    return "This campsite has cancellation history." if cancellation_requested?
+
     if delete_blocked_by_participants?
       "Cannot delete campsite with participants signed up. Remove them or move to the waitlist first"
     elsif (campsite_reimbursement && !reimbursement_request) || registration_reimbursed_at.present?
@@ -226,6 +272,15 @@ class Campsite < ApplicationRecord
   end
 
   private
+
+  def preserve_canceled_reservation
+    fields = %w[trip_id campground_id registered_by_id registration_fee_cents registration_number site_number
+      arrival_date checkout_date registration_reimbursed_at]
+    return unless (changes.keys & fields).any?
+    return unless Campsite.lock.find(id).cancellation_requested?
+
+    errors.add(:base, "Reservation details cannot change after cancellation is requested.")
+  end
 
   def campsite_url_is_http
     unless ApplicationController.helpers.safe_external_url(campsite_url)

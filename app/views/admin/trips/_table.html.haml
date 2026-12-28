@@ -18,7 +18,7 @@
             = link_to trip.name, admin_trip_path(trip)
             %span= trip.location
           %td{role: "cell", "data-label" => "Type"}
-            = trip_type_badge(trip)
+            = trip_type_badge(trip, icon: render("admin/trips/type_icon", trip_type: trip.trip_type))
           %td{role: "cell", "data-label" => "Coordinator"}
             - if trip.class_trip? && trip.partner_company.present?
               = link_to trip.partner_company.name, admin_partner_company_path(trip.partner_company)
@@ -32,9 +32,7 @@
                 - if policy(trip).assign_coordinator?
                   = link_to "Update", edit_admin_trip_path(trip)
           %td{role: "cell", "data-label" => "Status"}
-            - status_label = trip.deleted? ? "Deleted" : trip.status.titleize
-            - status_class = trip.deleted? ? "deleted-status" : "#{trip.status}-status"
-            = ui_badge(status_label, class: status_class)
+            = admin_trip_status_badge(trip)
           %td{role: "cell", "data-label" => "Dates"}
             %dl.date-pair
               %div

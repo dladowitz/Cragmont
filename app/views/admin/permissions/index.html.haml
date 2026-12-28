@@ -33,7 +33,8 @@
         %p.muted Only Finance Admins and Super Admins can view or export the full campsite reimbursement list. Recording a manual reimbursement tracks a payment already made. Sending a payment requires payouts to be available.
       - if group == "Trips"
         %p.muted Admins with access to all campsite reviews can use Notify admins to choose who gets email about new reservations.
-        %p.muted Site Admins, Trip Admins and Super Admins use Club → Campsite Review and can deny pending unlinked requests there. Saving all seven confirmations makes a pending reservation payable in Finance, even before it is assigned to a trip.
+        %p.muted Site Admins, Finance Admins and Super Admins can request cancellations and resend links to reservation holders under Trips → Cancellations. Only Finance Admins and Super Admins can review and close no-refund reports.
+        %p.muted Site Admins, Trip Admins and Super Admins use Trips → Campsite Review and can deny pending unlinked requests there. Saving all seven confirmations makes a pending reservation payable in Finance, even before it is assigned to a trip.
       - if group == "Backend"
         %p.muted Job runs still depend on provider settings. Storage alerts go to Site Admins with email addresses when usage exceeds 75%, at most once per Pacific calendar day.
   = ui_panel do

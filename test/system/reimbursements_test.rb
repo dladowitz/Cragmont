@@ -911,7 +911,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
     users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))
     visit admin_trips_path
-    find(".admin-nav summary", text: "Club").click
+    find(".admin-nav summary", text: "Trips").click
     click_link "Campsite Review"
     assert_current_path admin_campsite_reviews_path
     assert_text "0 of 7 confirmed"

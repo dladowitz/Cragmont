@@ -24,7 +24,7 @@ To close an eligible pending request, select **Withdraw request** from the detai
 
 Choose **Notify admins** on either page to select recipients. Each list starts empty. Clear all selections and save to stop emails for that list.
 
-- **Club → Campsite Review** emails selected Site Admins, Trip Admins and Super Admins when a member submits a new campsite registration. Only admins with access to all campsite reviews can manage this list.
+- **Trips → Campsite Review** emails selected Site Admins, Trip Admins and Super Admins when a member submits a new campsite registration. Only admins with access to all campsite reviews can manage this list.
 - **Finances → Reimbursement Requests** emails selected Finance Admins and Super Admins when a club expense is submitted or a campsite first passes all seven checks. Only these roles can manage the Finance list. Trip assignment can happen later.
 
 Each recipient gets a separate email linking to the protected request. Emails include the reservation or club expense details and the supporting document count. Receipts and reimbursement accounts stay out of both emails. Cragmont checks access, the subscription and the pending request again before delivery. Saving a list, editing a request, repeating a confirmation or assigning a trip does not trigger additional email.
@@ -61,7 +61,7 @@ The person listed under **Registered by** can confirm a reimbursement account in
 
 Site Admins, Trip Admins and Super Admins can choose **Deny reimbursement** below the checklist for an unpaid, unlocked pending reservation before or after confirmation. The requester sees the reason exactly as entered. Confirming denial closes the request without saving checklist edits. Cancel returns to the checklist.
 
-Open **Club → Campsite Review** as a Site Admin, Trip Admin or Super Admin. A Finance Admin who is also a campsite coordinator may review reservations covered by a camping trip they coordinate and assign them only to their own trips. Coordinating a trip alone does not grant access to this page.
+Open **Trips → Campsite Review** as a Site Admin, Trip Admin or Super Admin. A Finance Admin who is also a campsite coordinator may review reservations covered by a camping trip they coordinate and assign them only to their own trips. Coordinating a trip alone does not grant access to this page.
 
 - **Needs review** lists unassigned reservations with outstanding checks. Choose **Confirm Campsite Details**. Compare the reservation and fees with the receipts. If no receipt is attached, verify the details with the requester. Leave disputed fields unchecked.
 - **Needs trip** lists confirmed, unassigned reservations, including ones already paid. Choose **View details** to revisit a pending reservation or **Edit Campsite Details** to correct a paid one. The original payment amount and history remain unchanged.
@@ -80,6 +80,24 @@ The payment history follows the campsite onto the trip, so a completed payout st
 In **Finances → Reimbursement Requests**, Finance Admins and Super Admins see pending club expenses and fully confirmed campsite requests. Assignment to a trip has no effect on eligibility. Choose **View details to pay or record reimbursement**. Check the reservation and the requester’s account. When recorded, the names of the reviewer and the person who added the campsite to a trip appear below the status. Receipts follow the details and payment sections. Choose **Review & Send Reimbursement** when available, or record an external reimbursement as described above. Check the recipient, destination and amount on final review. **Reimbursement Details** shows payment history.
 
 Use **All** to locate an unconfirmed request awaiting campsite review. To deny an eligible pending request, including one already assigned to a trip, open **View details**, select **Deny Reimbursement**, enter the reason and choose **Confirm Denial**. **The requester will see the exact reason you enter.** Leave out names, private information, and internal notes. Denial leaves the trip, campsite and registration cost intact. It blocks payment through both the request and the campsite and removes the fee from outstanding reimbursements. In the **Denied** or **All** list, open **View details** to see the reason, who denied the request and when.
+
+## Cancel a campsite and track a refund
+
+Site Admins, Finance Admins and Super Admins can open **Trips → Cancellations** and choose a trip. The **Campsite cancellations** link on a camping trip opens the same page with the trip selected. Finance Admins and Super Admins can also use **Finances → Campsite Reimbursements → Cancellations & repayments**. Existing bookmarks still work.
+
+All three roles can track the status and resend links to reservation holders. Only Finance Admins and Super Admins see the repayment amounts and variance on this page or accept a no-refund report. Site Admins can complete the entire request from Trips.
+
+New requests are limited to campsites whose campground has **Recreation.gov campground** checked and whose trip starts after today in Pacific time. The list excludes trips with no such campsites. Active assigned participants, guests and minors must be moved before requesting cancellation. The reservation holder only counts if signed up. Reclassification never removes existing cancellation history or disables repayment links. The cutoff is midnight at the start of the trip’s first day, even for a campsite with a later arrival. Choose **Select a specific trip** and pick a future trip. Changing the trip immediately updates the campsite choices and both the Outstanding and Settled lists. **Outstanding and Settled Cancellations** clears the selected sites and shows the history for every trip, including earlier trips. Changing the filter never sends a request. Resending an existing link, confirming cancellation, returning a refund and reviewing a no-refund report remain available after the cutoff.
+
+Select one or more empty sites and choose **Start cancellation request**. Review the trip, reservation holders, campsite dates and reimbursement status. Only **Request cancellation** in the dialog closes the sites to new bookings and emails the reservation holders. **Cancel** returns to the checklist without sending anything. **Select all eligible sites** skips disabled rows, including sites with active participants, missing reservation holders or unresolved payouts.
+
+Each selected site closes to new bookings and reimbursements immediately. Cragmont preserves the trip, campsite, participant signups and reimbursement history. Handle trip publication, participant communication, moves and participant refunds separately. Only the reservation holder can cancel the reservation on Recreation.gov. A request stays outstanding until the reservation holder responds and any repayment or no-refund review is complete.
+
+The reservation holder receives one private link per site, valid for 90 days. Use **Resend link** for a fresh link to the same record. Reservation holders can confirm cancellation while waiting for a refund. Unreimbursed reservation holders only need to confirm. Reimbursed reservation holders can go straight to returning the money once it arrives. Enter the exact refund in dollars and cents and continue to Stripe to pay by card. No receipt or approval is needed. The estimate subtracts $10 from the reimbursement with a minimum of zero. Card payments must be at least $0.50 and cannot exceed the reimbursement. Contact Finance about amounts outside that range.
+
+If a reservation holder receives no refund, Finance can review the report and choose **Accept no refund** to close the record. Until then, the same link allows payment if a refund arrives. **Variance** shows the amount returned minus the estimate. An unpaid checkout never counts as a return. Trip Profitability subtracts verified returns from campsite costs once and keeps the original payout history.
+
+Checkout uses the existing Stripe credentials and signed webhook endpoint for `checkout.session.completed` and `checkout.session.expired`. Cragmont also checks Stripe when the reservation holder returns. If checkout was interrupted, reopen the reservation holder link. Changing the amount requires the previous session to be confirmed expired or expired by Cragmont first. If Stripe cannot confirm the outcome, wait and retry the same link.
 
 ## PayPal account and application setup
 

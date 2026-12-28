@@ -12,7 +12,7 @@ class Admin::TripsController < Admin::BaseController
     authorize Trip
     @selected_statuses = selected_trip_statuses
     trips_scope = filtered_trips_scope(policy_scope(Trip))
-    @trips = trips_scope.includes(:campsite_coordinator, :partner_company, :class_signups, { campsite_signups: :campsite_signup_minors }, campsites: :campground).order(start_date: :asc, name: :asc)
+    @trips = trips_scope.includes(:campsite_coordinator, :partner_company, :class_signups, { campsite_signups: :campsite_signup_minors }, campsites: [ :campground, :campsite_cancellation ]).order(start_date: :asc, name: :asc)
   end
 
   def show
@@ -34,6 +34,7 @@ class Admin::TripsController < Admin::BaseController
         .includes(
           :campground,
           :reimbursement_request,
+          :campsite_cancellation,
           { registered_by: :payout_destination },
           { campsite_reimbursement: :attempts },
           :registration_reimbursed_by,
@@ -94,18 +95,10 @@ class Admin::TripsController < Admin::BaseController
       return
     end
 
-    if params[:trip_type].blank?
-      @trip_type_choice_required = true
-      @trip = Trip.new
-      authorize @trip
-      return
-    end
+    authorize Trip
+    return redirect_to admin_trips_path(new_trip: 1) unless Trip::TRIP_TYPES.include?(params[:trip_type])
 
-    @trip = Trip.new(
-      trip_type: selected_new_trip_type,
-      cost_cents: 0
-    )
-    authorize @trip
+    @trip = Trip.new(trip_type: params[:trip_type], cost_cents: 0)
   end
 
   def edit
@@ -115,8 +108,12 @@ class Admin::TripsController < Admin::BaseController
   def create
     return create_trip_with_campsite if @submission
 
-    @trip = Trip.new(trip_params)
-    authorize @trip
+    authorize Trip
+    fields = trip_params
+    if fields.key?(:trip_type) && !Trip::TRIP_TYPES.include?(fields[:trip_type])
+      return redirect_to admin_trips_path(new_trip: 1), alert: "Choose a valid trip type.", status: :see_other
+    end
+    @trip = Trip.new(fields)
     @gym_meetup_schedule = GymMeetupSchedule.new(gym_meetup_schedule_params.merge(trip: @trip))
 
     if params[:preview_meetups].present?
@@ -250,10 +247,6 @@ class Admin::TripsController < Admin::BaseController
     return {} unless params.key?(:gym_meetup_schedule)
 
     params.expect(gym_meetup_schedule: [ :frequency, :ends_on ])
-  end
-
-  def selected_new_trip_type
-    params[:trip_type].presence_in(Trip::TRIP_TYPES) || "camping"
   end
 
   def set_users

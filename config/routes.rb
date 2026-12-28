@@ -76,6 +76,7 @@ Rails.application.routes.draw do
   get "paypal/checkout/return", to: "paypal_checkouts#show", as: :paypal_checkout_return
   get "paypal/checkout/:token", to: "paypal_checkouts#choose", as: :paypal_checkout
   post "paypal/checkout/:token/capture", to: "paypal_checkouts#capture", as: :paypal_checkout_capture
+  resource :campsite_cancellation, only: %i[show update]
   get "payment_requests/:token", to: "trip_payment_requests#show", as: :trip_payment_request
 
   resources :trips, only: %i[index show] do
@@ -180,6 +181,10 @@ Rails.application.routes.draw do
       get "receipts/:attachment_id", on: :member, action: :receipt, as: :receipt
     end
     get "finances/campsite_reimbursements/:id/payment_link", to: "campsite_reimbursements#payment_link", as: :campsite_payment_link
+    resources :campsite_cancellations, path: "finances/campsite_reimbursements/cancellations", only: %i[index create] do
+      post :resend, on: :member
+      patch :review, on: :member
+    end
     get "finances/campsite_reimbursements", to: "campsite_reimbursements#index", as: :campsite_reimbursements
     resources :site_content, path: "content/settings", param: :key, only: %i[edit update]
     resources :content_pages, param: :slug, only: %i[edit update] do

@@ -2,7 +2,7 @@
 = ui_panel do
   .panel-header
     %div
-      %h2 Campground directory
+      = render "title", title: "Campground directory"
       %p Manage the places used by trip campsite reservations.
     = ui_link "New campground", new_admin_campground_path, variant: :primary
   - if @campgrounds.any?
@@ -11,12 +11,14 @@
         %tr
           %th{scope: "col"} Name
           %th{scope: "col"} Location
+          %th{scope: "col"} Recreation.gov
           %th{scope: "col"} Website
       %tbody{role: "rowgroup"}
         - @campgrounds.each do |campground|
           %tr{role: "row"}
             %td.admin-record-title{role: "cell"}= link_to campground.name, admin_campground_path(campground)
             %td{role: "cell", "data-label" => "Location"}= campground.location
+            %td{role: "cell", "data-label" => "Recreation.gov"}= campground.recreation_gov? ? "Yes" : "No"
             %td{role: "cell", "data-label" => "Website"}
               - if (website_url = campground_website_url(campground))
                 = link_to "Website", website_url, rel: "noopener", target: "_blank"

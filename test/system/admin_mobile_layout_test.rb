@@ -156,18 +156,51 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     assert_current_path admin_trip_path(trips(:yosemite))
   end
 
+  test "trip chooser opens over the filtered list and only navigates after a type is chosen" do
+    visit admin_trips_path(filters: 1, status: [ "published" ])
+    assert_no_difference "Trip.count" do
+      [ 1440, 760, 360, 320 ].each do |width|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 800, deviceScaleFactor: 1, mobile: false)
+        assert_selector ".admin-trips-heading h2 svg", count: 4
+        assert_selector ".admin-trips-table .trip-type-badge svg[data-trip-type=camping]"
+        assert_no_selector ".admin-record-title svg"
+        url = current_url
+        find_button("New trip", exact: true).send_keys(:enter)
+        assert_selector "dialog[open] .trip-type-choice-actions a svg", count: 4
+        assert_selector "dialog[open] a:focus", text: "Camping trip"
+        assert find("dialog[open]").evaluate_script("this.scrollWidth <= this.clientWidth")
+        find_link("Camping trip").send_keys(:escape)
+        assert_selector "button:focus", text: "New trip"
+        click_button "New trip", exact: true
+        click_button "Cancel", exact: true
+        assert_no_selector "dialog[open]"
+        assert_current_path url, url: true
+        assert_checked_field "Published"
+        assert_unchecked_field "Draft"
+      end
+      visit new_admin_trip_path
+      assert_selector "dialog[open] .trip-type-choice-actions"
+      click_link "Day trip", exact: true
+      assert_current_path new_admin_trip_path(trip_type: "day_trip")
+      assert_selector "h2 svg[data-trip-type=day_trip]"
+      assert_field "Trip name"
+    end
+  end
+
   test "mobile filters stay understandable and reimbursement can be completed from a record" do
     assign_role(users(:sam), :trip_admin)
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
     visit admin_trips_path
-    assert_selector ".trip-filter-disclosure:not([open]) > summary", text: "Draft, Published"
-    find(".trip-filter-disclosure > summary").send_keys(:return)
+    assert_no_selector ".trip-filter-disclosure"
+    assert_selector ".admin-trips-filters input[type=checkbox]", count: 4
+    assert_checked_field "Draft"
+    assert_checked_field "Published"
     find_field("Draft").send_keys(:space)
     find_field("Archived").send_keys(:space)
     assert_checked_field "Archived"
     assert_no_button "Apply filters"
     assert_current_path(/status(?:%5B%5D|\[\])=archived/i)
-    assert_selector ".trip-filter-disclosure[open] > summary", text: "Published, Archived"
+    assert_selector "#trip_status_archived:focus"
     assert_no_selector ".admin-record-table", text: trips(:jtree).name
     assert_checked_field "Published"
     assert_checked_field "Archived"
@@ -176,7 +209,7 @@ class AdminMobileLayoutTest < ApplicationSystemTestCase
     uncheck "Published"
     uncheck "Archived"
     assert_selector "#trip-results", text: "No trips found."
-    assert_selector ".trip-filter-disclosure[open] > summary", text: "No statuses selected"
+    assert_no_selector ".admin-trips-filters input:checked"
     check "Published"
     assert_link trips(:yosemite).name, href: admin_trip_path(trips(:yosemite))
 

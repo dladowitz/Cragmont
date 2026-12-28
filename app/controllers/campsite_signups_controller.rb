@@ -15,6 +15,11 @@ class CampsiteSignupsController < ApplicationController
     campsite = trip.campsites.find(params[:campsite_id])
     signup = trip.campsite_signups.active.find_or_initialize_by(user: current_user)
 
+    if campsite.cancellation_requested? || (signup.campsite&.cancellation_requested? && signup.current_payment&.pending?)
+      redirect_to trip_path(trip), alert: "This campsite is closed for cancellation.", status: :see_other
+      return
+    end
+
     claiming_spot = signup.new_record? || (signup.waitlisted? && (confirming_waitlist? || signing_up_from_waitlist?))
     if claiming_spot && trip.member_priority_blocks?(current_user)
       redirect_to trip_path(trip), alert: trip.member_priority_message, status: :see_other

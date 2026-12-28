@@ -45,6 +45,18 @@ class TripPolicy < ApplicationPolicy
     record.camping? && (global_finance_admin? || trip_admin? || assigned_campsite_coordinator?)
   end
 
+  def view_campsite_cancellations?
+    site_admin_access? || global_finance_admin?
+  end
+
+  def follow_up_campsite_cancellations?
+    record.camping? && !record.deleted? && view_campsite_cancellations?
+  end
+
+  def request_campsite_cancellations?
+    follow_up_campsite_cancellations? && record.start_date > PacificTime.date(Time.current)
+  end
+
   def reimburse_campsites?
     record.camping? && !record.deleted? && global_finance_admin?
   end

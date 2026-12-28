@@ -24,6 +24,7 @@ module Admin::PermissionsHelper
       [ "Campsite reimbursements", "View and pay", nil, nil, "View and pay", nil ]
     ],
     "Trips" => [
+      [ "Campsite cancellations", "Request and review", "Request", nil, "Request and review", nil ],
       [ "Campsite Review", "Confirm and assign", "Confirm and assign", nil, nil, "Confirm and assign" ],
       [ "Trips and trip details emails", "Manage", "Manage", nil, "View", "Manage" ],
       [ "Create, delete or restore trips", "Manage", "Manage", nil, nil, "Manage" ],

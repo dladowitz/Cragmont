@@ -52,6 +52,7 @@ class CampsiteSignup < ApplicationRecord
   validate :guest_link_is_valid
   validate :guest_limit_for_primary
   validate :campsite_belongs_to_trip
+  validate :campsite_accepts_bookings
   validate :attendance_dates_within_campsite_dates, if: :capacity_holding?
 
   before_validation :assign_trip_from_campsite
@@ -292,6 +293,14 @@ class CampsiteSignup < ApplicationRecord
 
   def assign_guest_trip
     self.trip ||= guest_of_signup&.trip
+  end
+
+  def campsite_accepts_bookings
+    return if canceled? || !campsite_id?
+    return unless new_record? || will_save_change_to_campsite_id? || status_in_database.in?(%w[waitlisted canceled])
+
+    # Serialize assignments with cancellation requests and check a fresh reservation.
+    errors.add(:campsite, "is closed for cancellation") if Campsite.lock.find_by(id: campsite_id)&.cancellation_requested?
   end
 
   def assign_capacity_status

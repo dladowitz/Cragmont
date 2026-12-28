@@ -11,9 +11,11 @@ class Admin::CampsiteSignupsController < Admin::BaseController
   before_action :authorize_trip_participant_management,
     only: %i[create make_waitlist_eligible revoke_waitlist_eligibility move_to_campsite move_to_waitlist remove_from_campsite remove_from_waitlist email_participant_link]
 
+  before_action :require_open_campsite, only: %i[create move_to_campsite]
+
   def create
     trip = @trip
-    campsite = trip.campsites.find(add_participant_params[:campsite_id])
+    campsite = @booking_campsite
     return if invalid_waive_payment_params?(trip)
 
     if existing_account_participant?
@@ -56,7 +58,7 @@ class Admin::CampsiteSignupsController < Admin::BaseController
   def move_to_campsite
     trip = @trip
     signup = trip.campsite_signups.find(params[:id])
-    campsite = trip.campsites.find(move_to_campsite_params[:campsite_id])
+    campsite = @booking_campsite
     return if invalid_waive_payment_params?(trip, move_to_campsite_params)
 
     if signup.guest?
@@ -143,6 +145,14 @@ class Admin::CampsiteSignupsController < Admin::BaseController
   end
 
   private
+
+  def require_open_campsite
+    attributes = action_name == "create" ? add_participant_params : move_to_campsite_params
+    @booking_campsite = @trip.campsites.find(attributes[:campsite_id])
+    if @booking_campsite.cancellation_requested?
+      redirect_to admin_trip_path(@trip), alert: "This campsite is closed for cancellation.", status: :see_other
+    end
+  end
 
   def set_trip
     @trip = Trip.find(params[:trip_id])

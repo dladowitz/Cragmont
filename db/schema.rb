@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -59,6 +59,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_060000) do
     t.string "website"
     t.boolean "recreation_gov", default: false, null: false
     t.index ["name"], name: "index_campgrounds_on_name"
+  end
+
+  create_table "campsite_cancellations", force: :cascade do |t|
+    t.bigint "campsite_id", null: false
+    t.bigint "reimbursement_attempt_id"
+    t.bigint "holder_id"
+    t.bigint "requested_by_id"
+    t.bigint "reviewed_by_id"
+    t.integer "reimbursed_cents", null: false
+    t.integer "estimated_cents", null: false
+    t.datetime "confirmed_at"
+    t.datetime "no_refund_reported_at"
+    t.datetime "reviewed_at"
+    t.integer "checkout_cents"
+    t.integer "checkout_version", default: 0, null: false
+    t.string "stripe_session_id"
+    t.string "stripe_payment_intent_id"
+    t.integer "returned_cents"
+    t.datetime "paid_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["campsite_id"], name: "index_campsite_cancellations_on_campsite_id", unique: true
+    t.index ["holder_id"], name: "index_campsite_cancellations_on_holder_id"
+    t.index ["reimbursement_attempt_id"], name: "index_campsite_cancellations_on_reimbursement_attempt_id"
+    t.index ["requested_by_id"], name: "index_campsite_cancellations_on_requested_by_id"
+    t.index ["reviewed_by_id"], name: "index_campsite_cancellations_on_reviewed_by_id"
+    t.index ["stripe_payment_intent_id"], name: "index_campsite_cancellations_on_stripe_payment_intent_id", unique: true
+    t.index ["stripe_session_id"], name: "index_campsite_cancellations_on_stripe_session_id", unique: true
+    t.check_constraint "estimated_cents >= 0 AND estimated_cents <= reimbursed_cents AND checkout_cents >= 50 AND checkout_cents <= reimbursed_cents", name: "cancellation_amounts"
+    t.check_constraint "paid_at IS NULL AND returned_cents IS NULL AND stripe_payment_intent_id IS NULL OR paid_at IS NOT NULL AND returned_cents IS NOT NULL AND checkout_cents IS NOT NULL AND returned_cents = checkout_cents AND stripe_payment_intent_id IS NOT NULL AND stripe_session_id IS NOT NULL AND no_refund_reported_at IS NULL", name: "cancellation_settlement"
   end
 
   create_table "campsite_parking_spots", force: :cascade do |t|
@@ -1007,6 +1037,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_060000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "campsite_cancellations", "campsite_reimbursement_attempts", column: "reimbursement_attempt_id"
+  add_foreign_key "campsite_cancellations", "campsites"
+  add_foreign_key "campsite_cancellations", "users", column: "holder_id", on_delete: :nullify
+  add_foreign_key "campsite_cancellations", "users", column: "requested_by_id", on_delete: :nullify
+  add_foreign_key "campsite_cancellations", "users", column: "reviewed_by_id", on_delete: :nullify
   add_foreign_key "campsite_parking_spots", "campsite_signups", column: "assigned_campsite_signup_id"
   add_foreign_key "campsite_parking_spots", "campsites", on_delete: :cascade
   add_foreign_key "campsite_reimbursement_attempts", "campsite_reimbursements"

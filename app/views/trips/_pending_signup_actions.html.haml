@@ -5,7 +5,9 @@
   - if payment&.pending? && payment.online? && !signup.guest?
     - path = trip_campsite_campsite_signup_path(@trip, campsite)
     .pending-signup-actions{data: { controller: "modal" }}
-      - if payment.paypal_source?
+      - if campsite.cancellation_requested?
+        %p Please contact the trip coordinator about this reservation.
+      - elsif payment.paypal_source?
         = button_to "Return to payment", path, class: "button", form: { data: { turbo: false } }
       - elsif payment.verified_checkout_url
         = ui_link "Return to payment", payment.verified_checkout_url, variant: :primary, target: "_blank", rel: "noopener"

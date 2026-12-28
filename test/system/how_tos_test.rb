@@ -178,9 +178,11 @@ class HowTosTest < ApplicationSystemTestCase
       unless mobile
         assert_equal 1, all(".admin-nav a, .admin-nav button, .admin-nav summary").map { |item| item.native.rect.y }.uniq.size
       end
+      find(".admin-nav summary", text: "Trips").click
+      assert_link "Trip Reports", href: admin_trip_reports_path
+      find(".admin-nav summary", text: "Trips").send_keys(:escape)
       find(".admin-nav summary", text: "Club").click
       assert_link "Users", href: admin_users_path
-      assert_link "Trip Reports", href: admin_trip_reports_path
       [ "Page Copy", "Partners", "Campgrounds" ].each { |label| assert_link label }
       find(".admin-nav summary", text: "Club").send_keys(:escape)
       find(".admin-nav-toggle").click if mobile

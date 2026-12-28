@@ -130,6 +130,7 @@ class ReimbursementRequest < ApplicationRecord
   def manual_reimbursement_available?
     return false unless ready_for_payment? && registration_fee_cents.between?(1, 2_147_483_647)
     if campsite
+      return false if campsite.cancellation_requested?
       return false if campsite.registered_by_id != user_id || campsite.registration_fee_cents != registration_fee_cents
       return false if campsite.registration_reimbursed?
     end

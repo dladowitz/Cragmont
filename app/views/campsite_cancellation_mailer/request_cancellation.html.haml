@@ -1,0 +1,10 @@
+%p Hi #{@cancellation.holder.first_name},
+%p Please cancel your reservation for #{@reservation} on Recreation.gov if you haven’t already.
+- if @cancellation.reimbursed?
+  %p Cragmont reimbursed you #{format_cents(@cancellation.reimbursed_cents)}. After the typical $10 cancellation fee, we estimate a refund of #{format_cents(@cancellation.estimated_cents)}.
+  %p Once the refund arrives, enter the exact amount and return it by card. You can also confirm cancellation while you wait or tell us if there’s no refund.
+  %p= link_to "Return the refund or confirm cancellation", @link
+- else
+  %p The club hasn’t reimbursed you. No repayment is due.
+  %p= link_to "Confirm cancellation", @link
+%p Thanks for helping the club keep track of this site.

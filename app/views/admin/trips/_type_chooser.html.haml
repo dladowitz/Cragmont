@@ -1,0 +1,14 @@
+%div{data: { controller: "trip-type-chooser", action: "turbo:before-cache@document->trip-type-chooser#close" }}
+  = ui_button "New trip", type: :button, aria: { haspopup: "dialog", controls: "new-trip-chooser" }, data: { action: "trip-type-chooser#open", trip_type_chooser_target: "trigger" }
+  %dialog#new-trip-chooser.signup-modal.admin-trip-type-modal{aria: { labelledby: "trip-type-heading", describedby: "trip-type-instructions" }, data: { action: "click->trip-type-chooser#closeOnBackdrop", trip_type_chooser_target: "dialog" }}
+    .signup-modal-content
+      %div
+        %h2#trip-type-heading What kind of trip is this?
+        %p#trip-type-instructions Choose a trip type to open its setup form.
+      .trip-type-choice-actions
+        - Trip::TRIP_TYPE_LABELS.each do |trip_type, label|
+          = ui_link new_admin_trip_path(trip_type: trip_type), variant: (trip_type == "camping" ? :primary : :secondary), autofocus: (trip_type == "camping") do
+            = render "admin/trips/type_icon", trip_type: trip_type
+            %span= label.capitalize
+      = ui_actions(kind: :form) do
+        = ui_button "Cancel", type: :button, variant: :secondary, data: { action: "trip-type-chooser#close" }

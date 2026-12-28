@@ -14,12 +14,11 @@ class GymOutingsTest < ActionDispatch::IntegrationTest
     log_in_as(users(:alex))
     get admin_trips_url
     assert_select ".admin-trips-table .trip-type-badge.gym-outing-badge", text: "Gym Outing"
-    get new_admin_trip_url
-    assert_select "a[href='#{new_admin_trip_path(trip_type: 'gym_outing')}']", text: "Gym outing"
+    assert_select "#new-trip-chooser a[href='#{new_admin_trip_path(trip_type: 'gym_outing')}'] span", text: "Gym outing"
 
     get new_admin_trip_url(trip_type: "gym_outing")
     assert_response :success
-    assert_select "h2", text: "New gym outing"
+    assert_select "h2.page-title-with-icon span", text: "New gym outing"
     assert_select "input[name='trip[trip_type]'][value='gym_outing']"
     assert_select "label[for='trip_name']", text: /Gym outing name/
     assert_select "input[name='trip[meeting_time]'][required]"

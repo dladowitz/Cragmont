@@ -9,6 +9,9 @@ module Admin::NavigationHelper
   end
 
   def admin_section?(path)
+    # The bookmarked cancellation URL is nested under Campsite Reimbursements.
+    return path == admin_campsite_cancellations_path if controller_name == "campsite_cancellations"
+
     return true if request.path == path || request.path.start_with?("#{path}/")
 
     case path
@@ -39,14 +42,21 @@ module Admin::NavigationHelper
     backend["Deleted Users"] = admin_deleted_users_path if policy(User).manage_deleted?
     backend["Permissions"] = admin_permissions_path if policy(:permission).index?
     support = current_user.general_admin_access? ? { "Help" => admin_help_requests_path, "How-To" => admin_how_tos_path } : {}
-    { "Club" => admin_club_links, "Finances" => admin_finance_links, "Support" => support, "Backend" => backend }.reject { |_, links| links.empty? }
+    { "Trips" => admin_trip_links, "Club" => admin_club_links, "Finances" => admin_finance_links, "Support" => support, "Backend" => backend }.reject { |_, links| links.empty? }
+  end
+
+  def admin_trip_links
+    links = {}
+    links["Trips"] = admin_trips_path if policy(Trip).index?
+    links["Trip Reports"] = admin_trip_reports_path if policy(TripReport).index?
+    links["Campsite Review"] = admin_campsite_reviews_path if policy(ReimbursementRequest).campsite_review?
+    links["Cancellations"] = admin_campsite_cancellations_path if policy(Trip).view_campsite_cancellations?
+    links
   end
 
   def admin_club_links
     links = {}
-    links["Campsite Review"] = admin_campsite_reviews_path if policy(ReimbursementRequest).campsite_review?
     links["Users"] = admin_users_path if policy(User).index?
-    links["Trip Reports"] = admin_trip_reports_path if policy(TripReport).index?
     links["Page Copy"] = admin_content_path if policy(ContentPage).index?
     links["Campgrounds"] = admin_campgrounds_path if policy(Campground).index?
     links["Partners"] = admin_partner_companies_path if policy(PartnerCompany).index?

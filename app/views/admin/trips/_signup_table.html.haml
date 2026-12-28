@@ -1,6 +1,6 @@
 - waitlist = local_assigns.fetch(:waitlist, false)
 - trip = local_assigns[:trip]
-- campsites = Array(local_assigns[:campsites])
+- campsites = Array(local_assigns[:campsites]).reject(&:cancellation_requested?)
 - read_only = local_assigns.fetch(:read_only, false)
 - payment_read_only = local_assigns.fetch(:payment_read_only, read_only)
 - allowed_signup_tooltip = "Participants can sign themselves up from the waitlist"
@@ -139,7 +139,7 @@
                   = preview_campsite.site_number
               - else
                 %span.muted.admin-waitlist-campsite-name No campsite
-              = ui_button("Add", variant: :secondary, class: "admin-table-action-button", "data-action" => "modal#open", :type => "button")
+              = ui_button("Add", disabled: campsites.empty?, variant: :secondary, class: "admin-table-action-button", "data-action" => "modal#open", :type => "button")
               %dialog.signup-modal{"data-action" => "click->modal#closeOnBackdrop", "data-modal-target" => "dialog"}
                 .signup-modal-content
                   %div

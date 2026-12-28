@@ -2,7 +2,7 @@
 = ui_panel do
   .panel-header
     %div
-      %h2 Edit #{@trip.name}
+      = render "admin/trips/form_title", title: "Edit #{@trip.name}", trip_type: @trip.trip_type
     = ui_actions do
       = ui_button("Update Trip", variant: :primary, form: "admin-trip-form", type: "submit")
   = render "form", trip: @trip
