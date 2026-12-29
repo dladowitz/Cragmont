@@ -5,6 +5,8 @@ export default class extends Controller {
     this.fit = () => {
       const title = this.element
       title.style.removeProperty("font-size")
+      if (title.matches(".resource-entry h2") && window.matchMedia("(max-width: 760px)").matches) return
+
       const text = title.firstElementChild
       const fits = () => text.getClientRects().length === 1 && title.scrollWidth <= title.clientWidth
       if (!title.clientWidth || fits()) return

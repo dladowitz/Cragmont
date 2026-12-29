@@ -5,7 +5,10 @@
   = ui_panel do
     .panel-header.profile-panel-header
       %div
-        %h1.reimbursements-title Reimbursements
+        %h1.page-title-with-icon.reimbursements-title
+          %svg.account-banknote{viewBox: "5 9 22 14", width: 22, height: 14, "aria-hidden" => "true", focusable: "false"}
+            = render "admin/shared/banknote", x: 6, y: 10
+          %span Reimbursements
     %section.reimbursement-options{aria: { labelledby: "expense-choices" }}
       %h2#expense-choices What did you pay for?
       = render "choices"
@@ -20,12 +23,13 @@
       = ui_link account_action, edit_profile_payout_destination_path, variant: :secondary
     = render "account_warning", show_setup_link: false
   = ui_panel do
-    = render "status_filter", selected: @status
-    - if @requests_by_status.empty?
-      %p.muted= @status == "all" ? "You haven’t submitted any reimbursement requests yet." : "No #{@status} reimbursement requests."
-    - else
-      %div{data: { controller: "reimbursement-dialog" }}
-        = render "requests"
-        %dialog.signup-modal.reimbursement-dialog{aria: { labelledby: "reimbursement-dialog-title" }, data: { reimbursement_dialog_target: "dialog", action: "click->reimbursement-dialog#backdrop close->reimbursement-dialog#closed cancel->reimbursement-dialog#cancel" }}
-          = turbo_frame_tag "reimbursement_detail", target: "_top", data: { reimbursement_dialog_target: "frame", action: "turbo:frame-missing->reimbursement-dialog#fallback" }
+    = turbo_frame_tag "reimbursement_history", data: { controller: "reimbursement-history", action: "turbo:before-frame-render->reimbursement-history#preservePosition:self turbo:frame-load->reimbursement-history#focusFilter:self turbo:frame-missing->reimbursement-history#fallback:self" } do
+      = render "status_filter", selected: @status, buttons: true
+      - if @requests_by_status.empty?
+        %p.muted{role: "status"}= @status == "all" ? "You haven’t submitted any reimbursement requests yet." : "No #{@status} reimbursement requests."
+      - else
+        %div{data: { controller: "reimbursement-dialog" }}
+          = render "requests"
+          %dialog.signup-modal.reimbursement-dialog{aria: { labelledby: "reimbursement-dialog-title" }, data: { reimbursement_dialog_target: "dialog", action: "click->reimbursement-dialog#backdrop close->reimbursement-dialog#closed cancel->reimbursement-dialog#cancel" }}
+            = turbo_frame_tag "reimbursement_detail", target: "_top", data: { reimbursement_dialog_target: "frame", action: "turbo:frame-missing->reimbursement-dialog#fallback" }
 %p.background-image-caption Castle Valley, UT. Castleton Tower.

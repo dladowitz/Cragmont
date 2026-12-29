@@ -793,6 +793,45 @@ class ReimbursementsTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "mobile history filters keep their position even when every expense disappears" do
+    user = users(:sam)
+    3.times do |day|
+      user.reimbursement_requests.create!(request_type: "club_expense", expense_date: Date.new(2026, 7, day + 1),
+        paid_to: "Granite Market", description: "Coffee and snacks for the club meeting", fees_paid: "35.40")
+    end
+    log_in_as(user)
+    visit reimbursements_path
+    [ 320, 541, 760, 390 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 740, deviceScaleFactor: 1, mobile: true)
+      filters = find(".request-status-links")
+      assert_selector ".request-status-links .button", count: 5
+      assert_selector ".request-status-links .button.secondary", count: 4
+      assert filters.evaluate_script("this.scrollWidth <= this.clientWidth && parseFloat(getComputedStyle(this).gap) >= 8")
+      assert filters.evaluate_script("Array.from(this.children).every(a => a.clientWidth >= a.scrollWidth && a.offsetHeight >= 44)")
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+    end
+
+    filters = find(".request-status-links")
+    filters.execute_script("window.scrollBy(0, this.getBoundingClientRect().top - 80)")
+    position = page.evaluate_script("scrollY")
+    assert_operator position, :>, 0
+    %w[Paid Denied Withdrawn Pending All].each do |status|
+      find(".request-status-links a", text: status).click
+      assert_current_path reimbursements_path(status: status.downcase)
+      assert_selector ".request-status-links a[aria-current=page]:focus", text: status
+      assert_selector ".request-status-links .button:not(.secondary)", count: 1
+      assert_equal 1, all(".request-status-links .button.secondary", count: 4).map { |button| button.native.css_value("color") }.uniq.size
+      assert_in_delta position, page.evaluate_script("scrollY"), 1
+    end
+    assert_selector ".reimbursement-request-group tbody tr", count: 3
+    first(".reimbursement-title").click
+    assert_selector "dialog[open]", text: "Granite Market"
+    page.send_keys(:escape)
+    assert_no_selector "dialog[open]"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "finance can filter requests directly on mobile and keep the status on desktop" do
     users(:alex).roles = [ roles(:platform_admin) ]
     log_in_as(users(:alex))

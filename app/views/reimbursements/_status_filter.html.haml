@@ -2,7 +2,10 @@
 - count = pluralize(total, "request") if local_assigns.key?(:total)
 %nav.request-status-links{aria: {label: local_assigns.fetch(:filter_label, "Reimbursement status")}}
   - options.each do |label, status|
-    - if count && status == selected
+    - if local_assigns[:buttons]
+      = ui_link label, url_for(action: :index, status: status), variant: (status == selected ? :primary : :secondary),
+        aria: { current: ("page" if status == selected) }, data: { turbo_action: "advance" }
+    - elsif count && status == selected
       .request-filter-current
         = link_to label, url_for(action: :index, status: status), aria: { current: "page", describedby: "active-request-count" }
         %span#active-request-count= count
