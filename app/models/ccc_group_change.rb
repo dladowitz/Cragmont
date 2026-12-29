@@ -2,7 +2,7 @@ class CccGroupChange < ApplicationRecord
   belongs_to :requested_by, -> { with_deleted }, class_name: "User", optional: true
   scope :pending, -> { where(status: "pending") }
 
-  after_create_commit :schedule
+  after_create_commit :schedule, if: -> { status == "pending" }
 
   def self.fingerprint(email)
     OpenSSL::HMAC.hexdigest("SHA256", Rails.application.key_generator.generate_key("ccc group change"), email.to_s)
@@ -10,7 +10,7 @@ class CccGroupChange < ApplicationRecord
 
   def self.record!(user, admin)
     create!(user_id: user.id, requested_by_id: admin.id, add_member: user.member?,
-      address_fingerprint: fingerprint(user.email))
+      address_fingerprint: fingerprint(user.email), status: CccGroupWriter.writes_enabled? ? "pending" : "disabled")
   end
 
   def current_for?(user)

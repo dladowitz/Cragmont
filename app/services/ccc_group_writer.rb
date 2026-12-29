@@ -1,8 +1,18 @@
 class CccGroupWriter < CccDirectoryClient
   SCOPE = "https://www.googleapis.com/auth/admin.directory.group.member"
 
+  def self.writes_enabled?
+    new.enabled?
+  end
+
+  def enabled?
+    @enabled && @key.present? && @subject.present?
+  end
+
   def initialize(env: ENV)
-    @enabled = env["CCC_GROUP_WRITES_ENABLED"] == "true"
+    # Tests inject simulated credentials. Never use inherited live settings outside production.
+    allow_writes = Rails.env.production? || (Rails.env.test? && !env.equal?(ENV))
+    @enabled = allow_writes && env["CCC_GROUP_WRITES_ENABLED"] == "true"
     if env["CCC_GROUP_REUSE_DIRECTORY_CREDENTIALS"] == "true"
       @key = env["CCC_DIRECTORY_SERVICE_ACCOUNT_JSON"]
       @subject = env["CCC_DIRECTORY_SUBJECT"]
@@ -44,7 +54,7 @@ class CccGroupWriter < CccDirectoryClient
 
   def with_member(email)
     return :invalid_address unless email.present? && email.bytesize <= 254 && URI::MailTo::EMAIL_REGEXP.match?(email)
-    return :disabled unless @enabled && @key.present? && @subject.present?
+    return :disabled unless enabled?
 
     token = access_token
     return :failed if token.blank?

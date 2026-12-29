@@ -33,7 +33,7 @@ Keep `CCC_GROUP_WRITES_ENABLED` unset or false during setup. Choose one credenti
 
 The writer requests `https://www.googleapis.com/auth/admin.directory.group.member` for [members.insert](https://developers.google.com/workspace/admin/directory/reference/rest/v1/members/insert) and [members.delete](https://developers.google.com/workspace/admin/directory/reference/rest/v1/members/delete). The selected Workspace subject needs permission to read, add and remove members. Groups Editor includes those privileges. Use the narrowest available assignment covering CCC Members. Google access can extend beyond this group even though the app fixes the group and never updates roles.
 
-Before enabling, check for pending changes and allow them to finish disabled or expire. Only with explicit approval, set `CCC_GROUP_WRITES_ENABLED=true` on the worker and restart it. Even a local server targets the real Google group. Keep writes off in tests and staging. Disabled changes do not replay automatically.
+Before enabling, check for pending changes and allow them to finish disabled or expire. Only with explicit approval, set `CCC_GROUP_WRITES_ENABLED=true` on the worker and restart it. Only production can use live group writes. Development and staging block changes even when the flag is set. Tests inject simulated settings. Disabled changes do not replay automatically.
 
 To stop writes, turn off the write flag and restart the worker. Remove the membership write scope from delegation. With shared accounts, preserve the read-only scope and key for signup and restore the bot's prior permissions. With separate accounts, revoke the standalone writer grant and key. Existing Google memberships remain unchanged.
 
@@ -53,4 +53,4 @@ Profile shows the current address’s discussion group status. On Edit profile, 
 
 Site Admins and Super Admins see direct memberships under Cragmont site roles on User details. They can adjust the Everyone Email Group, Welcome Wagon and Leaders in CCC Google Groups on Edit user, using Update User. Only changed, available checkboxes can write. A signed form ties the original selections to the admin, user and saved address. Other roles cannot fetch these lists or submit changes. Group access never grants website roles or CCC membership.
 
-All three email lists use the same write gate as the CCC Members writer. On an enabled local server, creating an opted-in nonmember account or saving a changed checkbox affects the real group. Use simulated Google responses in tests. Verify permissions separately for each group before rollout.
+All three email lists use the same write gate as the CCC Members writer. With production writes enabled, creating an opted-in nonmember account or saving a changed checkbox affects the real group. Use simulated Google responses in tests. Verify permissions separately for each group before rollout.

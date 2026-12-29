@@ -2,6 +2,7 @@ require "test_helper"
 
 class CccGroupChangeJobTest < ActiveJob::TestCase
   setup do
+    simulate_group_writes_enabled
     @user = users(:sam)
     @admin = users(:alex)
     @calls = []

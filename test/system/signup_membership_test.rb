@@ -97,6 +97,7 @@ class SignupMembershipSystemTest < ApplicationSystemTestCase
   end
 
   test "new users reach trips immediately at phone and desktop widths" do
+    simulate_group_writes_enabled
     [ 320, 390, 1440 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 860,
         deviceScaleFactor: 1, mobile: width < 760)

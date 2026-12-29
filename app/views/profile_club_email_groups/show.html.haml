@@ -25,6 +25,8 @@
       Subscribed
     - when :unsubscribed
       = @pending ? "Subscription pending" : "Not subscribed"
+    - when :disabled
+      %span.muted Google Groups writes are disabled. You can’t join or leave the email group here.
     - when :invalid_address
       Save a valid email address to check your subscription.
     - else

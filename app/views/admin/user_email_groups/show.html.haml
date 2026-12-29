@@ -23,5 +23,8 @@
           = label
           = { owner: "(owner)", manager: "(manager)", protected: "(protected address)" }.fetch(status, "(unavailable)")
   %p.muted#admin-groups-note
-    Use Club member above to update the Members group. Check or uncheck the other groups for
-    %strong= @user.email
+    - if @states.value?(:disabled)
+      Google Groups writes are disabled. You can’t add or remove people here.
+    - else
+      Use Club member above to update the Members group. Check or uncheck the other groups for
+      %strong= @user.email

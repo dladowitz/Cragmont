@@ -1,12 +1,12 @@
 class RegistrationsController < ApplicationController
   def new
     @user = User.new
-    @subscribe = true
+    @subscribe = CccGroupWriter.writes_enabled?
   end
 
   def create
     @user = User.new(registration_params)
-    @subscribe = params.dig(:user, :subscribe) == "1"
+    @subscribe = CccGroupWriter.writes_enabled? && params.dig(:user, :subscribe) == "1"
     @user.club_email_group_signup = "requested" if @subscribe && @user.email.present?
     @user.member = false
     @user.directory_membership_status = "pending" if @user.email.present?

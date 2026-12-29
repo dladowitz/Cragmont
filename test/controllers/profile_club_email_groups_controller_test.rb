@@ -83,7 +83,7 @@ class ProfileClubEmailGroupsControllerTest < ActionDispatch::IntegrationTest
   test "profile is read only and protected entries cannot get an editable snapshot" do
     log_in_as @user
     { subscribed: "Subscribed", unsubscribed: "Not subscribed", owner: "In group (owner)",
-      manager: "In group (manager)", protected: "verify this address", failed: "couldn’t check" }.each do |state, label|
+      manager: "In group (manager)", disabled: "Google Groups writes are disabled", protected: "verify this address", failed: "couldn’t check" }.each do |state, label|
       @state[:status] = state
       get profile_club_email_group_path, headers: { "Turbo-Frame" => "club-email-group" }
       assert_select "turbo-frame#club-email-group", text: /#{Regexp.escape(label)}/

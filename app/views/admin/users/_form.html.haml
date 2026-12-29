@@ -1,3 +1,4 @@
+- writes_enabled = CccGroupWriter.writes_enabled?
 - removing = user.persisted? && user.member_in_database
 - confirmation = removing ? { controller: "group-removal", action: "submit->group-removal#confirm" } : {}
 = form_with model: [:admin, user], class: "admin-form user-form", data: confirmation do |form|
@@ -39,15 +40,18 @@
       No
     - if user.persisted?
       %p.muted#club-member-sync
-        Changing Club member starts a sync with the CCC Members Google Group.
-        %br
-        %strong Yes
-        attempts to add the saved email address.
-        %br
-        %strong No
-        attempts to remove it.
-        %br
-        Cragmont matches only the exact email address. First and last names are ignored.
+        - if writes_enabled
+          Changing Club member starts a sync with the CCC Members Google Group.
+          %br
+          %strong Yes
+          attempts to add the saved email address.
+          %br
+          %strong No
+          attempts to remove it.
+          %br
+          Cragmont matches only the exact email address. First and last names are ignored.
+        - else
+          Google Groups writes are disabled. Changing Club member updates Cragmont only.
   - if user.persisted? && policy(user).manage_email_groups?
     %fieldset.user-form-section.user-google-groups
       %legend CCC Google Groups
@@ -79,7 +83,9 @@
           Saving will mark
           %strong= user.full_name
           as a non-member.
-          - if user.email_in_database.present?
+          - if !writes_enabled
+            Google Groups writes are disabled. This won’t remove anyone from the Members group.
+          - elsif user.email_in_database.present?
             Cragmont will attempt to remove
             %strong= user.email_in_database
             from the CCC Members Google Group. They may stop receiving group email.

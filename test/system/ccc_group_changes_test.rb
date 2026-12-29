@@ -2,6 +2,7 @@ require "application_system_test_case"
 
 class CccGroupChangesSystemTest < ApplicationSystemTestCase
   test "membership changes require an explicit accessible removal confirmation at phone through desktop widths" do
+    simulate_group_writes_enabled
     log_in_as users(:alex)
     user = users(:sam)
     user.update!(email: "#{"climber" * 8}@example.org")
@@ -52,6 +53,37 @@ class CccGroupChangesSystemTest < ApplicationSystemTestCase
       assert_text "Previous requests"
       check_fit
       assert_not user.reload.member?
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "disabled writes are explained on signup, profile, user details, and membership removal" do
+    [ 320, 1440 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 890,
+        deviceScaleFactor: 1, mobile: width < 980)
+      visit new_registration_path
+      assert_selector "#club-email-note", text: "Google Groups writes are disabled"
+      assert_selector "#user_subscribe[disabled]"
+      page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+      log_in_as users(:alex)
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 890,
+        deviceScaleFactor: 1, mobile: width < 980)
+      visit edit_profile_path
+      assert_selector "#edit-club-email-group", text: "Google Groups writes are disabled"
+      user = users(:sam)
+      user.update_columns(member: true)
+      visit admin_user_path(user)
+      assert_text "Google Groups writes are disabled"
+      visit edit_admin_user_path(user)
+      assert_selector "#club-member-sync", text: "Google Groups writes are disabled"
+      assert_selector "#admin-groups-note", text: "Google Groups writes are disabled"
+      check_fit
+      choose "No", exact: true
+      click_button "Update User"
+      assert_selector "dialog[open]", text: "Google Groups writes are disabled"
+      within("dialog[open]") { click_button "Cancel", exact: true }
+      page.driver.browser.manage.delete_all_cookies
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")

@@ -12,6 +12,16 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
+    # Exercise the enabled form without enabling network calls in the writer.
+    def simulate_group_writes_enabled
+      @original_group_gate = CccGroupWriter.method(:writes_enabled?)
+      CccGroupWriter.define_singleton_method(:writes_enabled?) { true }
+    end
+
+    teardown do
+      CccGroupWriter.define_singleton_method(:writes_enabled?, @original_group_gate) if @original_group_gate
+    end
+
     SIGNATURE_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=".freeze
 
     def waiver_pdf_pages(pdf)

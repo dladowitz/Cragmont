@@ -10,7 +10,17 @@ class Admin::CccGroupChangesTest < ActionDispatch::IntegrationTest
     log_in_as @admin
   end
 
+  test "disabled changes stay local and never queue a later write" do
+    assert_no_enqueued_jobs only: CccGroupChangeJob do
+      save_member("true")
+      assert_redirected_to admin_user_path(@user)
+      assert @user.reload.member?
+      assert_equal "disabled", CccGroupChange.last.status
+    end
+  end
+
   test "explicit transitions audit the actor and queue only change IDs after save" do
+    simulate_group_writes_enabled
     assert_no_emails do
       assert_enqueued_jobs 1, only: CccGroupChangeJob do
         save_member("true")

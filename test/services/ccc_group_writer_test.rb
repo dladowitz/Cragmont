@@ -23,6 +23,25 @@ class CccGroupWriterTest < ActiveSupport::TestCase
     @client.send(:directory_http).adapter :test, @stubs
   end
 
+  test "development and staging block every group even with the production write flag" do
+    original = Rails.method(:env)
+    %w[development staging].each do |environment|
+      Rails.define_singleton_method(:env) { ActiveSupport::StringInquirer.new(environment) }
+      shared = DIRECTORY_ENV.merge("CCC_GROUP_WRITES_ENABLED" => "true", "CCC_GROUP_REUSE_DIRECTORY_CREDENTIALS" => "true")
+      [ WRITER_ENV, shared ].each do |settings|
+        writers = [ CccGroupWriter.new(env: settings), ClubEmailGroup.new(env: settings) ]
+        writers.concat(AdminEmailGroup::GROUPS.keys.map { |name| AdminEmailGroup.new(name, env: settings) })
+        writers.each do |writer|
+          writer.define_singleton_method(:access_token) { raise "Unexpected Google access" }
+          assert_equal :disabled, writer.apply(EMAIL, add: true)
+          assert_equal :disabled, writer.apply(EMAIL, add: false)
+        end
+      end
+    end
+  ensure
+    Rails.define_singleton_method(:env, original)
+  end
+
   test "writer is separately gated and rejects missing or invalid addresses" do
     [ nil, "TRUE", "false", "1" ].each do |flag|
       client = CccGroupWriter.new(env: WRITER_ENV.merge("CCC_GROUP_WRITES_ENABLED" => flag))

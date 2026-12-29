@@ -28,6 +28,7 @@ class SignupMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "email group starts checked but respects opt-out on validation and missing checkbox submissions" do
+    simulate_group_writes_enabled
     get new_registration_path
     assert_select "input#user_subscribe[checked]"
     attributes = { first_name: "Pat", last_name: "", email: "pat@example.org", password: "password" }
@@ -40,6 +41,18 @@ class SignupMembershipTest < ActionDispatch::IntegrationTest
     end
     post registration_path, params: { user: attributes.merge(last_name: "Rock", club_email_group_signup: "pending") }
     assert_nil User.find_by!(email: attributes[:email]).club_email_group_signup
+  end
+
+  test "disabled signup explains why the checkbox is unavailable and ignores a forced opt-in" do
+    get new_registration_path
+    assert_select "#club-email-note", /Google Groups writes are disabled/
+    assert_select "input#user_subscribe[disabled]:not([checked])"
+    post registration_path, params: { user: { first_name: "Jules", last_name: "Eichorn",
+      email: "jules@example.org", password: "password", subscribe: "1" } }
+    assert_redirected_to trips_path
+    user = User.find_by!(email: "jules@example.org")
+    assert_nil user.club_email_group_signup
+    assert_equal "pending", user.directory_membership_status
   end
 
   test "admin can explicitly decline a pending membership" do
