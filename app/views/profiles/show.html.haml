@@ -37,8 +37,11 @@
           %div
             %dt Everyone Email Group
             %dd
-              = turbo_frame_tag "club-email-group", src: profile_club_email_group_path do
-                %span.muted Checking subscription…
+              - if CccGroupWriter.writes_enabled?
+                = turbo_frame_tag "club-email-group", src: profile_club_email_group_path do
+                  %span.muted Checking subscription…
+              - else
+                #club-email-group= render "profile_club_email_groups/disabled"
       = ui_actions do
         = ui_link "Edit profile", edit_profile_path, variant: :secondary
     %nav.profile-finance-links#campsite-payments{aria: { label: "My Finances" }}

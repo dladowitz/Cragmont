@@ -12,6 +12,7 @@ class SignupMembershipSystemTest < ApplicationSystemTestCase
       subscribed = add
       add ? :added : :removed
     end
+    simulate_group_writes_enabled
     ClubEmailGroup.define_singleton_method(:new) { client }
     log_in_as users(:alex)
     [ 320, 390, 1440 ].each do |width|
@@ -57,6 +58,7 @@ class SignupMembershipSystemTest < ApplicationSystemTestCase
   test "participants see the shorter checkbox label in Edit profile" do
     client = Object.new
     client.define_singleton_method(:status) { |_| :unsubscribed }
+    simulate_group_writes_enabled
     ClubEmailGroup.define_singleton_method(:new) { client }
     log_in_as users(:sam)
     [ 320, 1440 ].each do |width|
@@ -76,6 +78,7 @@ class SignupMembershipSystemTest < ApplicationSystemTestCase
   test "group owners see their role on profile and an explanation instead of a removal checkbox" do
     client = Object.new
     client.define_singleton_method(:status) { |_| :owner }
+    simulate_group_writes_enabled
     ClubEmailGroup.define_singleton_method(:new) { client }
     log_in_as users(:alex)
     [ 320, 1440 ].each do |width|

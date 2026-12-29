@@ -69,8 +69,10 @@ class CccGroupChangesSystemTest < ApplicationSystemTestCase
       log_in_as users(:alex)
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 890,
         deviceScaleFactor: 1, mobile: width < 980)
+      visit profile_path
+      assert_selector "div#club-email-group", text: "Google Groups writes are disabled"
       visit edit_profile_path
-      assert_selector "#edit-club-email-group", text: "Google Groups writes are disabled"
+      assert_selector "div#edit-club-email-group", text: "Google Groups writes are disabled"
       user = users(:sam)
       user.update_columns(member: true)
       visit admin_user_path(user)
