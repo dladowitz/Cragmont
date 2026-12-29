@@ -2,7 +2,7 @@
   - submissions = @requests_by_status[status]
   - next if submissions.blank?
   %section.reimbursement-request-group
-    %h2= status.humanize
+    %h2{data: { status: status }}= status.humanize
     %table.public-card-table{aria: { label: "#{status.humanize} reimbursement requests" }}
       %thead
         %tr

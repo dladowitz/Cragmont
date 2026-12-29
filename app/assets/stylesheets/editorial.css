@@ -298,9 +298,10 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
   line-height: 1.3;
 }
 .reimbursement-account .payout-destination-value strong { font-weight: 700; }
-@media (max-width: 420px) {
-  .reimbursements-title { font-size: 10vw; }
+@media (max-width: 520px) {
+  .reimbursements-title { font-size: min(11vw - .4rem, 2.75rem); }
 }
+#reimbursement_history { display: block; }
 .reimbursement-request-group > h2 { margin: 0 0 12px; }
 .reimbursement-request-heading { display: grid; gap: 6px; }
 .reimbursement-request-heading > :is(h2, p) { margin: 0; }
@@ -342,6 +343,9 @@ body.session-new-page .auth-panel .form-actions :is(.button, input[type="submit"
   font-size: .8125rem;
 }
 @media (max-width: 760px) {
+  #reimbursement_history .public-card-table > tbody > tr {
+    border-color: color-mix(in srgb, var(--line) 35%, var(--muted));
+  }
   .reimbursement-request-group .denial-reason-trigger { min-height: 44px; }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
@@ -991,6 +995,17 @@ table { max-width: 100%; }
     text-decoration: none;
   }
   .request-status-links a[aria-current] { background: var(--accent); color: var(--panel); }
+  #reimbursement_history .request-status-links {
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  #reimbursement_history .request-status-links .button { flex: 1 1 0; }
+  #reimbursement_history h2[data-status="paid"] { color: #008c40; }
+  #reimbursement_history h2[data-status="pending"] { color: #a18400; }
+  #reimbursement_history h2[data-status="denied"] { color: var(--danger); }
+  #reimbursement_history h2[data-status="withdrawn"] { color: color-mix(in srgb, var(--danger) 85%, var(--panel)); }
   .request-filter-current {
     display: flex;
     flex: 1 0 auto;
@@ -1322,6 +1337,9 @@ table { max-width: 100%; }
   .request-filter-current { flex-direction: column; gap: 0; padding-bottom: 4px; min-width: 0; }
   .request-filter-current > a { padding-inline: 0; }
   .request-filter-current > span { text-align: center; overflow-wrap: anywhere; }
+  #reimbursement_history .request-status-links { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #reimbursement_history .request-status-links > a { grid-column: span 2; }
+  #reimbursement_history .request-status-links > a:nth-last-child(-n+2) { grid-column: span 3; }
 }
 
 @media (max-width: 440px) {
@@ -2881,6 +2899,9 @@ form.waiver-supporting-files { display: grid; padding: 0; justify-items: start; 
 .guide-status-filters label.checkbox-field { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; cursor: pointer; }
 
 .club-main.how-tos [data-controller="guide-title"] { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .club-main.how-tos .resource-entry h2 { font-size: 1.125rem; line-height: 1.35; }
+}
 @media (min-width: 761px) {
   .club-main.how-tos .how-to-article > h1 { font-size: clamp(2.025rem, 3.75vw, 3.45rem); }
 }

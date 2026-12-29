@@ -135,11 +135,14 @@ class PublicHowTosTest < ApplicationSystemTestCase
     assert_no_text "Tap the ridge"
   end
 
-  test "public guide headings and search links fit one line and allow enlarged text" do
+  test "mobile search links share one size while article headings and desktop links fit one line" do
     title = "Mark a Campsite I Reserved as Reimbursed"
     guide = HowTo.new(public_guide: true)
     guide.save_content!(title: title, permissions: [ "Member" ], version: 0, steps: [ { text: "Start" } ])
     guide.publish!(version: guide.lock_version)
+    short = HowTo.new(public_guide: true)
+    short.save_content!(title: "Reserved sites", permissions: [ "Member" ], version: 0, steps: [ { text: "Start" } ])
+    short.publish!(version: short.lock_version)
     visit how_tos_path
     fill_in "Search articles", with: "Reserved"
     assert_current_path how_tos_path(q: "Reserved")
@@ -154,7 +157,13 @@ class PublicHowTosTest < ApplicationSystemTestCase
           document.fonts.ready.then(() => requestAnimationFrame(() =>
             requestAnimationFrame(() => done(this.getClientRects().length))))
         JS
-        assert_equal 1, lines, "Heading at #{width}px"
+        if selector.end_with?(" a") && width <= 760
+          assert_equal find_link("Reserved sites").native.css_value("font-size"), heading.native.css_value("font-size")
+          assert_equal 2, lines if width == 360
+          assert_operator lines, :<=, 2, "Search link at #{width}px"
+        else
+          assert_equal 1, lines, "Heading at #{width}px"
+        end
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
       end
       find_link(title).send_keys(:enter) if selector.end_with?(" a")
