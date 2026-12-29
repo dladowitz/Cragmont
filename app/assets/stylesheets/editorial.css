@@ -1357,6 +1357,10 @@ table { max-width: 100%; }
   .public-header:has(.public-admin-link) .public-nav-toggle-icon { display: none; }
 }
 
+@media (max-width: 520px) {
+  .coordinator-details > div { grid-template-columns: 4rem minmax(0, 1fr); }
+}
+
 @media (max-width: 360px) {
   .campsite-review td[data-label="Reservation"] time { font-size: .9rem; }
   .details-list > div,

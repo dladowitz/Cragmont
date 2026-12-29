@@ -406,20 +406,7 @@
           = ui_link "Log in to join the board", member_links_login_path, variant: :primary
   = ui_panel(class: "trip-coordinator-panel") do
     %h2 Trip Coordinator
-    - if @trip.campsite_coordinator.present?
-      %dl.details-list
-        %div
-          %dt Name
-          %dd= public_member_text(@trip.campsite_coordinator.full_name)
-        %div
-          %dt Email
-          %dd
-            - if user_signed_in?
-              = mail_to @trip.campsite_coordinator.email if @trip.campsite_coordinator.email.present?
-            - else
-              = link_to "Log in to reveal contact details", member_links_login_path
-    - else
-      %p.muted Not yet set
+    = render "trips/coordinator", coordinator: @trip.campsite_coordinator
   = render "shared/liability_warning"
   - if @completion_signup.present?
     = render "participant_details_modal", trip: @trip, signup: @completion_signup

@@ -1515,6 +1515,18 @@ body.trip-show-page .trip-resource-links {
   gap: 6px 12px;
 }
 
+.coordinator-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.coordinator-identity .status {
+  white-space: nowrap;
+}
+
 .trip-reimbursement-summary {
   display: flex;
   gap: 8px;

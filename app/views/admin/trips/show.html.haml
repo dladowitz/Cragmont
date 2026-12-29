@@ -60,8 +60,9 @@
           .coordinator-summary.trip-title-coordinator
             %strong Trip Coordinator:
             - if @trip.campsite_coordinator.present?
-              .coordinator-contact
-                %span= link_to @trip.campsite_coordinator.full_name, admin_user_path(@trip.campsite_coordinator)
+              .coordinator-identity
+                = link_to @trip.campsite_coordinator.full_name, admin_user_path(@trip.campsite_coordinator)
+                = membership_badge(@trip.campsite_coordinator)
             - else
               .coordinator-contact
                 %span.muted Not set yet

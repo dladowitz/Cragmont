@@ -341,6 +341,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".coordinator-summary", text: /Not set yet/
+    assert_select ".coordinator-summary .status", count: 0
     assert_select ".coordinator-summary a[href='#{edit_admin_trip_path(trips(:jtree))}']", text: "Update"
   end
 
@@ -389,6 +390,7 @@ class Admin::TripsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".trip-title-actions a", text: "Trip analytics"
     assert_select ".trip-heading-status svg[data-trip-type=camping]"
     assert_select ".coordinator-summary a[href='#{admin_user_path(users(:alex))}']", text: "Alex Rivera"
+    assert_select ".coordinator-summary .coordinator-identity .status.success-status", "Member"
     assert_select ".coordinator-summary a[href='mailto:alex@example.com']", count: 0
     assert_select ".coordinator-summary", text: /alex@example.com/, count: 0
     assert_select ".coordinator-summary", text: /555-0100/, count: 0

@@ -154,6 +154,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert_select ".day-trip-resources-panel", count: 0
     assert_select ".day-trip-coordinator-panel" do
       assert_select "h2", "Trip Coordinator"
+      assert_select ".coordinator-identity .status.success-status", "Member"
       assert_select ".details-list", text: /Alex Rivera/
       assert_select ".details-list a[href='mailto:alex@example.com']", text: "alex@example.com"
       assert_select ".details-list", text: /555-0100/, count: 0
@@ -952,6 +953,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert_no_match(/\*\*Yosemite\*\*/, response.body)
     assert_no_match(/## Parking/, response.body)
     assert_select "h2", "Trip Coordinator"
+    assert_select ".trip-coordinator-panel .coordinator-identity .status.success-status", "Member"
     assert_select ".details-list", text: /Alex Rivera/
     assert_select ".details-list", text: /alex@example.com/
     assert_select ".details-list", text: /555-0100/, count: 0
@@ -1053,6 +1055,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", "Trip Coordinator"
     assert_select "section.panel", text: /Not yet set/
+    assert_select ".trip-coordinator-panel .status", count: 0
     assert_select ".details-list", text: /Alex Rivera/, count: 0
     assert_select ".details-list", text: /555-0100/, count: 0
   end
