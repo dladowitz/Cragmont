@@ -83,17 +83,16 @@
     = render "admin/trips/table", trips: @coordinated_trips
   - else
     %p.muted This user is not assigned as a campsite coordinator yet.
-- if policy(@user).manage_reimbursement_account?
-  = ui_panel do
-    .panel-header.profile-panel-header
-      %div
-        %h2 Reimbursement Account
-        - if (destination = @user.payout_destination)
-          %p.payout-destination-value= "#{PayoutDestination::WALLETS.fetch(destination.wallet)} · #{destination.display_identifier}"
-        - else
-          %p.muted No reimbursement account set up.
-      = ui_link "Manage reimbursement account", edit_admin_user_payout_destination_path(@user), variant: :secondary
-- if policy(@user).view_payment_provider?
-  = render "admin/shared/payment_provider", participant: @user
+= ui_panel do
+  .panel-header.profile-panel-header
+    %div
+      %h2 Financial activity
+      - if policy(ReimbursementRequest).index?
+        %p.muted Reimbursement requests, campsite reservations, reimbursement account and payment provider.
+      - elsif policy(ReimbursementRequest).campsite_review?
+        %p.muted Campsite reservations and requests available in Campsite Review.
+      - else
+        %p.muted Campsite reservations for trips you coordinate.
+    = ui_link "View financial activity", financial_activity_admin_user_path(@user), variant: :secondary, data: { turbo_prefetch: false }
 - if @group_changes.present?
   = render "group_changes", changes: @group_changes

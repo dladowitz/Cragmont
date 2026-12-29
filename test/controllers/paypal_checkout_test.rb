@@ -75,7 +75,7 @@ class PaypalCheckoutTest < ActionDispatch::IntegrationTest
     fallback = "New payments use Stripe even when PayPal is selected."
 
     with_paypal_env(PAYPAL_CHECKOUT_ENABLED: "false") do
-      [ admin_payment_settings_path, admin_user_path(@user) ].each do |path|
+      [ admin_payment_settings_path, financial_activity_admin_user_path(@user) ].each do |path|
         get path
         assert_response :success
         assert_select "p.warning-status", text: /#{Regexp.escape(warning)}/, count: 1 do

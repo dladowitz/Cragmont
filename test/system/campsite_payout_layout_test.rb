@@ -336,7 +336,7 @@ class CampsitePayoutLayoutTest < ApplicationSystemTestCase
         assert_current_path reimbursements_path
       else
         click_button "Save reimbursement account"
-        assert_current_path admin_user_path(users(:sam))
+        assert_current_path financial_activity_admin_user_path(users(:sam))
       end
       destination = users(index.zero? ? :alex : :sam).reload.payout_destination
       assert_equal [ "PAYPAL_ME", "Climber42" ], [ destination.recipient_type, destination.identifier ]

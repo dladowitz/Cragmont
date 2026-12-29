@@ -31,6 +31,8 @@ class Admin::ProfileFinancePrivacyTest < ActionDispatch::IntegrationTest
 
   test "a technical admin alone has no direct access to individual accounts or providers" do
     assign_role(@viewer, :technical_admin)
+    get financial_activity_admin_user_path(@participant)
+    assert_redirected_to root_path
     get admin_user_path(@participant)
     assert_redirected_to root_path
     assert_no_direct_access
@@ -42,13 +44,17 @@ class Admin::ProfileFinancePrivacyTest < ActionDispatch::IntegrationTest
       @viewer.roles = slugs.map { |slug| roles(slug) }
       get admin_user_path(@participant)
       assert_response :success
-      assert_select ".payout-destination-value", text: "Venmo · @private-test-recipient"
-      assert_select "a[href=?]", edit_admin_user_payout_destination_path(@participant)
-      assert_select "h2", text: "Payment Provider"
+      assert_select "a[href=?]", financial_activity_admin_user_path(@participant)
+      assert_not_includes response.body, @destination.identifier
       assert_select "dialog dt", text: "Source", count: 2
       assert_select "dialog dt", text: "Stripe processing fee"
       assert_select "dialog dt", text: "PayPal processing fee"
       assert_select "dialog dd", text: "Private checkout item"
+      get financial_activity_admin_user_path(@participant)
+      assert_response :success
+      assert_select ".payout-destination-value", text: "Venmo · @private-test-recipient"
+      assert_select "a[href=?]", edit_admin_user_payout_destination_path(@participant)
+      assert_select "h2", text: "Payment Provider"
       assert_select "form[action=?]", admin_user_payment_provider_path(@participant), count: @viewer.platform_admin? ? 1 : 0
       get admin_individual_payment_settings_path(user_id: @participant.id)
       if @viewer.platform_admin? || @viewer.technical_admin?
@@ -64,7 +70,7 @@ class Admin::ProfileFinancePrivacyTest < ActionDispatch::IntegrationTest
       end
     end
     @destination.destroy!
-    get admin_user_path(@participant)
+    get financial_activity_admin_user_path(@participant)
     assert_select "p", text: "No reimbursement account set up."
   end
 
@@ -76,6 +82,13 @@ class Admin::ProfileFinancePrivacyTest < ActionDispatch::IntegrationTest
     assert_select "dialog.transaction-details-modal", count: 2
     assert_select ".user-trip-transaction-summary strong", text: "$32.00"
     assert_select "dialog dt", text: /Source|processing fee|Net amount/, count: 0
+    assert_no_financial_settings
+    get financial_activity_admin_user_path(@participant)
+    assert_response :success
+    assert_no_financial_settings
+  end
+
+  def assert_no_financial_settings
     assert_select ".payout-destination-value, [data-controller=payment-provider]", count: 0
     assert_not_includes response.body, edit_admin_user_payout_destination_path(@participant)
     assert_not_includes response.body, admin_user_payment_provider_path(@participant)

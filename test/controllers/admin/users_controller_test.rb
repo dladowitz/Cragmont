@@ -205,11 +205,19 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "financial panels follow the trip sections with payment provider last" do
+  test "financial activity links from user details and keeps account and provider settings on its own page" do
     log_in_as assign_role(users(:alex), :platform_admin)
     get admin_user_url(users(:sam))
+    assert_select "a[href=?]", financial_activity_admin_user_path(users(:sam)), text: "View financial activity"
+    assert_select "#campsite-reservations, #reimbursement-requests, .payout-destination-value, [data-controller=payment-provider]", count: 0
+    get financial_activity_admin_user_path(users(:sam))
+    assert_response :success
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_select "a[href=?]", admin_user_path(users(:sam)), text: "Back to user"
     titles = css_select(".panel > h2, .panel > .panel-header > div > h2").map { |heading| heading.text.strip }
-    assert_equal [ "Waivers", "Trips and Transactions", "Coordinated trips", "Reimbursement Account", "Payment Provider" ], titles.last(5)
+    assert_equal [ "Financial activity", "Reimbursement requests", "Campsite reservations", "Reimbursement Account", "Payment Provider" ], titles
+    assert_select "#campsite-reservations", /No campsite reservations to show/
+    assert_select "#reimbursement-requests", /No reimbursement requests to show/
   end
 
   test "user details show standalone waiver minors" do

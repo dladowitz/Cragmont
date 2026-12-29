@@ -20,7 +20,7 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
       if @destination.saved_change_to_payout_details? && @user.email.present?
         PayoutMailer.destination_changed(@user, previous, @destination.notification_settings, admin: true).deliver_later
       end
-      redirect_to admin_user_path(@user), notice: "Reimbursement account saved.", status: :see_other
+      redirect_to financial_activity_admin_user_path(@user), notice: "Reimbursement account saved.", status: :see_other
     else
       render :edit, status: :unprocessable_entity
     end
@@ -31,7 +31,7 @@ class Admin::UserPayoutDestinationsController < Admin::BaseController
     if removed && @user.email.present?
       PayoutMailer.destination_changed(@user, removed.notification_settings, nil, admin: true).deliver_later
     end
-    redirect_to admin_user_path(@user), notice: "Reimbursement account removed.", status: :see_other
+    redirect_to financial_activity_admin_user_path(@user), notice: "Reimbursement account removed.", status: :see_other
   end
 
   private

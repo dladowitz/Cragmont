@@ -33,6 +33,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
         assert_text "$84.25"
         assert_text "#{@admin.full_name} (you)"
         assert_select "Reimbursement method", selected: "Venmo"
+        assert_optional_placeholders
         assert_no_selector ".requester-account, .reimbursement-copy-icon, .wallet-payment-action"
         assert find(".signup-modal-content").evaluate_script("this.scrollWidth <= this.clientWidth")
         page.send_keys(:escape)
@@ -98,6 +99,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
       click_button "Record manual reimbursement"
       within "dialog[open]" do
         select @admin_label, from: "Reimbursed by"
+        assert_optional_placeholders
         assert find(".signup-modal-content").evaluate_script("this.scrollWidth <= this.clientWidth")
         if width <= 360
           assert_selector ".reimbursement-sender-label", exact_text: @admin_label
@@ -204,6 +206,7 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     click_button "Record manual reimbursement"
     within "dialog[open]" do
       assert_text "Hidden Valley · Campsite #72"
+      assert_optional_placeholders
       assert_text "$75.10"
       assert_no_text "Club dinner"
       assert_selector ".manual-reimbursement-summary > div:last-child dd", exact_text: "#{@admin.full_name} (you)"
@@ -324,5 +327,14 @@ class ManualReimbursementsTest < ApplicationSystemTestCase
     assert_button "Record manual reimbursement"
     assert record.reload.pending?
     assert_equal 7510, record.registration_fee_cents
+  end
+
+  private
+
+  def assert_optional_placeholders
+    assert_field "Confirmation number", placeholder: "Optional: This is the PayPal or Venmo confirmation number"
+    assert_field "Notes", placeholder: "Optional"
+    assert_selector "input[name$='[manual_reference]']:optional"
+    assert_selector "textarea[name$='[registration_reimbursement_notes]']:optional"
   end
 end

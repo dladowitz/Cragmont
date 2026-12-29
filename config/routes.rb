@@ -217,6 +217,7 @@ Rails.application.routes.draw do
       patch :restore, on: :member
     end
     resources :users do
+      get :financial_activity, on: :member
       resource :email_groups, only: :show, controller: "user_email_groups"
       patch "payment_provider", to: "payment_providers#update_user", as: :payment_provider
       post :email_waiver_request, on: :member

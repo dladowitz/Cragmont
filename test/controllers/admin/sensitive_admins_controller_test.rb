@@ -251,7 +251,7 @@ class Admin::SensitiveAdminsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     [ @sam ].each do |actor|
       log_in_as actor
-      get admin_user_path(@sam)
+      get financial_activity_admin_user_path(@sam)
       assert_select "h2", "Payment Provider"
       assert_select "form[action=?]", admin_user_payment_provider_path(@sam), count: 0
       get admin_individual_payment_settings_path

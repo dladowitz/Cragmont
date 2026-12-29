@@ -101,7 +101,7 @@ class Admin::PlatformAccessTest < ActionDispatch::IntegrationTest
     assert_not TripPolicy.new(@actor, Trip.new(trip_type: "day_trip")).reimburse_campsites?
     assert ProcessMemoryPolicy.new(@actor, ProcessMemory).manage?
     assert JobSchedulePolicy.new(@actor, JobSchedule).run_now?
-    get admin_user_path(@other)
+    get financial_activity_admin_user_path(@other)
     assert_select "form[action=?]", admin_user_payment_provider_path(@other)
     assert_select "a[href=?]", edit_admin_user_payout_destination_path(@other)
     get admin_payment_settings_path

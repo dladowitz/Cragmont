@@ -3,18 +3,29 @@
 = ui_panel(class: "payout-destination-panel") do
   .panel-header
     %div
-      %h2 Reimbursement Account
+      %h2.page-title-with-icon
+        %svg{viewBox: "5 9 22 14", width: 22, height: 14, "aria-hidden" => "true", focusable: "false"}
+          = render "admin/shared/banknote", x: 6, y: 10
+        %span Reimbursement Account
       %p= @user.full_name
   = form_with model: @destination, url: admin_user_payout_destination_path(@user), method: :patch, class: "admin-form",
     data: { controller: "payout-destination", action: "change->payout-destination#updatePlaceholder" } do |form|
     = render "shared/payout_destination_fields", form: form
     = ui_actions(kind: :form) do
       = ui_submit form, "Save reimbursement account", variant: :primary
-      = ui_link "Cancel", admin_user_path(@user), variant: :secondary
+      = ui_link "Cancel", financial_activity_admin_user_path(@user), variant: :secondary
   - if @destination.persisted?
-    = form_with url: admin_user_payout_destination_path(@user), method: :delete,
-      class: "admin-form payout-destination-remove",
-      data: { turbo_confirm: "Remove this reimbursement account?" } do |form|
-      = ui_submit form, "Remove reimbursement account", variant: :danger_secondary
+    .payout-destination-remove{data: { controller: "modal" }}
+      = ui_button "Remove reimbursement account", variant: :danger_secondary, type: "button",
+        aria: { haspopup: "dialog", controls: "remove-account" }, data: { action: "modal#open" }
+      %dialog#remove-account.confirmation-modal{aria: { labelledby: "remove-account-title", describedby: "remove-account-description" },
+        data: { modal_target: "dialog", action: "click->modal#closeOnBackdrop" }}
+        .confirmation-modal-content
+          %h2#remove-account-title Remove reimbursement account?
+          %p#remove-account-description= "Remove the saved reimbursement account for #{@user.full_name}? Payments already queued will still use the saved destination."
+          = form_with url: admin_user_payout_destination_path(@user), method: :delete do |form|
+            = ui_actions(kind: :form) do
+              = ui_button "Cancel", variant: :secondary, type: "button", autofocus: true, data: { action: "modal#close" }
+              = ui_submit form, "Remove account", variant: :danger
   - if @user.email.present?
     %p.muted.payout-destination-email-note The member will receive an email if you change or remove their reimbursement account.

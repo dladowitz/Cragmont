@@ -1,0 +1,28 @@
+= ui_panel(id: "campsite-reservations") do
+  %h2 Campsite reservations
+  - if history.records.empty?
+    %p.muted No campsite reservations to show.
+  - else
+    %table.admin-record-table.admin-user-history{role: "table", aria: { label: "Campsite reservations" }}
+      %thead
+        %tr
+          %th{scope: "col"} Campsite
+          %th{scope: "col"} Dates
+          %th{scope: "col"} Reservation fee
+          %th{scope: "col"} Reimbursement
+      %tbody{role: "rowgroup"}
+        - history.records.each do |site|
+          %tr{role: "row"}
+            %td.admin-record-title{role: "cell"}
+              .reservation-name
+                = link_to site.campground.name, admin_trip_path(site.trip, anchor: "admin-campsite-#{site.id}")
+                - if site.cancellation_requested?
+                  = ui_badge(site.campsite_cancellation.confirmed_at? ? "Canceled" : "Cancellation requested", tone: :warning)
+                - if site.trip.deleted?
+                  = ui_badge("Deleted trip", tone: :archived)
+              %div= reimbursement_campsite_label(site.site_number)
+            %td{role: "cell", data: { label: "Dates" }}= profile_campsite_dates(site)
+            %td{role: "cell", data: { label: "Reservation fee" }}= format_cents(site.registration_fee_cents)
+            %td{role: "cell", data: { label: "Reimbursement" }}
+              %div= reservation_payment_status(site)
+    = render "history_pages", history: history, parameter: :reservations_page, anchor: "campsite-reservations", label: "Campsite reservation pages"

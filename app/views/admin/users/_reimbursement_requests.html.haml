@@ -1,0 +1,32 @@
+= ui_panel(id: "reimbursement-requests") do
+  %h2 Reimbursement requests
+  - unless finance
+    %p.muted Only requests available in Campsite Review are shown.
+  - if history.records.empty?
+    %p.muted No reimbursement requests to show.
+  - else
+    %table.admin-record-table.admin-user-history{role: "table", aria: { label: "Reimbursement requests" }}
+      %thead
+        %tr
+          %th{scope: "col"} Expense
+          %th{scope: "col"} Expense date(s)
+          %th{scope: "col"} Amount
+          %th{scope: "col"} Status
+          %th{scope: "col"} Date submitted
+      %tbody{role: "rowgroup"}
+        - history.records.each do |request|
+          - path = finance ? edit_admin_reimbursement_request_path(request, status: "all") : edit_admin_campsite_review_path(request)
+          %tr{role: "row"}
+            %td.admin-record-title{role: "cell"}
+              - label = request.paid_to.presence || request.expense_label
+              = link_to label, path, data: { turbo_prefetch: false }
+              - if request.club_expense? && request.paid_to.present?
+                %div= request.description
+              - elsif request.campsite_number.present?
+                %div= reimbursement_campsite_label(request.campsite_number)
+            %td{role: "cell", data: { label: "Expense date(s)" }}= request.club_expense? ? reimbursement_history_date(request.expense_date) : profile_campsite_dates(request)
+            %td{role: "cell", data: { label: "Amount" }}= number_to_currency(request.fees_paid)
+            %td{role: "cell", data: { label: "Status" }}
+              = ui_badge request.status.humanize, tone: { "pending" => :warning, "paid" => :success, "denied" => :danger, "withdrawn" => :danger }.fetch(request.status)
+            %td{role: "cell", data: { label: "Date submitted" }}= reimbursement_history_date(PacificTime.date(request.created_at))
+    = render "history_pages", history: history, parameter: :requests_page, anchor: "reimbursement-requests", label: "Reimbursement request pages"

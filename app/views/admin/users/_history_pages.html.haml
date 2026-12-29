@@ -1,0 +1,7 @@
+- if history.pages > 1
+  %nav.pagination{aria: { label: label }}
+    - if history.page > 1
+      = ui_link "Previous", user_history_path(parameter, history.page - 1, anchor), variant: :secondary
+    %span.pagination-summary Page #{history.page} of #{history.pages}
+    - if history.page < history.pages
+      = ui_link "Next", user_history_path(parameter, history.page + 1, anchor), variant: :secondary

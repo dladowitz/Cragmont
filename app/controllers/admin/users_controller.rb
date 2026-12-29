@@ -1,5 +1,8 @@
 class Admin::UsersController < Admin::BaseController
-  before_action :set_user, only: %i[show edit update destroy email_waiver_request]
+  HISTORY_PAGE_SIZE = 10
+  HistoryPage = Data.define(:records, :page, :pages)
+
+  before_action :set_user, only: %i[show financial_activity edit update destroy email_waiver_request]
   before_action :load_group_changes, only: %i[show edit update]
   before_action :set_roles, only: %i[new edit create update]
 
@@ -13,6 +16,15 @@ class Admin::UsersController < Admin::BaseController
     @coordinated_trips = @user.coordinated_trips.order(start_date: :asc, name: :asc)
     @trip_history_rows = UserTripHistory.for_user(@user)
     @waivers = @user.waivers.includes(:waiver_version, :trip, :waiver_minors, campsite_signup: [ :trip, :campsite, :campsite_signup_minors ]).with_attached_document.current_first
+  end
+
+  def financial_activity
+    authorize @user, :show?
+    no_store
+    @reservations = history_page(@user.registered_campsites.where(trip_id: policy_scope(Trip).select(:id))
+      .preload(:trip, :campground, :campsite_cancellation, :reimbursement_request, campsite_reimbursement: :attempts)
+      .order(arrival_date: :desc, id: :desc), :reservations_page)
+    @requests = reimbursement_history
   end
 
   def new
@@ -104,6 +116,23 @@ class Admin::UsersController < Admin::BaseController
   end
 
   private
+
+  def reimbursement_history
+    access = policy(ReimbursementRequest)
+    return unless access.index? || access.campsite_review?
+
+    requests = @user.reimbursement_requests
+    unless access.index?
+      requests = policy_scope(requests, policy_scope_class: ReimbursementRequestPolicy::CampsiteReviewScope)
+    end
+    history_page(requests.preload(:campground).order(created_at: :desc, id: :desc), :requests_page)
+  end
+
+  def history_page(scope, parameter)
+    pages = [ scope.count.fdiv(HISTORY_PAGE_SIZE).ceil, 1 ].max
+    page = params[parameter].to_s.to_i.clamp(1, pages)
+    HistoryPage.new(scope.offset((page - 1) * HISTORY_PAGE_SIZE).limit(HISTORY_PAGE_SIZE).to_a, page, pages)
+  end
 
   def valid_membership_edit?(attributes, requested_change)
     if params.key?(:user_version) && params[:user_version] != @user.updated_at.iso8601(6)

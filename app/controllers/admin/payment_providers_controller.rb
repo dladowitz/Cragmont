@@ -15,7 +15,7 @@ class Admin::PaymentProvidersController < Admin::BaseController
     path = if params[:individual] || !policy(user).show?
       admin_individual_payment_settings_path(user_id: user.id)
     else
-      admin_user_path(user)
+      financial_activity_admin_user_path(user)
     end
     change_provider(user, path)
   end
