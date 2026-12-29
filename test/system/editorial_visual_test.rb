@@ -421,6 +421,35 @@ class EditorialVisualTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1000)
   end
 
+  test "public and admin trip details show the coordinator's membership beside their name" do
+    log_in_as(users(:alex))
+    trip = trips(:yosemite)
+    coordinator = users(:sam)
+    coordinator.update!(first_name: "Bestor", last_name: "Robinson")
+    trip.update!(campsite_coordinator: coordinator)
+
+    [ trip_path(trip), admin_trip_path(trip) ].each do |path|
+      visit path
+      within ".coordinator-identity" do
+        assert_text coordinator.full_name
+        assert_link coordinator.full_name, href: admin_user_path(coordinator) if path == admin_trip_path(trip)
+        badge = find(".status.warning-status", text: /non-member/i)
+        name = find(":scope > :first-child")
+        [ 320, 360, 361, 390, 760, 820, 1440 ].each do |width|
+          page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width <= 760)
+          label = name.native.rect
+          status = badge.native.rect
+          assert_operator status.x, :>, label.x + label.width
+          assert_in_delta label.y + label.height / 2.0, status.y + status.height / 2.0, 1
+          assert_operator status.x + status.width, :<=, width
+          assert_operator page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), :<=, 0
+        end
+      end
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "trip headings place desktop badges beside the name and retain mobile stacking" do
     log_in_as_member
     page.driver.browser.manage.window.resize_to(1440, 900)

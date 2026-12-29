@@ -1,0 +1,16 @@
+- if coordinator
+  %dl.details-list.coordinator-details
+    %div
+      %dt Name
+      %dd.coordinator-identity
+        %span= public_member_text(coordinator.full_name)
+        = membership_badge(coordinator)
+    %div
+      %dt Email
+      %dd
+        - if user_signed_in?
+          = mail_to coordinator.email if coordinator.email.present?
+        - else
+          = link_to "Log in to reveal contact details", member_links_login_path
+- else
+  %p.muted Not yet set
