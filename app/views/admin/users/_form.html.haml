@@ -57,7 +57,8 @@
       %legend CCC Google Groups
       - if user.email_in_database.present?
         = turbo_frame_tag "admin-email-groups", src: admin_user_email_groups_path(user) do
-          %p.muted Checking email groups…
+          - states = AdminEmailGroup::GROUPS.transform_values { writes_enabled ? :loading : :disabled }
+          = render "admin/user_email_groups/options", membership: :loading, states: states, snapshot: nil, email: user.email_in_database
       - else
         %p.muted Save an email address to manage this user’s groups.
       - if @group_changes.present?

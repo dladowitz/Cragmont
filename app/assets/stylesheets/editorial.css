@@ -215,6 +215,8 @@ body:is(.club-page, .home-page, .trips-index-page, .session-new-page, .password-
 .admin-nav .admin-public-link::after { content: "↗"; }
 .admin-nav-toggle { user-select: none; }
 @media (min-width: 981px) {
+  /* Keep the mobile Home link from adding a row while it moves into the desktop menu. */
+  .admin-nav-shell > .admin-public-link { position: absolute; opacity: 0; pointer-events: none; }
   .admin-nav form { display: flex; align-items: center; gap: 12px; }
   .admin-nav form::before { content: ""; height: 18px; border-left: 1px solid var(--line); }
 }
