@@ -56,6 +56,7 @@ class PaymentProvidersTest < ApplicationSystemTestCase
       find("#payment_provider_stripe").send_keys(:space)
       assert_no_text RECONCILIATION_NOTE
       visit admin_user_path(users(:sam))
+      click_link "View financial activity"
       assert_checked_field "payment_provider_default"
       assert_no_selector ".paypal-options"
       assert_no_text RECONCILIATION_NOTE

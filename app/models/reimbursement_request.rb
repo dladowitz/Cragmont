@@ -155,8 +155,12 @@ class ReimbursementRequest < ApplicationRecord
   end
 
   def payment_link_version
-    Digest::SHA256.hexdigest([ manual_reimbursement_version, user.payout_destination&.cache_key_with_version,
-      (campsite || self).campground&.cache_key_with_version ].to_json)
+    parts = [ manual_reimbursement_version, user.payout_destination&.cache_key_with_version,
+      (campsite || self).campground&.cache_key_with_version ]
+    if campsite_cancellation_id?
+      parts.push(canceled_campsite.cache_key_with_version, canceled_campsite.campground.cache_key_with_version)
+    end
+    Digest::SHA256.hexdigest(parts.to_json)
   end
 
   def reviewable?

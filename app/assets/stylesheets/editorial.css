@@ -822,6 +822,18 @@ textarea { min-height: 112px; }
 .currency-field, .user-role-option, .trip-status-filter { border-radius: var(--ui-radius); box-shadow: none; }
 .details-list > div { grid-template-columns: 140px minmax(0, 1fr); }
 .details-list dd { min-width: 0; overflow-wrap: anywhere; }
+.admin-user-history :is(td, a) { overflow-wrap: anywhere; }
+.admin-user-history .status { white-space: normal; max-width: 100%; }
+.admin-user-history .reservation-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+@media (min-width: 981px) {
+  .admin-user-history .admin-record-title { width: 30%; }
+}
+@media (max-width: 980px) {
+  .admin-user-history a { display: inline-flex; align-items: center; min-height: 44px; }
+  body.admin-body table.admin-user-history > tbody > tr > td[data-label] {
+    grid-template-columns: min(42%, 8rem) minmax(0, 1fr);
+  }
+}
 @media (min-width: 361px) {
   .details-list.admin-user-details {
     grid-template-columns: fit-content(48%) minmax(0, 1fr);
@@ -1723,6 +1735,11 @@ table { max-width: 100%; }
 .manual-reimbursement-summary .requester-account dd { grid-column: -2 / -1; }
 .request-manual-reimbursement .admin-form { gap: 12px 16px; }
 .request-manual-reimbursement .admin-form select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+.request-manual-reimbursement .manual-confirmation { grid-column: 1 / -1; }
+@media (max-width: 32rem) {
+  .manual-confirmation input::placeholder { white-space: normal; line-height: 1.25; }
+  .manual-confirmation input[type="text"] { padding-bottom: calc(10px + 1.25em); }
+}
 .reimbursement-sender-label { overflow-wrap: anywhere; }
 @media (min-width: 650px) {
   .reimbursement-sender-label { display: none; }

@@ -24,6 +24,11 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
 
     get admin_user_url(@member)
     assert_response :success
+    assert_select "a[href=?]", financial_activity_admin_user_path(@member)
+    assert_select "a", text: "Edit user", count: 0
+    refute_includes response.body, destination.identifier
+    get financial_activity_admin_user_url(@member)
+    assert_response :success
     assert_select ".payout-destination-value", text: "PayPal · old-wallet@example.test"
     assert_select "a[href='#{edit_admin_user_payout_destination_path(@member)}']", text: "Manage reimbursement account"
     assert_select "a", text: "Edit user", count: 0
@@ -45,7 +50,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
           wallet: "paypal", paypal_recipient_type: "PAYPAL_ME", identifier: " @Climber42 ", confirmed_at: Time.current, user_id: @finance.id
         } }
       end
-      assert_redirected_to admin_user_url(@member)
+      assert_redirected_to financial_activity_admin_user_url(@member)
       assert_equal [ "PAYPAL_ME", "Climber42" ], [ destination.reload.recipient_type, destination.identifier ]
       assert_in_delta Time.current.to_f, destination.confirmed_at.to_f, 5
       assert_nil @finance.payout_destination
@@ -89,7 +94,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
     patch admin_user_payout_destination_url(@member), params: {
       payout_destination: { wallet: "venmo", venmo_recipient_type: "EMAIL", identifier: "new-wallet@example.test" }
     }
-    assert_redirected_to admin_user_url(@member)
+    assert_redirected_to financial_activity_admin_user_url(@member)
     destination = @member.reload.payout_destination
     assert_equal [ "EMAIL", "new-wallet@example.test" ], [ destination.venmo_recipient_type, destination.identifier ]
     assert destination.confirmed_at
@@ -100,7 +105,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
       patch admin_user_payout_destination_url(@member), params: {
         payout_destination: { wallet: "venmo", venmo_recipient_type: "EMAIL", identifier: " new-wallet@example.test " }
       }
-      assert_redirected_to admin_user_url(@member)
+      assert_redirected_to financial_activity_admin_user_url(@member)
       assert_equal confirmed_at, destination.reload.confirmed_at
 
       patch admin_user_payout_destination_url(@member), params: {
@@ -126,7 +131,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
         assert_equal [ previous ], [ @member.reload.payout_destination&.notification_settings ]
       end
       patch admin_user_payout_destination_path(@member), params: { payout_destination: fields.merge(identifier: wallet == "paypal" ? "Climber42" : "@Climber42") }
-      assert_redirected_to admin_user_path(@member)
+      assert_redirected_to financial_activity_admin_user_path(@member)
       destination = @member.reload.payout_destination
       assert_equal [ wallet, "Climber42" ], [ destination.wallet, destination.identifier ]
     end
@@ -138,9 +143,11 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
 
     get edit_admin_user_payout_destination_url(@member)
     assert_response :success
-    assert_select "form.payout-destination-remove[action='#{admin_user_payout_destination_path(@member)}'][data-turbo-confirm]" do
+    assert_select "button[aria-controls=remove-account]", "Remove reimbursement account"
+    assert_select "[data-turbo-confirm]", count: 0
+    assert_select "dialog#remove-account form[action=?]", admin_user_payout_destination_path(@member) do
       assert_select "input[name=_method][value=delete]"
-      assert_select "input[type=submit][value='Remove reimbursement account']"
+      assert_select "input[type=submit][value='Remove account']"
     end
 
     campsite = campsites(:yosemite_a)
@@ -154,7 +161,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
         2.times do
           delete admin_user_payout_destination_url(@member)
           assert_response :see_other
-          assert_redirected_to admin_user_url(@member)
+          assert_redirected_to financial_activity_admin_user_url(@member)
         end
       end
       assert_nil @member.reload.payout_destination
@@ -174,7 +181,7 @@ class Admin::UserPayoutDestinationsControllerTest < ActionDispatch::IntegrationT
 
     get edit_admin_user_payout_destination_url(@member)
     assert_response :success
-    assert_select "form.payout-destination-remove", count: 0
+    assert_select ".payout-destination-remove", count: 0
   end
 
   test "other admins and members cannot see or modify another reimbursement account" do

@@ -167,7 +167,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
       click_button "Open Venmo and pay"
       assert_selector "[role=status]", exact_text: "If Venmo didn’t open, allow pop-ups or copy the recipient, amount, and description."
       assert_no_selector ".requester-note"
-      assert_venmo_open(destination.identifier, "1234.05", "Cragmont – Club expense – 7/1/2026")
+      assert_venmo_open(destination.identifier, "1234.05", "Cragmont Climbing: Team supplies")
       expense.withdrawn!
       click_button "Open Venmo and pay"
       assert_text "Venmo is unavailable for this request"
@@ -268,7 +268,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     find("button[aria-label='Copy description']").click
     assert_text "Description copied."
     assert_equal note, copied.last
-    assert_venmo_prefill(destination.identifier, "7.05", copied.last, visible_note: true)
+    assert_venmo_prefill(destination.identifier, "7.05", copied.last)
     @admin.roles = [ roles(:platform_admin) ]
     visit edit_admin_campsite_review_path(record)
     assert_selector "h2", exact_text: "Confirm Campsite Details"
@@ -301,7 +301,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     note = "Cragmont Climbing: Upper Pines campsite 204 / July 1st - July 3rd, 2026"
     visit edit_admin_reimbursement_request_path(record)
     intercept_venmo
-    assert_venmo_prefill("test-camper", "127.40", note, keyboard: true, visible_note: true)
+    assert_venmo_prefill("test-camper", "127.40", note, keyboard: true)
     click_button "Record manual reimbursement"
     assert_layout("dialog[open]")
     within "dialog[open]" do
@@ -332,7 +332,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
       record.update!(arrival_date: arrival, checkout_date: checkout)
       visit edit_admin_reimbursement_request_path(record)
       intercept_venmo
-      assert_venmo_prefill("test-camper", "4.01", "Cragmont Climbing: Hidden Valley / #{range}", visible_note: true)
+      assert_venmo_prefill("test-camper", "4.01", "Cragmont Climbing: Hidden Valley / #{range}")
     end
 
     record.update!(arrival_date: "2026-12-04", checkout_date: "2026-12-07")
@@ -343,7 +343,7 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     visit edit_admin_reimbursement_request_path(record)
     intercept_venmo
     note = "Cragmont Climbing: Hidden Valley campsite H-9 / December 4th - December 7th, 2026"
-    assert_venmo_prefill("test-camper", "4.01", note, visible_note: true)
+    assert_venmo_prefill("test-camper", "4.01", note)
     click_button "Record manual reimbursement"
     within "dialog[open]" do
       assert_no_venmo_launch
@@ -354,21 +354,25 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     assert_nil site.reload.campsite_reimbursement
   end
 
-  test "Venmo prefills a generic club note only from details" do
+  test "Venmo prefills the same club expense description as the copy button" do
     destination = @member.create_payout_destination!(wallet: "venmo", identifier: "test-climber", confirmed_at: Time.current)
     destination.update_column(:identifier, "@test-climber")
     expense = @member.reimbursement_requests.create!(request_type: "club_expense", expense_date: "2026-12-31",
-      paid_to: "Example vendor", description: "Private description", fees_paid: "1234.50")
+      paid_to: "Example vendor", description: "Cragmont Climbing: Firewood & ice + supplies for trip #2", fees_paid: "1234.50")
     visit edit_admin_reimbursement_request_path(expense)
     intercept_venmo
+    stub_clipboard
     assert_no_difference "CampsiteReimbursementAttempt.count" do
       assert_layout(".admin-expense-details")
-      assert_venmo_prefill("test-climber", "1234.50", "Cragmont – Club expense – 12/31/2026", keyboard: true)
+      find("button[aria-label='Copy description']").click
+      assert_text "Description copied."
+      assert_equal [ expense.description ], copied
+      assert_venmo_prefill("test-climber", "1234.50", copied.sole, keyboard: true)
       click_button "Record manual reimbursement"
       assert_layout("dialog[open]")
       within "dialog[open]" do
         assert_no_venmo_launch
-        assert_text "Example vendor · Private description"
+        assert_text "Example vendor · #{expense.description}"
         assert_select "Reimbursement method", selected: "Venmo"
         stub_clipboard
         find("button[aria-label='Copy recipient']").send_keys(:enter)
@@ -381,6 +385,22 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     assert_nil expense.campsite_reimbursement
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "Venmo sends the displayed cancellation fee and stay details as the note" do
+    @member.create_payout_destination!(wallet: "venmo", identifier: "JulesEichorn", confirmed_at: Time.current)
+    site = campsites(:yosemite_a)
+    site.update!(registered_by: @member)
+    cancellation = site.create_campsite_cancellation!(holder: @member, requested_by: @admin,
+      reimbursed_cents: 0, estimated_cents: 0, confirmed_at: Time.current)
+    fee = @member.reimbursement_requests.create!(request_type: :club_expense, campsite_cancellation: cancellation,
+      description: "Campsite cancellation fee · #{cancellation.fee_label}", expense_date: PacificTime.date(cancellation.confirmed_at), fees_paid: "10.00")
+    visit edit_admin_reimbursement_request_path(fee)
+    intercept_venmo
+    note = "Cragmont Climbing: Campsite cancellation fee – Upper Pines campsite A12 / June 12th - June 15th, 2026"
+    assert_venmo_prefill("JulesEichorn", "10.00", note)
+    assert fee.reload.pending?
+    assert_nil fee.campsite_reimbursement
   end
 
   test "PayPal.Me opens a verified USD amount only on click and the note is copied separately" do
@@ -492,15 +512,11 @@ class RequesterAccountsTest < ApplicationSystemTestCase
     assert_empty page.evaluate_script("window.providerOpens")
   end
 
-  def assert_venmo_prefill(handle, amount, note, keyboard: false, visible_note: false)
+  def assert_venmo_prefill(handle, amount, note, keyboard: false)
     link = find_button("Open Venmo and pay")
     assert_no_text :all, "Venmo note"
-    if visible_note
-      assert_selector "[data-reimbursement-copy-target=description]", exact_text: note
-    else
-      assert_no_text :all, note
-      assert_selector "button[aria-label='Copy description']"
-    end
+    assert_selector "[data-reimbursement-copy-target=description]", exact_text: note
+    assert_selector "button[aria-label='Copy description']"
     link.hover
     assert_empty page.evaluate_script("window.providerOpens")
     keyboard ? link.send_keys(:enter) : link.click

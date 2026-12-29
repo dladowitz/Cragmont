@@ -61,9 +61,7 @@ module ReimbursementsHelper
   def payment_link_note(submission, destination)
     return unless destination.paypal_me? || venmo_prefill_available?(destination)
 
-    return "Cragmont – Club expense – #{submission.expense_date.strftime("%-m/%-d/%Y")}" if submission.is_a?(ReimbursementRequest) && submission.club_expense?
-
-    campsite_payment_description(submission)
+    submission.is_a?(Campsite) ? campsite_payment_description(submission) : reimbursement_description(submission)
   end
 
   def reimbursement_description(submission)

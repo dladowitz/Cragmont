@@ -27,23 +27,18 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
       assert_not_includes response.body, "Cragmont Climbing:"
       assert_no_difference "CampsiteReimbursementAttempt.count" do
         { @reservation => [ "55.25", "Cragmont Climbing: Hidden Valley campsite 204 / July 1st - July 3rd, 2026" ],
-          @expense => [ "14.05", "Cragmont – Club expense – 6/30/2026" ] }.each do |record, (amount, note)|
+          @expense => [ "14.05", "Cragmont Climbing: Dinner supplies" ] }.each do |record, (amount, note)|
           path = venmo_admin_reimbursement_request_path(record)
           get edit_admin_reimbursement_request_path(record)
           assert_venmo_guidance(prefill: true)
           assert_select ".venmo-payment-action button[data-url=?]", path, text: "Open Venmo and pay", count: 1
           assert_not_includes response.body, "recipients="
           assert_not_includes response.body, "Venmo note"
-          if record.campsite_registration?
-            assert_select ".finance-payment > dl .requester-amount + .requester-description dt", text: "Description"
-            assert_select "[data-reimbursement-copy-target=description]", text: note, count: 1
-            assert_select "button[aria-label='Copy description'][title='Copy description'][type=button] svg[aria-hidden=true]", count: 1
-            assert_select "dialog .requester-description", count: 0
-          else
-            assert_not_includes response.body, note
-            assert_select ".requester-description dt", text: "Description"
-            assert_select ".admin-expense-details dt", text: "Description", count: 1
-          end
+          assert_select ".finance-payment > dl .requester-amount + .requester-description dt", text: "Description"
+          assert_select "[data-reimbursement-copy-target=description]", text: note, count: 1
+          assert_select "button[aria-label='Copy description'][title='Copy description'][type=button] svg[aria-hidden=true]", count: 1
+          assert_select "dialog .requester-description", count: 0
+          assert_select ".admin-expense-details dt", text: "Description", count: 1 if record.club_expense?
           version = css_select(".venmo-payment-action button").first["data-version"]
           get path, headers: { "X-Reimbursement-Version" => version }, as: :json
           assert_response :success
@@ -60,6 +55,34 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
       assert_response :forbidden
       assert_not_includes response.body, destination.identifier
     end
+  end
+
+  test "Venmo uses the displayed cancellation fee description and rejects stale campsite details" do
+    log_in_as(assign_role(@admin, :finance_admin))
+    @member.create_payout_destination!(wallet: "venmo", identifier: "JulesEichorn", confirmed_at: Time.current)
+    site = campsites(:yosemite_a)
+    site.update!(registered_by: @member)
+    cancellation = site.create_campsite_cancellation!(holder: @member, requested_by: @admin,
+      reimbursed_cents: 0, estimated_cents: 0, confirmed_at: Time.current)
+    fee = @member.reimbursement_requests.create!(request_type: :club_expense, campsite_cancellation: cancellation,
+      description: "Campsite cancellation fee · #{cancellation.fee_label}", expense_date: PacificTime.date(cancellation.confirmed_at), fees_paid: "10.00")
+    path = venmo_admin_reimbursement_request_path(fee)
+    get edit_admin_reimbursement_request_path(fee)
+    note = "Cragmont Climbing: Campsite cancellation fee – Upper Pines campsite A12 / June 12th - June 15th, 2026"
+    assert_select "[data-reimbursement-copy-target=description]", text: note, count: 1
+    headers = { "X-Reimbursement-Version" => css_select(".venmo-payment-action button").first["data-version"] }
+    get path, headers: headers, as: :json
+    assert_response :success
+    assert_equal({ "recipient" => "JulesEichorn", "amount" => "10.00", "note" => note }, response.parsed_body)
+
+    site.campground.update!(name: "Lower Pines")
+    get path, headers: headers, as: :json
+    assert_response :conflict
+    get edit_admin_reimbursement_request_path(fee)
+    headers["X-Reimbursement-Version"] = css_select(".venmo-payment-action button").first["data-version"]
+    site.touch
+    get path, headers: headers, as: :json
+    assert_response :conflict
   end
 
   test "Venmo details actions reject stale accounts and requests and never put phones or emails into a prefill" do
@@ -205,13 +228,13 @@ class Admin::RequesterAccountsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "only a saved Venmo handle offers a prefill and no note is embedded on a club expense" do
+  test "only a saved Venmo handle offers a prefill and the payment URL is not embedded on a club expense" do
     log_in_as(assign_role(@admin, :finance_admin))
     destination = @member.create_payout_destination!(wallet: "venmo", identifier: "test-climber", confirmed_at: Time.current)
     destination.update_column(:identifier, "@test-climber") # Legacy handle
     get edit_admin_reimbursement_request_path(@expense)
     assert_select ".requester-account .payout-destination-value", text: "@test-climber", count: 2
-    assert_not_includes response.body, "Cragmont – Club expense"
+    assert_not_includes response.body, "account.venmo.com"
     assert_select "button[data-action='reimbursement-copy#openVenmo']", count: 1
     assert_not_includes response.body, "recipients="
 

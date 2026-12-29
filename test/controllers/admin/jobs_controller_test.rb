@@ -83,7 +83,7 @@ class Admin::JobsControllerTest < ActionDispatch::IntegrationTest
     get admin_payment_settings_path
     assert_select ".provider-options p", text: /every 30 minutes/
     schedule.update!(enabled: false)
-    get admin_user_path(users(:sam))
+    get financial_activity_admin_user_path(users(:sam))
     assert_select ".provider-options p", text: /reconciliation job is paused/
   end
 

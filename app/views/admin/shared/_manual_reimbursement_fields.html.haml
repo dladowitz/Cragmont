@@ -10,12 +10,13 @@
 .form-field
   = required_label form, :registration_reimbursed_at, "Date of reimbursement"
   = form.date_field :registration_reimbursed_at, value: values.fetch(:registration_reimbursed_at, Date.current), required: true, data: { controller: "date-picker", action: "click->date-picker#show focus->date-picker#show" }
-.form-field
+.form-field.manual-confirmation
   = form.label :manual_reference, "Confirmation number"
-  = form.text_field :manual_reference, value: values[:manual_reference].to_s, maxlength: 255
+  = form.text_field :manual_reference, value: values[:manual_reference].to_s, maxlength: 255,
+    placeholder: "Optional: This is the PayPal or Venmo confirmation number"
 .form-field
   = form.label :registration_reimbursement_notes, "Notes"
-  = form.text_area :registration_reimbursement_notes, value: values[:registration_reimbursement_notes], rows: 3
+  = form.text_area :registration_reimbursement_notes, value: values[:registration_reimbursement_notes], rows: 3, placeholder: "Optional"
 = ui_actions(kind: :form) do
   = ui_button("Cancel", variant: :secondary, "data-action" => "modal#close", type: "button")
   = ui_submit form, "Record Reimbursement", variant: :primary, data: { turbo_submits_with: "Recording…" }
