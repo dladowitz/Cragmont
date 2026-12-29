@@ -686,9 +686,9 @@ class EditorialVisualTest < ApplicationSystemTestCase
     page.execute_script("arguments[0].form.requestSubmit(arguments[0])", login)
     assert_selector ".flash.notice", text: "You are logged in."
 
-    find(".account-nav summary").click
+    find(".account-nav > summary").click
     assert_menu_link_unobstructed find(".account-nav a", text: "Profile")
-    find(".account-nav summary").send_keys(:escape)
+    find(".account-nav > summary").send_keys(:escape)
 
     page.driver.browser.manage.window.resize_to(760, 844)
     find(".public-nav-toggle").click
@@ -697,7 +697,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
       assert_operator find(".flash-messages").native.rect.y, :>=, find(".public-header").native.rect.height
       assert_menu_link_unobstructed find(".public-nav-group summary", exact_text: "Trips")
     end
-    find(".account-nav summary").click
+    find(".account-nav > summary").click
     assert_selector ".account-nav[open] a[href='#{profile_path}']", text: "Profile"
     assert_button "Log out"
 
