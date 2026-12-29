@@ -11,7 +11,8 @@ export default class extends Controller {
   update() {
     // Leave unsaved edits in the original tab without caching private fields.
     const edited = this.invalidValue || Array.from(this.formTarget.elements).some(
-      field => field instanceof HTMLInputElement && field.value !== field.defaultValue
+      field => field instanceof HTMLInputElement &&
+        (field.type === "checkbox" ? field.checked !== field.defaultChecked : field.value !== field.defaultValue)
     )
     const link = this.accountTarget
     if (edited) {

@@ -1,0 +1,33 @@
+= turbo_frame_tag (@editing ? "edit-club-email-group" : "club-email-group") do
+  - if @snapshot
+    = hidden_field_tag :subscription_snapshot, @snapshot
+    .field.club-email-setting
+      %label.checkbox-field{ for: "subscribed" }
+        = hidden_field_tag :subscribed, "0", id: nil
+        = check_box_tag :subscribed, "1", @checked, aria: { describedby: "club-email-help" }
+        %span Sign up for the email group
+      %p.muted#club-email-help
+        - if @pending && @status == :unsubscribed
+          Your signup request is pending. Uncheck and save to cancel.
+        - elsif current_user.club_email_group_signup == "failed" && @status == :unsubscribed
+          We couldn’t subscribe you at signup. Check the box and save to try again.
+        - else
+          Check to join or uncheck to leave. You can also unsubscribe at the bottom of every email.
+  - else
+    - if @editing
+      %strong Everyone Email Group
+    - case @status
+    - when :owner, :manager
+      %span= "In group (#{@status})"
+      - if @editing
+        %p.muted You’re a group #{@status}. Change your role in Google Groups.
+    - when :subscribed
+      Subscribed
+    - when :unsubscribed
+      = @pending ? "Subscription pending" : "Not subscribed"
+    - when :invalid_address
+      Save a valid email address to check your subscription.
+    - else
+      %span.muted
+        = @status == :protected ? "A group admin needs to verify this address." : "We couldn’t check your subscription."
+        = link_to "Contact Help", new_help_request_path, data: { turbo_frame: "_top" }

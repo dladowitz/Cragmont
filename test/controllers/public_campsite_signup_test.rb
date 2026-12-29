@@ -891,7 +891,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     get trips_url
 
     assert_response :success
-    assert_select "a.public-admin-link", text: "Admin", count: 0
+    assert_select "a.public-admin-link", count: 0
   end
 
   test "trips index shows admin link to users with admin access" do
@@ -900,7 +900,7 @@ class PublicCampsiteSignupTest < ActionDispatch::IntegrationTest
     get trips_url
 
     assert_response :success
-    assert_select "a.public-admin-link[href='#{admin_root_path}']", text: "Admin"
+    assert_select "a.public-admin-link[href='#{admin_root_path}']", text: /Admin\s+dashboard/
   end
 
   test "public pages hide deleted trips" do

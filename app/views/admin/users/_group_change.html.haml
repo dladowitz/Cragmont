@@ -1,0 +1,9 @@
+- label, tone = group_change_badge(change)
+%p
+  %strong= change.add_member? ? "Add" : "Remove"
+  = ui_badge(label, tone: tone)
+  = "Requested by #{change.requested_by&.full_name || "admin ##{change.requested_by_id}"} on #{PacificTime.timestamp(change.created_at)}."
+- if change.status == "pending"
+  %p.muted Refresh to check the result.
+- elsif tone == :danger
+  %p Cragmont saved the local change. Check the group directly before taking further action.

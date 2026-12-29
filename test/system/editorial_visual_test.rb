@@ -370,7 +370,8 @@ class EditorialVisualTest < ApplicationSystemTestCase
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: width <= 760)
         admin_page = path == admin_trip_reports_path
         find(".admin-nav-toggle").click if admin_page && width <= 980 && !has_selector?(".admin-nav", wait: 0)
-        admin = find_link(admin_page ? "Home" : "Admin", exact: true)
+        public_label = width <= 760 ? "Admin" : "Admin dashboard"
+        admin = admin_page ? find_link("Home", exact: true) : find("a.public-admin-link", exact_text: public_label)
         assert_equal(admin_page ? root_path : admin_root_path, URI.parse(admin[:href]).path)
         assert_equal "rgba(0, 0, 0, 0)", admin.native.css_value("background-color")
         assert_operator admin.native.rect.height, :>=, 44

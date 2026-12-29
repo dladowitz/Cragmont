@@ -15,9 +15,10 @@ class MyTripsTest < ApplicationSystemTestCase
         if width <= 760
           find("#public-nav-toggle", visible: :all).send_keys(:space)
         else
-          tops = all(".public-nav summary", count: 8).map { |summary| summary.native.rect.y }
+          tops = all(".public-nav > details > summary", count: 5).map { |summary| summary.native.rect.y }
           assert_in_delta tops.min, tops.max, 2, "Navigation wrapped at #{width}px"
         end
+        find(".account-nav > summary").send_keys(:enter)
         find(".my-trips-nav summary").send_keys(:enter)
         links = all(".my-trips-nav a", count: 2)
         assert_equal [ "Trips and transactions", "Coordinated trips" ], links.map(&:text)

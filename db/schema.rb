@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -353,6 +353,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220000) do
     t.index ["trip_id"], name: "index_campsites_on_trip_id"
   end
 
+  create_table "ccc_group_changes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "requested_by_id", null: false
+    t.boolean "add_member", null: false
+    t.string "address_fingerprint", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "id"], name: "index_ccc_group_changes_on_user_id_and_id"
+    t.index ["user_id"], name: "index_ccc_group_changes_on_user_id", unique: true, where: "((status)::text = 'pending'::text)"
+  end
+
   create_table "class_signups", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "status", default: "confirmed", null: false
@@ -634,6 +647,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220000) do
     t.boolean "paypal_venmo_enabled", default: false, null: false
     t.boolean "charge_member_processing_fee", default: false, null: false
     t.boolean "charge_non_member_processing_fee", default: false, null: false
+    t.jsonb "whatsapp_subgroup_invites", default: {}, null: false
     t.check_constraint "payment_provider::text = ANY (ARRAY['stripe'::character varying, 'paypal'::character varying]::text[])", name: "site_settings_valid_payment_provider"
     t.check_constraint "paypal_card_mode::text = ANY (ARRAY['wallet'::character varying, 'guest'::character varying, 'advanced'::character varying]::text[])", name: "site_settings_valid_paypal_card_mode"
   end
@@ -962,6 +976,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_220000) do
     t.boolean "paypal_venmo_enabled", default: false, null: false
     t.datetime "deleted_at"
     t.integer "session_version", default: 0, null: false
+    t.string "directory_membership_status"
+    t.string "club_email_group_signup"
     t.index ["deleted_at"], name: "index_users_on_deleted_at", where: "(deleted_at IS NOT NULL)"
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true, where: "((email IS NOT NULL) AND ((email)::text <> ''::text))"
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true

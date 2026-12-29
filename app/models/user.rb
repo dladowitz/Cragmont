@@ -89,6 +89,9 @@ class User < ApplicationRecord
   validates :password, presence: true, on: :create
   validates :email, uniqueness: { case_sensitive: false }, allow_blank: true
 
+  before_update :invalidate_directory_membership
+  after_update :cancel_pending_group_changes, if: -> { saved_change_to_member? || saved_change_to_email? || saved_change_to_deleted_at? }
+  before_destroy :cancel_pending_group_changes
   before_save :clear_default_password_after_password_change, if: :password_digest_changed?
   before_save :clear_password_reset_token, if: :password_digest_changed?
 
@@ -232,6 +235,25 @@ class User < ApplicationRecord
   end
 
   private
+
+  def cancel_pending_group_changes
+    CccGroupChange.pending.where(user_id: id).update_all(status: "superseded", updated_at: Time.current)
+  end
+
+  def invalidate_directory_membership
+    if will_save_change_to_email? || will_save_change_to_deleted_at? || will_save_change_to_member? ||
+        (will_save_change_to_directory_membership_status? && directory_membership_status.nil?)
+      self.club_email_group_signup = nil
+    end
+    return unless directory_membership_status.present?
+
+    if will_save_change_to_email? || will_save_change_to_deleted_at?
+      self.member = false if directory_membership_status == "matched"
+      self.directory_membership_status = nil
+    elsif will_save_change_to_member?
+      self.directory_membership_status = nil
+    end
+  end
 
   def self.password_reset_token_digest(token)
     Digest::SHA256.hexdigest(token.to_s)

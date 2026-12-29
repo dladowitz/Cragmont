@@ -1,19 +1,13 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["toggle", "group", "personalMenu", "adminHome"]
+  static targets = ["toggle", "group", "adminHome"]
 
   connect() {
-    if (this.hasAdminHomeTarget) {
-      this.mobile = window.matchMedia("(max-width: 980px)")
-      this.updateMenu = () => this.positionAdminHome()
-    } else if (this.hasPersonalMenuTarget) {
-      this.preparePersonalMenu()
-      this.mobile = window.matchMedia("(max-width: 760px)")
-      this.updateMenu = () => this.arrangeGroups(this.mobile.matches)
-    } else {
-      return
-    }
+    if (!this.hasAdminHomeTarget) return
+
+    this.mobile = window.matchMedia("(max-width: 980px)")
+    this.updateMenu = () => this.positionAdminHome()
     this.mobile.addEventListener("change", this.updateMenu)
     this.updateMenu()
   }
@@ -32,36 +26,6 @@ export default class extends Controller {
     if (focused) home.focus({ preventScroll: true })
   }
 
-  preparePersonalMenu() {
-    // Keep the original order and labels across Turbo snapshot restores.
-    this.groupTargets.forEach((group, index) => {
-      group.dataset.desktopOrder ||= index + 1
-      group.querySelectorAll("[data-mobile-label]").forEach((item) => {
-        item.dataset.desktopLabel ||= item.textContent
-      })
-    })
-  }
-
-  arrangeGroups(mobile) {
-    const menu = this.personalMenuTarget
-    const order = mobile ? "mobileOrder" : "desktopOrder"
-    const current = this.groupTargets
-    const groups = [...current].sort((a, b) => a.dataset[order] - b.dataset[order])
-    for (const item of menu.querySelectorAll("[data-mobile-label]")) {
-      item.textContent = mobile ? item.dataset.mobileLabel : item.dataset.desktopLabel
-    }
-    if (groups.every((group, index) => group === current[index])) return
-
-    // Move the existing disclosures so reading order and Tab order stay together.
-    const focused = document.activeElement
-    const restoreFocus = menu.contains(focused)
-    menu.append(...groups)
-    if (restoreFocus) {
-      const target = mobile && !this.toggleTarget.checked ? this.toggleTarget : focused
-      target.focus({ preventScroll: true })
-    }
-  }
-
   closeOutside(event) {
     this.groupTargets.forEach((group) => {
       if (!group.contains(event.target)) {
@@ -73,7 +37,7 @@ export default class extends Controller {
   }
 
   closeOnEscape(event) {
-    const child = event.target.closest(".admin-submenu[open]")
+    const child = event.target.closest(".public-nav-dropdown details[open]")
     if (child) {
       child.open = false
       child.querySelector("summary").focus()

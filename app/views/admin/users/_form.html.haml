@@ -1,4 +1,8 @@
-= form_with model: [:admin, user], class: "admin-form user-form" do |form|
+- removing = user.persisted? && user.member_in_database
+- confirmation = removing ? { controller: "group-removal", action: "submit->group-removal#confirm" } : {}
+= form_with model: [:admin, user], class: "admin-form user-form", data: confirmation do |form|
+  - if user.persisted?
+    = hidden_field_tag :user_version, user.updated_at.iso8601(6)
   = render "admin/shared/errors", record: user
   %fieldset.user-form-section
     %legend Name, Email, Password
@@ -25,7 +29,7 @@
           Password confirmation
           = required_marker if user.new_record?
         = form.password_field :password_confirmation, required: user.new_record?, autocomplete: "new-password"
-  %fieldset.user-form-section.user-form-section-compact.radio-field
+  %fieldset.user-form-section.user-form-section-compact.radio-field{aria: { describedby: ("club-member-sync" if user.persisted?) }}
     %legend Club member
     %label
       = form.radio_button :member, true
@@ -33,8 +37,32 @@
     %label
       = form.radio_button :member, false
       No
+    - if user.persisted?
+      %p.muted#club-member-sync
+        Changing Club member starts a sync with the CCC Members Google Group.
+        %br
+        %strong Yes
+        attempts to add the saved email address.
+        %br
+        %strong No
+        attempts to remove it.
+        %br
+        Cragmont matches only the exact email address. First and last names are ignored.
+  - if user.persisted? && policy(user).manage_email_groups?
+    %fieldset.user-form-section.user-google-groups
+      %legend CCC Google Groups
+      - if user.email_in_database.present?
+        = turbo_frame_tag "admin-email-groups", src: admin_user_email_groups_path(user) do
+          %p.muted Checking email groups…
+      - else
+        %p.muted Save an email address to manage this user’s groups.
+      - if @group_changes.present?
+        %details.user-membership-history
+          %summary Members sync history
+          - @group_changes.each do |change|
+            = render "group_change", change: change
   %fieldset.user-form-section.user-form-roles-section
-    %legend Roles
+    %legend= user.persisted? ? "Cragmont site roles" : "Roles"
     .user-role-options
       = form.collection_check_boxes :role_ids, @roles, :id, :name do |role_field|
         %label.user-role-option
@@ -43,3 +71,20 @@
   = ui_actions(kind: :form) do
     = form.submit
     = ui_link "Cancel", user.persisted? ? admin_user_path(user) : admin_users_path, variant: :secondary
+  - if removing
+    %dialog.confirmation-modal{aria: { labelledby: "group-removal-title", describedby: "group-removal-description" }, data: { group_removal_target: "dialog" }}
+      .confirmation-modal-content
+        %h2#group-removal-title Remove club membership?
+        %p#group-removal-description
+          Saving will mark
+          %strong= user.full_name
+          as a non-member.
+          - if user.email_in_database.present?
+            Cragmont will attempt to remove
+            %strong= user.email_in_database
+            from the CCC Members Google Group. They may stop receiving group email.
+          - else
+            Without a saved email, the Google Group cannot be updated.
+        = ui_actions(kind: :form) do
+          = ui_button "Cancel", variant: :secondary, type: "button", autofocus: true, data: { action: "group-removal#cancel" }
+          = ui_button "Save and remove", variant: :danger, type: "submit", name: "confirm_group_removal", value: "yes"

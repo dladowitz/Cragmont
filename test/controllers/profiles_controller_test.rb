@@ -41,7 +41,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{help_requests_path}']", text: "All Help Requests"
     assert_select "p.muted", text: "No help requests yet."
     assert_select "dialog.confirmation-modal", count: 0
-    assert_select ".my-trips-nav summary", "My trips"
+    assert_select ".account-nav .my-trips-nav summary", "My Trips"
     assert_equal [ "Trips and transactions", "Coordinated trips" ], css_select(".my-trips-nav a").map(&:text)
   end
 
