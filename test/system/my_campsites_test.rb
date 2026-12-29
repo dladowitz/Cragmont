@@ -329,6 +329,7 @@ class MyCampsitesTest < ApplicationSystemTestCase
       assert_no_selector ".profile-campsite"
       assert_selector phone_policy, visible: :all, count: 1
       find("label.public-nav-toggle").click if width <= 760
+      find(".account-nav > summary").send_keys(:enter)
       find(".my-finances-nav summary").send_keys(:enter)
       assert_selector ".my-finances-nav[open]"
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")

@@ -1,5 +1,7 @@
 = render "admin/shared/header", title: "Edit user"
 = ui_panel do
   .panel-header
-    %h2 Edit #{@user.full_name}
+    %h2.page-title-with-icon.admin-user-edit-title
+      = render "shared/profile_icon"
+      %span Edit #{@user.full_name}
   = render "form", user: @user

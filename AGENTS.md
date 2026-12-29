@@ -1,4 +1,5 @@
 # Cragmont InstructionsØ
+- For names in example text, default values, placeholders, how-to articles, and screenshots, always use historical Cragmont members Jules Eichorn, Dick Leonard, or Bestor Robinson.
 - Use "participant" for people signed up for trips; reserve "signup" for the registration record or action.
 - Use fun rock climbing terminology for the site. For example when someone successfully does something say something like "On belay! You've successfully signed up". When they get an error you might say "Wow that was a whipper. You've exceeded the signup limit. 
 In general make the verbage fun and engaging for rock climbers. 

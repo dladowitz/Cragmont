@@ -169,7 +169,7 @@ class ResourcesTest < ApplicationSystemTestCase
       assert_no_horizontal_overflow
       nav = find("nav.public-nav")
       summaries = all("nav.public-nav > details > summary").map(&:text)
-      assert_equal [ "Trips", "Community", "Resources", "Club", "Help", "My trips", "My Finances", "Alex Rivera" ], summaries
+      assert_equal [ "Trips", "Community", "Club", "Help", "Alex Rivera" ], summaries
       all("nav.public-nav > details > summary").each do |summary|
         assert_in_delta summaries_top(nav), summary.native.rect.y, 2, "#{summary.text} wrapped at #{width}"
         assert_operator summary.native.rect.x + summary.native.rect.width, :<=, width
@@ -177,14 +177,18 @@ class ResourcesTest < ApplicationSystemTestCase
       save_screenshot(Rails.root.join("tmp/screenshots/resources-nav-admin-#{width}.png"))
     end
 
-    find("nav.public-nav summary", text: "Resources").click
+    find("nav.public-nav summary", text: "Club").click
+    find(".resources-nav summary").click
     assert_selector ".public-nav-group[open] a", text: "Upcoming Events"
     find(".public-nav-dropdown a", text: "Upcoming Events").send_keys(:escape)
+    assert_selector ".resources-nav:not([open]) summary:focus"
+    page.send_keys(:escape)
     assert_no_selector ".public-nav-group[open]"
 
     emulate(390, 844)
     find(".public-nav-toggle").click
-    find(".public-nav-group summary", text: "Resources").click
+    find(".public-nav-group summary", text: "Club").click
+    find(".resources-nav summary").click
     save_screenshot(Rails.root.join("tmp/screenshots/resources-nav-mobile-390.png"))
     find(".public-nav-dropdown a", text: "Vendors", exact_text: true).click
     assert_current_path resource_category_path("vendors")

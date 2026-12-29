@@ -27,6 +27,10 @@ class UserPolicy < ApplicationPolicy
     update?
   end
 
+  def manage_email_groups?
+    site_admin_access?
+  end
+
   def view_payment_provider?
     global_finance_admin?
   end

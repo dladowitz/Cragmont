@@ -7,26 +7,22 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "About the Club"
     assert_select "nav.public-nav details[open]", count: 0
-    assert_select "nav.public-nav details", count: 5
-    assert_select "nav.public-nav details:first-of-type summary", "Trips"
-    assert_select "nav.public-nav details:first-of-type a[href='#{trips_path}']", "Upcoming trips"
-    assert_select "nav.public-nav details:first-of-type a[href='#{past_trips_path}']", "Past Trips"
-    assert_select "nav.public-nav details:first-of-type a[href='#{trip_reports_path}']", "Trip Reports"
+    assert_select "nav.public-nav > details", count: 4
+    assert_select "nav.public-nav > details:first-of-type summary", "Trips"
+    assert_select "nav.public-nav > details:first-of-type a[href='#{trips_path}']", "Upcoming trips"
+    assert_select "nav.public-nav > details:first-of-type a[href='#{past_trips_path}']", "Past Trips"
+    assert_select "nav.public-nav > details:first-of-type a[href='#{trip_reports_path}']", "Trip Reports"
     assert_select "nav.public-nav > details:nth-of-type(2) a:first-child[href='#{join_the_list_path}']", "Join the email group"
-    assert_select "nav.public-nav details:nth-of-type(3) summary", "Resources"
-    assert_select "nav.public-nav details:nth-of-type(3) a" do |links|
-      assert_equal [ "Training", "Vendors", "News", "Upcoming Events" ], links.map(&:text)
-    end
-    assert_select "nav.public-nav details:nth-of-type(4) summary", "Club"
-    assert_select "nav.public-nav details:nth-of-type(4) a[href='#{membership_path}']", "Membership"
-    assert_select "nav.public-nav details:nth-of-type(4) a[href='#{history_path}']", "History"
-    assert_select "nav.public-nav details:nth-of-type(5) a[href='#{new_help_request_path}']", "Get Help"
-    assert_select "nav.public-nav details:nth-of-type(4) a[href='#{about_path}']", "About"
-    assert_select "nav.public-nav details:nth-of-type(4) a" do |links|
+    assert_select "nav.public-nav > details:nth-of-type(3) > summary", "Club"
+    assert_select "nav.public-nav > details:nth-of-type(3) > .public-nav-dropdown > a[href='#{membership_path}']", "Membership"
+    assert_select "nav.public-nav > details:nth-of-type(3) > .public-nav-dropdown > a[href='#{history_path}']", "History"
+    assert_select "nav.public-nav > details:nth-of-type(4) a[href='#{new_help_request_path}']", "Get Help"
+    assert_select "nav.public-nav > details:nth-of-type(3) > .public-nav-dropdown > a[href='#{about_path}']", "About"
+    assert_select "nav.public-nav > details:nth-of-type(3) > .public-nav-dropdown > a" do |links|
       assert_equal [ "Membership", "History", "About" ], links.map(&:text)
     end
-    assert_select "nav.public-nav details:nth-of-type(5) summary", "Help"
-    assert_select "nav.public-nav details:nth-of-type(5) a[href=?]", how_tos_path, text: "How-To Articles"
+    assert_select "nav.public-nav > details:nth-of-type(4) summary", "Help"
+    assert_select "nav.public-nav > details:nth-of-type(4) a[href=?]", how_tos_path, text: "How-To Articles"
     assert_select "nav.public-nav a.nav-auth-login[href='#{new_session_path}']", "Log in"
     assert_select "nav.public-nav a.nav-auth-signup[href='#{new_registration_path}']", "Signup"
     assert_select "nav.club-subnav", count: 0
@@ -158,7 +154,7 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
     log_in_as_member
     resource_paths = Resource::CATEGORIES.keys.map { |category| resource_category_path(category) }
     destinations = [ trips_path, past_trips_path, past_trips_trips_path, trip_reports_path,
-      about_path, membership_path, history_path, join_the_list_path ] + resource_paths
+      about_path, membership_path, history_path, join_the_list_path, join_whatsapp_path ] + resource_paths
     article = Resource.create!(user: users(:sam), category: "news", kind: "article", title: "Club news", body: "Fresh chalk.")
     report_path = trip_report_path(TripReport.first!)
     (destinations.uniq + [ report_path, resource_article_path("news", article) ]).each do |path|
@@ -176,6 +172,62 @@ class ClubControllerTest < ActionDispatch::IntegrationTest
       end
       assert_select "main nav.club-subnav", count: 0
     end
+  end
+
+  test "the Community page keeps both WhatsApp invite formats behind login" do
+    url = "https://chat.whatsapp.com/example?mode=gi_t"
+    settings = SiteSetting.current
+    gym_url = "https://chat.whatsapp.com/exampleGym?mode=gi_t"
+    settings.update!(whatsapp_subgroup_invites: { gym_climbing: gym_url, outdoor_trips: "https://chat.whatsapp.com.invalid/test" })
+    File.open(file_fixture("how_tos/site.png")) do |io|
+      settings.whatsapp_qr.attach(io: io, filename: "club.png", content_type: "image/png", metadata: { custom: { invite_url: url } })
+    end
+    get join_whatsapp_path
+    assert_response :success
+    assert_select "nav.public-nav > details:nth-of-type(2) a[href=?]", join_whatsapp_path, text: "Join WhatsApp"
+    assert_select "h1.page-title-with-icon svg[aria-hidden=true]"
+    assert_select "h1 span", "Join WhatsApp"
+    assert_select "title", "Join WhatsApp | Cragmont Climbing Club"
+    assert_select "main .club-lead", "Join our WhatsApp community to find a climbing partner or plan a gym session."
+    assert_select "main h2", "Subgroups"
+    approval_note = "Due to past spam attacks, a group admin must approve your request to join."
+    assert_select "main .club-copy p", approval_note
+    assert_equal [ "Gym climbing", "Outdoor trips", "Aid climbing", "Bouldering" ],
+      css_select("main .club-copy li").map { |item| item.text.strip }
+    assert_select "main a[href=?]", new_session_path(return_to: join_whatsapp_path)
+    assert_select "main img", count: 0
+    assert_not_includes response.body, "chat.whatsapp.com"
+    get whatsapp_qr_path
+    assert_response :not_found
+
+    log_in_as users(:sam)
+    get join_whatsapp_path
+    assert_select "main .club-copy p", approval_note
+    assert_select "main a[href=?][rel='noopener noreferrer']", url, text: "Join CCC General Community"
+    assert_select "main li a", count: 1
+    assert_select "main li a[href=?][rel='noopener noreferrer']", gym_url, text: "Gym climbing"
+    assert_select "main img[src=?]", whatsapp_qr_path
+    assert_includes response.headers["Cache-Control"], "no-store"
+    get whatsapp_qr_path
+    assert_response :success
+    assert_equal "image/png", response.media_type
+    assert_equal file_fixture("how_tos/site.png").binread, response.body.b
+    assert_includes response.headers["Cache-Control"], "no-store"
+  end
+
+  test "a missing or untrusted invite provides a Help link without a QR code" do
+    log_in_as users(:alex)
+    get join_whatsapp_path
+    assert_select "main a[href=?]", new_help_request_path
+    File.open(file_fixture("how_tos/site.png")) do |io|
+      SiteSetting.current.whatsapp_qr.attach(io: io, filename: "club.png", content_type: "image/png",
+        metadata: { custom: { invite_url: "https://chat.whatsapp.com.invalid/example" } })
+    end
+    get join_whatsapp_path
+    assert_select "main img", count: 0
+    assert_not_includes response.body, "chat.whatsapp.com"
+    get whatsapp_qr_path
+    assert_response :not_found
   end
 
   test "public pages do not show the obsolete site beta banner" do

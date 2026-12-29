@@ -1,0 +1,8 @@
+= ui_panel(class: "user-membership-history") do
+  %h2 CCC Google Groups Sync
+  = render "group_change", change: changes.first
+  - if changes.size > 1
+    %details
+      %summary Previous requests
+      - changes.drop(1).each do |change|
+        = render "group_change", change: change

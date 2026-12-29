@@ -8,7 +8,7 @@ class EditorialUiTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "link[rel='stylesheet'][href*='editorial']"
-    assert_select ".public-brand a.public-admin-link[href='#{admin_root_path}']", "Admin"
+    assert_select ".public-brand a.public-admin-link[href='#{admin_root_path}']", /Admin\s+dashboard/
     assert_select ".home-hero h1 span", count: 3
   end
 

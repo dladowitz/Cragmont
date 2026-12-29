@@ -15,8 +15,16 @@ class ProfilesController < ApplicationController
   def update
     @user = current_user
 
-    if @user.update(profile_params_for_update)
-      redirect_to profile_path, notice: "Your profile was updated."
+    saved = @user.with_lock do
+      attributes = profile_params_for_update
+      @preference = ProfileEmailGroupPreference.new(@user)
+      next false unless @preference.prepare(params[:subscription_snapshot], params[:subscribed], attributes)
+
+      @user.update(attributes)
+    end
+
+    if saved
+      redirect_to profile_path, **@preference.sync_after_save
     else
       render :edit, status: :unprocessable_entity
     end

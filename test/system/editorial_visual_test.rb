@@ -370,7 +370,8 @@ class EditorialVisualTest < ApplicationSystemTestCase
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: width <= 760)
         admin_page = path == admin_trip_reports_path
         find(".admin-nav-toggle").click if admin_page && width <= 980 && !has_selector?(".admin-nav", wait: 0)
-        admin = find_link(admin_page ? "Home" : "Admin", exact: true)
+        public_label = width <= 760 ? "Admin" : "Admin dashboard"
+        admin = admin_page ? find_link("Home", exact: true) : find("a.public-admin-link", exact_text: public_label)
         assert_equal(admin_page ? root_path : admin_root_path, URI.parse(admin[:href]).path)
         assert_equal "rgba(0, 0, 0, 0)", admin.native.css_value("background-color")
         assert_operator admin.native.rect.height, :>=, 44
@@ -685,9 +686,9 @@ class EditorialVisualTest < ApplicationSystemTestCase
     page.execute_script("arguments[0].form.requestSubmit(arguments[0])", login)
     assert_selector ".flash.notice", text: "You are logged in."
 
-    find(".account-nav summary").click
+    find(".account-nav > summary").click
     assert_menu_link_unobstructed find(".account-nav a", text: "Profile")
-    find(".account-nav summary").send_keys(:escape)
+    find(".account-nav > summary").send_keys(:escape)
 
     page.driver.browser.manage.window.resize_to(760, 844)
     find(".public-nav-toggle").click
@@ -696,7 +697,7 @@ class EditorialVisualTest < ApplicationSystemTestCase
       assert_operator find(".flash-messages").native.rect.y, :>=, find(".public-header").native.rect.height
       assert_menu_link_unobstructed find(".public-nav-group summary", exact_text: "Trips")
     end
-    find(".account-nav summary").click
+    find(".account-nav > summary").click
     assert_selector ".account-nav[open] a[href='#{profile_path}']", text: "Profile"
     assert_button "Log out"
 

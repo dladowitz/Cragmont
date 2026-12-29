@@ -6,6 +6,8 @@ Rails.application.routes.draw do
   get "membership", to: "club#membership", as: :membership
   get "history", to: "club#history", as: :history
   get "join-the-list", to: "club#join_the_list", as: :join_the_list
+  get "join-whatsapp", to: "club#join_whatsapp", as: :join_whatsapp
+  get "join-whatsapp/qr", to: "club#whatsapp_qr", as: :whatsapp_qr
   get "past-trips", to: "trips#public_past_trips", as: :past_trips
   get "trip-reports", to: "club#trip_reports", as: :trip_reports
   get "trip-reports/:id", to: "trip_reports#show", as: :trip_report
@@ -70,6 +72,7 @@ Rails.application.routes.draw do
     resource :cancellation, only: %i[show update], controller: "campsite_cancellations"
   end
   resource :profile, only: %i[show edit update destroy] do
+    resource :club_email_group, only: :show, controller: "profile_club_email_groups"
     resource :waiver, only: %i[new create], controller: "profile_waivers"
     resource :payout_destination, only: %i[edit update destroy], controller: "profile_payout_destinations"
   end
@@ -214,6 +217,7 @@ Rails.application.routes.draw do
       patch :restore, on: :member
     end
     resources :users do
+      resource :email_groups, only: :show, controller: "user_email_groups"
       patch "payment_provider", to: "payment_providers#update_user", as: :payment_provider
       post :email_waiver_request, on: :member
       resource :payout_destination, only: %i[edit update destroy], controller: "user_payout_destinations"

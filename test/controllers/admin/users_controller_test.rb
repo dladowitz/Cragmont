@@ -70,7 +70,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select ".profile-name h2 + .success-status", text: "Member"
     assert_select ".details-list dt", text: "Default Password"
     assert_select ".details-list dd", text: "No"
-    assert_select ".details-list dt", text: "Roles"
+    assert_select ".details-list dt", text: "Cragmont site roles"
     assert_select ".details-list dd", text: "Site Admin"
     assert_select "h2", "Waivers"
     assert_select "button", text: "Send Waiver Signing Request"

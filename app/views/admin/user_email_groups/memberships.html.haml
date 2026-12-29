@@ -1,0 +1,12 @@
+= turbo_frame_tag "user-google-groups" do
+  - confirmed = @memberships.select { |_, status| status == :matched }.keys
+  - uncertain = @memberships.reject { |_, status| %i[matched absent].include?(status) }.keys
+  - if uncertain.size == @memberships.size
+    %span.muted Memberships unavailable
+  - elsif uncertain.empty?
+    = confirmed.to_sentence.presence || "None"
+  - else
+    - if confirmed.any?
+      = confirmed.to_sentence
+      %br
+    %span.muted= "Couldn’t confirm #{uncertain.to_sentence}."

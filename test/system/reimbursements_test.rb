@@ -112,6 +112,7 @@ class ReimbursementsTest < ApplicationSystemTestCase
   test "My Finances leads to an accessible expense choice, form, history and finance review" do
     member = users(:sam)
     log_in_as(member)
+    find(".account-nav > summary").send_keys(:enter)
     find(".my-finances-nav summary").send_keys(:enter)
     click_link "Reimbursements"
     assert_selector "h2", text: "What did you pay for?"

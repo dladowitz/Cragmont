@@ -3,9 +3,11 @@
   .panel-header.user-detail-header
     %div
       .profile-name
-        %h2= @user.full_name
+        %h2.page-title-with-icon
+          = render "shared/profile_icon"
+          %span= @user.full_name
         = membership_badge(@user)
-      %dl.details-list
+      %dl.details-list.admin-user-details
         %div
           %dt Email
           %dd= @user.email.presence || "None"
@@ -16,8 +18,19 @@
           %dt Default Password
           %dd= @user.default_password? ? "Yes" : "No"
         %div
-          %dt Roles
+          %dt Cragmont site roles
           %dd= @user.roles.order(:name).map(&:name).to_sentence.presence || "None"
+        - if policy(@user).manage_email_groups?
+          %div
+            %dt Google Groups
+            %dd
+              - if @user.email.present?
+                = turbo_frame_tag "user-google-groups", src: admin_user_email_groups_path(@user), aria: { live: "polite" } do
+                  Checking memberships…
+              - else
+                No email address
+              - unless CccGroupWriter.writes_enabled?
+                %p.muted Google Groups writes are disabled.
     = ui_actions do
       - if policy(@user).update?
         = ui_link "Edit user", edit_admin_user_path(@user), variant: :secondary
@@ -82,3 +95,5 @@
       = ui_link "Manage reimbursement account", edit_admin_user_payout_destination_path(@user), variant: :secondary
 - if policy(@user).view_payment_provider?
   = render "admin/shared/payment_provider", participant: @user
+- if @group_changes.present?
+  = render "group_changes", changes: @group_changes

@@ -1,0 +1,33 @@
+- content_for :title, "Join WhatsApp | Cragmont Climbing Club"
+- content_for :body_class, "club-page"
+= render "shared/public_header"
+%main.public-main.club-main.whatsapp-page
+  = ui_panel(tag: :article, class: "club-panel") do
+    %p.eyebrow Cragmont Climbing Club
+    %h1.page-title-with-icon
+      %svg{viewBox: "0 0 24 24", width: "1em", height: "1em", fill: "none", stroke: "currentColor", "aria-hidden": "true", focusable: "false"}
+        %path{d: "M21 11a9 9 0 0 1-9 9 9 9 0 0 1-4.3-1.1L3 21l1.3-5.3A9 9 0 1 1 21 11Z"}
+        %path{d: "M8 9h8m-8 4h5"}
+      %span Join WhatsApp
+    %div{class: ("whatsapp-invite" if @invite_url)}
+      .club-copy
+        %p.club-lead Join our WhatsApp community to find a climbing partner or plan a gym session.
+        %h2 Subgroups
+        %ul
+          - SiteSetting::WHATSAPP_SUBGROUPS.each do |key, label|
+            %li
+              - if (url = @subgroup_links&.fetch(key, nil))
+                = link_to label, url, target: "_blank", rel: "noopener noreferrer", data: { turbo: false }
+              - else
+                = label
+        %p Due to past spam attacks, a group admin must approve your request to join.
+        - if @invite_url
+          %p Open the invite on your phone or scan the QR code with your camera.
+          = ui_link "Join CCC General Community", @invite_url, target: "_blank", rel: "noopener noreferrer", data: { turbo: false }
+        - elsif user_signed_in?
+          %p The group invite is unavailable right now.
+          = ui_link "Contact Help", new_help_request_path
+        - else
+          = ui_link "Log in to see the invite", new_session_path(return_to: join_whatsapp_path)
+      - if @invite_url
+        = image_tag whatsapp_qr_path, alt: "Scan to join CCC General on WhatsApp", width: 914, height: 736

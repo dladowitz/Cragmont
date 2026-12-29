@@ -70,12 +70,19 @@ class HowTosTest < ApplicationSystemTestCase
     check_read_only_roles
     [ 360, 760, 1440 ].each do |width|
       set_width(width)
-      title = find(".how-to-article h2").native.rect
-      edit = find_link("Edit", exact: true).native.rect
-      permissions = find("h3", text: "Permissions needed").native.rect
-      assert_in_delta 8, edit.y - title.y - title.height, 1
-      back = find_link("Back to all articles", href: admin_how_tos_path).native.rect
-      assert_in_delta 24, permissions.y - back.y - back.height, 1
+      title = find(".how-to-article h2")
+      edit = find_link("Edit", exact: true)
+      permissions = find("h3", text: "Permissions needed")
+      back = find_link("Back to all articles", href: admin_how_tos_path)
+      # Measure both gaps in one layout frame so a resize cannot split the readings.
+      gaps = page.evaluate_script(<<~JS, title, edit, permissions, back)
+        ((title, edit, permissions, back) => [
+          edit.getBoundingClientRect().top - title.getBoundingClientRect().bottom,
+          permissions.getBoundingClientRect().top - back.getBoundingClientRect().bottom
+        ])(...arguments)
+      JS
+      assert_in_delta 8, gaps.first, 1
+      assert_in_delta 24, gaps.last, 1
     end
     assert_selector ".how-to-step img"
     assert_selector ".how-to-step img" do |image|

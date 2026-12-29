@@ -1,5 +1,6 @@
 class Admin::UsersController < Admin::BaseController
   before_action :set_user, only: %i[show edit update destroy email_waiver_request]
+  before_action :load_group_changes, only: %i[show edit update]
   before_action :set_roles, only: %i[new edit create update]
 
   def index
@@ -35,12 +36,31 @@ class Admin::UsersController < Admin::BaseController
   end
 
   def update
+    groups = nil
     saved = @user.with_lock do
       authorize @user
-      @user.update(user_params_for_update)
+      attributes = user_params_for_update
+      requested_change = attributes.key?(:member) && @user.member? != ActiveModel::Type::Boolean.new.cast(attributes[:member])
+      next false unless valid_membership_edit?(attributes, requested_change)
+
+      if params.key?(:group_snapshot) || params.key?(:groups)
+        authorize @user, :manage_email_groups?
+        groups = AdminEmailGroupSelection.new(current_user, @user)
+        next false unless groups.prepare(params[:group_snapshot], params[:groups], attributes)
+      end
+
+      # An explicit No must also cancel a pending lookup when member is already false.
+      if attributes.key?(:member) && @user.directory_membership_status == "pending"
+        @user.directory_membership_status = nil
+      end
+      next false unless @user.update(attributes)
+
+      CccGroupChange.record!(@user, current_user) if requested_change && @user.saved_change_to_member?
+      true
     end
     if saved
-      redirect_to admin_user_path(@user), notice: "User was updated."
+      feedback = groups ? groups.sync_after_save : { notice: "User was updated." }
+      redirect_to admin_user_path(@user), **feedback
     else
       render :edit, status: :unprocessable_entity
     end
@@ -84,6 +104,36 @@ class Admin::UsersController < Admin::BaseController
   end
 
   private
+
+  def valid_membership_edit?(attributes, requested_change)
+    if params.key?(:user_version) && params[:user_version] != @user.updated_at.iso8601(6)
+      @user.errors.add(:base, "This account changed. Review the latest details before saving.")
+      return false
+    end
+    return true unless attributes.key?(:member)
+
+    value = attributes[:member].to_s
+    unless %w[true false 1 0].include?(value)
+      @user.errors.add(:member, :invalid)
+      return false
+    end
+    return true unless requested_change
+
+    if params[:user_version].blank?
+      @user.errors.add(:base, "Reload the editor before changing club membership.")
+    elsif attributes.key?(:email) && User.normalize_value_for(:email, attributes[:email]) != @user.email
+      @user.errors.add(:base, "Save the email change separately, then review the address before changing membership.")
+    elsif @user.member? && params[:confirm_group_removal] != "yes"
+      @user.errors.add(:base, "Confirm removal from CCC Members before saving.")
+    end
+    @user.errors.empty?
+  end
+
+  def load_group_changes
+    return unless policy(@user).update?
+
+    @group_changes = CccGroupChange.where(user_id: @user.id).includes(:requested_by).order(id: :desc)
+  end
 
   def set_user
     @user = User.find(params[:id])
